@@ -1,30 +1,38 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { join } from 'path'; // ← 1. Importa 'join' de Node.js
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-
+import { CharacterModule } from './characters/character.module.js';
 
 @Module({
   imports: [
-    // 1. Inicializa el módulo de configuración globalmente
     ConfigModule.forRoot({
       isGlobal: true,
+      envFilePath: join(process.cwd(), '.env'), // ← 2. Fuerza la ruta absoluta
     }),
-    // 2. Configura TypeORM de forma asíncrona inyectando el ConfigService
+    CharacterModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        host: configService.get<string>('DB_HOST'),
-        port: configService.get<number>('DB_PORT'),
-        username: configService.get<string>('DB_USER'),
-        password: configService.get<string>('DB_PASSWORD'),
-        database: configService.get<string>('DB_NAME'),
-        entities: [],
-        synchronize: true, // Solo para desarrollo
-      }),
+      useFactory: (configService: ConfigService) => {
+        console.log('--- DIAGNÓSTICO DE ENTORNO ---');
+        console.log('1. Ruta exacta donde NestJS busca:', process.cwd());
+        console.log('2. ¿Node ve el archivo?:', process.env.DB_USER);
+        console.log('3. ¿ConfigService lo ve?:', configService.get<string>('DB_USER'));
+      
+        return {
+          type: 'postgres',
+          host: configService.get<string>('DB_HOST'),
+          port: configService.get<number>('DB_PORT'),
+          username: configService.get<string>('DB_USER'),
+          password: configService.get<string>('DB_PASSWORD'), 
+          database: configService.get<string>('DB_NAME'),
+          entities: [],
+          synchronize: true, 
+        }
+      },
     }),
   ],
   controllers: [AppController],
