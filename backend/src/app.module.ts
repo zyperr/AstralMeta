@@ -5,7 +5,7 @@ import { join } from 'path'; // ← 1. Importa 'join' de Node.js
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CharacterModule } from './characters/character.module.js';
-
+import { RelicModule } from './relics/relics.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -13,6 +13,7 @@ import { CharacterModule } from './characters/character.module.js';
       envFilePath: join(process.cwd(), '.env'), // ← 2. Fuerza la ruta absoluta
     }),
     CharacterModule,
+    RelicModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -29,7 +30,7 @@ import { CharacterModule } from './characters/character.module.js';
           username: configService.get<string>('DB_USER'),
           password: configService.get<string>('DB_PASSWORD'), 
           database: configService.get<string>('DB_NAME'),
-          entities: [],
+          autoLoadEntities: true,
           synchronize: true, 
         }
       },
