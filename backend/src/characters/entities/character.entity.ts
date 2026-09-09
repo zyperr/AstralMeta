@@ -1,0 +1,44 @@
+import {Entity,PrimaryColumn,Column, OneToMany,type Relation } from 'typeorm'
+import { CharacterPromotion } from './character-promotion.entity.js';
+
+
+@Entity('characters')
+export class Character {
+  @PrimaryColumn({ type: 'int'})
+  id: number;
+
+  @Column({ type: 'varchar', length: 100 })
+  name: string;
+
+  @Column({ type: 'int' })
+  rarity: number;
+
+  @Column({ type: 'varchar', length: 50 })
+  path: string;
+
+  @Column({ type: 'varchar', length: 50 })
+  element: string;
+
+  @Column({type:"int",nullable: true})
+  max_sp: number
+
+  // skills
+  @Column({type:"varchar",array:true,default:[]})
+  skills: string[]
+  @Column({type:"varchar",array:true, default:[] })
+  skill_trees: string[]
+  @Column({type:"varchar",array:true,default:[]})
+
+  //images
+  @Column({type:'text'})
+  icon: string
+  @Column({type:'text'})
+  preview: string
+  @Column({type:'text'})
+  portrait: string
+
+
+  @OneToMany(() => CharacterPromotion, (promotion) => promotion.character, { cascade: true })
+promotions: Relation<CharacterPromotion>[];
+}
+    

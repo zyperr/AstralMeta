@@ -5,6 +5,8 @@ import { join } from 'path'; // ← 1. Importa 'join' de Node.js
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CharacterModule } from './characters/character.module.js';
+import { Character } from './characters/entities/character.entity.js';
+
 import { RelicModule } from './relics/relics.module.js';
 @Module({
   imports: [
@@ -30,7 +32,7 @@ import { RelicModule } from './relics/relics.module.js';
           username: configService.get<string>('DB_USER'),
           password: configService.get<string>('DB_PASSWORD'), 
           database: configService.get<string>('DB_NAME'),
-          autoLoadEntities: true,
+          autoLoadEntities: true, 
           synchronize: true, 
         }
       },
