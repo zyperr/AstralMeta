@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { CharacterModule } from './characters/character.module.js';
 import { Character } from './characters/entities/character.entity.js';
 
+import { RelicModule } from './relics/relics.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -14,6 +15,7 @@ import { Character } from './characters/entities/character.entity.js';
       envFilePath: join(process.cwd(), '.env'), // ← 2. Fuerza la ruta absoluta
     }),
     CharacterModule,
+    RelicModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
