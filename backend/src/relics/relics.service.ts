@@ -1,7 +1,13 @@
-import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { ILike, Repository } from 'typeorm';
 import { Relic } from './relics.entity.js';
 
 @Injectable()
@@ -90,32 +96,46 @@ export class RelicService {
   }
 
   async getRelicBySet(setId: number) {
-    try {
-      return await this.relicRepository.find({ where: { setId } });
-    } catch (error) {
-      this.logger.error(
-        'Error al obtener reliquias por set desde la base de datos',
-        error,
-      );
-      throw new HttpException(
-        'Error al obtener reliquias por set desde la base de datos',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+    const relic = await this.relicRepository.findOneBy({ setId: setId });
+
+    // Si TypeORM devuelve null, lanzamos el error 404
+    if (!relic) {
+      throw new NotFoundException(
+        `No se encontró ninguna reliquia con el set ID ${setId}`,
       );
     }
+
+    return relic;
   }
 
   async getRelicById(id: number) {
-    try {
-      return this.relicRepository.findOne({ where: { id } });
-    } catch (error) {
-      this.logger.error(
-        'Error al obtener reliquia por id desde la base de datos',
-        error,
-      );
-      throw new HttpException(
-        'Error al obtener reliquia por id desde la base de datos',
-        HttpStatus.INTERNAL_SERVER_ERROR,
+    this.logger.log(`Buscando la reliquia con ID: ${id}`);
+
+    const relic = await this.relicRepository.findOneBy({ id: id });
+
+    // Si TypeORM devuelve null, lanzamos el error 404
+    if (!relic) {
+      throw new NotFoundException(
+        `No se encontró ninguna reliquia con el ID ${id}`,
       );
     }
+
+    // Si la encuentra, la devolvemos normalmente
+    return relic;
+  }
+
+  async getRelicByName(searchTerm: string) {
+    const relics = await this.relicRepository.find({
+      where: {
+        name: ILike(`%${searchTerm}%`), // ILike permite búsqueda insensible a mayúsculas/minúsculas
+      },
+    });
+
+    if (relics.length === 0) {
+      throw new NotFoundException(
+        `No se encontró ninguna reliquia con el nombre que contenga "${searchTerm}"`,
+      );
+    }
+    return relics;
   }
 }
