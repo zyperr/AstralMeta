@@ -10,8 +10,8 @@ export class PromotionMaterial {
   quantity: number; // El "num" del JSON (ej: 3200 créditos)
 
   // Dejamos la columna lista. Mauri la usará como Foreign Key.
-  @Column({ type: 'varchar', length: 20 })
-  item_id: string; // El "id" del JSON (ej: "111011")
+  @Column({ type: 'int' })
+  item_id: number; // El "id" del JSON (ej: 111011)
 
   @ManyToOne(() => CharacterPromotion, (promotion) => promotion.materials, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'promotion_id' })
