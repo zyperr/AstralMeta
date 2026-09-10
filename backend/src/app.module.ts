@@ -5,7 +5,7 @@ import { join } from 'path'; // ← 1. Importa 'join' de Node.js
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CharacterModule } from './characters/character.module.js';
-import { Character } from './characters/entities/character.entity.js';
+import { Character } from './entities/character.entity.js';
 
 import { RelicModule } from './relics/relics.module.js';
 @Module({

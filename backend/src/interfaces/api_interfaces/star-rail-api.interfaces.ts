@@ -1,0 +1,65 @@
+// --- PROMOCIONES ---
+export interface ApiStat {
+  base: number;
+  step: number;
+}
+
+export interface ApiPromotionValue {
+  hp: ApiStat;
+  atk: ApiStat;
+  def: ApiStat;
+  spd: ApiStat;
+  taunt: ApiStat;
+  crit_rate: ApiStat;
+  crit_dmg: ApiStat;
+}
+
+export interface ApiMaterial {
+  id: number;
+  num: number;
+}
+
+export interface ApiCharacterPromotion {
+  id: number;
+  values: ApiPromotionValue[];
+  materials: ApiMaterial[][];
+}
+
+// --- PERSONAJES ---
+export interface ApiCharacter {
+  id: number;
+  name: string;
+  rarity: number;
+  path: string;
+  element: string;
+  max_sp: number | null;
+  ranks: string[];
+  skills: string[];
+  skill_trees: string[];
+  icon: string;
+  preview: string;
+  portrait: string;
+}
+
+// --- HABILIDADES (US-04) ---
+export interface ApiSkill {
+  id: number;
+  name: string;
+  max_level: number;
+  element: string;
+  type_text: string;
+  effect_text: string;
+  desc: string;
+  params: number[][]; // La matriz JSONB
+  icon: string;
+}
+
+// --- ÁRBOL DE HABILIDADES (US-04) ---
+export interface ApiSkillTree {
+  id: number;
+  max_level: number;
+  anchor: string;
+  pre_points: string[];
+  levels: any[]; // Lo dejamos como any[] para que PostgreSQL lo guarde directo como JSONB
+  icon: string;
+}
