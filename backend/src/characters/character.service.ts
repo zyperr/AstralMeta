@@ -1,7 +1,7 @@
 import { Injectable, Logger, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
-import { Character } from './entities/character.entity.js';
+import { Character } from '../entities/character.entity.js';
  import { ApiCharacterPromotion } from '../interfaces/character/character.interfaces.js';
 import { PaginatedResult } from '../interfaces/pagination/pagination.interface.js';
 import { BaseService } from '../common/base.service.js';

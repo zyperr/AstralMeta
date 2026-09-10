@@ -8,7 +8,7 @@ import {
 
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
-import { Relic } from './relics.entity.js';
+import { Relic } from '../entities/relics.entity.js';
 
 @Injectable()
 export class RelicService {
