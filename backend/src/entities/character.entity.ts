@@ -1,6 +1,7 @@
 import {Entity,PrimaryColumn,Column, OneToMany,type Relation } from 'typeorm'
 import { CharacterPromotion } from './character-promotion.entity.js';
-
+import { CharacterSkill } from './character_skills.entities.js'; 
+import { CharacterSkillTree } from './chatacter_skill_tree.entity.js';
 
 @Entity('characters')
 export class Character {
@@ -20,14 +21,14 @@ export class Character {
   element: string;
 
   @Column({type:"int",nullable: true})
-  max_sp: number
+  max_sp: number |null;
 
   // skills
-  @Column({type:"varchar",array:true,default:[]})
-  skills: string[]
-  @Column({type:"varchar",array:true, default:[] })
-  skill_trees: string[]
-  @Column({type:"varchar",array:true,default:[]})
+  @OneToMany(() => CharacterSkill, (skill) => skill.character, { cascade: true })
+  skills: Relation<CharacterSkill>[];
+
+  @OneToMany(() => CharacterSkillTree, (tree) => tree.character, { cascade: true })
+  skill_trees: Relation<CharacterSkillTree>[];
 
   //images
   @Column({type:'text'})
@@ -40,5 +41,6 @@ export class Character {
 
   @OneToMany(() => CharacterPromotion, (promotion) => promotion.character, { cascade: true })
 promotions: Relation<CharacterPromotion>[];
+
 }
     

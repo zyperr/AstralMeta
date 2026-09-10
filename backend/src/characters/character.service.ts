@@ -1,10 +1,16 @@
 import { Injectable, Logger, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
-import { Character } from '../entities/character.entity.js';
- import { ApiCharacterPromotion } from '../interfaces/character/character.interfaces.js';
-import { PaginatedResult } from '../interfaces/pagination/pagination.interface.js';
+import { Character } from '.../entities/character.entity.js';
+ import { ApiCharacter, 
+    ApiCharacterPromotion} from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
+
 import { BaseService } from '../common/base.service.js';
+import { SkillService } from '../skills/services/skills.service.js';
+import { SkillTreeService } from '../skills/services/skillTrees.service.js';
+
+import { DeepPartial } from 'typeorm'; // <-- Importa DeepPartial
+
 @Injectable()
 export class CharacterService  extends BaseService<Character>{
     private readonly logger = new Logger(CharacterService.name);
@@ -15,48 +21,48 @@ export class CharacterService  extends BaseService<Character>{
 
    constructor(
         @InjectRepository(Character)
-        private readonly characterRepository: Repository<Character>
+        private readonly characterRepository: Repository<Character>,
+        private readonly skillService: SkillService,           
+        private readonly skillTreeService: SkillTreeService
     ) {
         // Inicializamos la clase padre pasándole el repositorio
         super(characterRepository);
     }
 
-    async syncCharactersFromApi() {
+   async syncCharactersFromApi() {
         try {
-            this.logger.log('Conectando a la API de Star Rail para descargar personajes y promociones...');
+            this.logger.log('Conectando a la API de Star Rail para descargar la data completa...');
 
-            // Usamos Promise.all para descargar ambos JSON al mismo tiempo
-            const [charsResponse, promosResponse] = await Promise.all([
+            // Descargamos TODO en paralelo
+            const [charsResponse, promosResponse, rawSkills, rawTrees] = await Promise.all([
                 fetch(this.STAR_RAIL_RES_URL),
-                fetch(this.PROMOTIONS_URL)
+                fetch(this.PROMOTIONS_URL),
+                this.skillService.fetchExternalSkills(), // Devuelve Record<string, ApiSkill>
+                this.skillTreeService.fetchExternalTrees() // Devuelve Record<string, ApiSkillTree>
             ]);
 
             if (!charsResponse.ok || !promosResponse.ok) {
                 throw new HttpException('Error al obtener los datos de la API de Star Rail', HttpStatus.BAD_GATEWAY);
             }
 
-            const rawChars = await charsResponse.json();
+            // Aplicamos las interfaces a las respuestas crudas
+            const rawChars: Record<string, ApiCharacter> = await charsResponse.json();
             const rawPromos: Record<string, ApiCharacterPromotion> = await promosResponse.json();
 
-
-            const parsedCharacters = [];
-
+            const parsedCharacters: DeepPartial<Character>[] = [];
 
             for (const key in rawChars) {
                 const char = rawChars[key];
-                // Obtenemos los datos de promoción usando el mismo ID del personaje (key)
+                
+                // 1. Procesar Promociones (Tu lógica original intacta)
                 const promoData = rawPromos[key]; 
-
-                let promotions:any  = [];
+                let promotions: any = [];
 
                 if (promoData && promoData.values) {
-                    // Mapeamos los 7 niveles de ascensión
                     promotions = promoData.values.map((val, index) => {
-                        // Obtenemos los materiales correspondientes a este nivel (índice)
                         const materials = promoData.materials[index] || [];
-
                         return {
-                            ascension_level: index, // 0 al 6
+                            ascension_level: index,
                             hp_base: val.hp.base,
                             hp_step: val.hp.step,
                             atk_base: val.atk.base,
@@ -71,15 +77,55 @@ export class CharacterService  extends BaseService<Character>{
                             crit_rate_step: val.crit_rate.step,
                             crit_dmg_base: val.crit_dmg.base,
                             crit_dmg_step: val.crit_dmg.step,
-                            // Mapeamos los materiales requeridos
                             materials: materials.map((mat) => ({
-                                item_id: mat.id,
+                                item_id: Number(mat.id), 
                                 quantity: mat.num
                             }))
                         };
                     });
                 }
 
+                // 2. Procesar Habilidades de Combate (Skills)
+                const characterSkills: any[] = [];
+                for (const skillId of char.skills) {
+                    const s = rawSkills[skillId];
+                    if (s) {
+                        characterSkills.push({
+                            id: Number(s.id),
+                            name: s.name,
+                            max_level: s.max_level,
+                            element: s.element,
+                            type_text: s.type_text,
+                            effect_text: s.effect_text,
+                            desc: s.desc,
+                            params: s.params,
+                            icon: this.START_RAIL_START_URL + s.icon
+                        });
+                    }
+                }
+
+                // 3. Procesar Árbol Visual (Skill Trees)
+                const characterTrees: any[] = [];
+                for (const treeId of char.skill_trees) {
+                    const t = rawTrees[treeId];
+                    if (t) {
+                        characterTrees.push({
+                            id: Number(t.id),
+                            max_level: t.max_level,
+                            anchor: t.anchor,
+                            pre_points: t.pre_points.map(Number),
+                            levels: t.levels.map((level:any) => ({
+                                ...level,
+                                materials: level.materials.map((mat:any) => ({
+                                    item_id: Number(mat.id),
+                                    quantity: mat.num
+                                }))
+                            })),
+                            icon: t.icon ? (this.START_RAIL_START_URL + t.icon) : null
+                        });
+                    }
+                }
+                // 4. Ensamblar la entidad principal
                 parsedCharacters.push({
                     id: Number(char.id),
                     name: char.name,
@@ -87,25 +133,23 @@ export class CharacterService  extends BaseService<Character>{
                     path: char.path,
                     element: char.element,
                     max_sp: char.max_sp,
-                    ranks: char.ranks,
-                    skills: char.skills,
-                    skill_trees: char.skill_trees,
                     icon: this.START_RAIL_START_URL + char.icon,
                     preview: this.START_RAIL_START_URL + char.preview,
                     portrait: this.START_RAIL_START_URL + char.portrait,
-                    promotions: promotions // TypeORM lo guarda en cascada
+                    promotions: promotions,
+                    skills: characterSkills,
+                    skill_trees: characterTrees
                 });
             }
 
             try {
-                // Un solo save procesa las 3 tablas relacionales
                 await this.characterRepository.save(parsedCharacters);
             } catch (dbError) {
                 this.logger.error('Error de TypeORM al guardar en PostgreSQL', dbError);
                 throw new HttpException('Fallo al guardar los personajes en la base de datos', HttpStatus.INTERNAL_SERVER_ERROR);
             }
 
-            this.logger.log(`Se procesaron y guardaron ${parsedCharacters.length} personajes con sus promociones exitosamente.`);
+            this.logger.log(`Se procesaron y guardaron ${parsedCharacters.length} personajes exitosamente.`);
 
             return {
                 message: "Sincronización y guardado en BD exitosos",
@@ -148,16 +192,26 @@ export class CharacterService  extends BaseService<Character>{
 
         return character
     }
-    async getById(id: number) {
+   async getById(id: number) {
         // this.repository viene heredado de tu BaseService
         const character = await this.repository.findOne({
             where: { id },
             relations: {
-                promotions:true
-            }, // Traemos las stats matemáticas
+                promotions: {
+                    materials: true 
+                }, 
+                skills: true,      
+                skill_trees: true  
+            },
             order: {
                 promotions: {
-                    ascension_level: 'ASC' // Garantizamos el orden del 0 al 6
+                    ascension_level: 'ASC' 
+                },
+                skills: {
+                    id: 'ASC' 
+                },
+                skill_trees: {
+                    id: 'ASC'
                 }
             }
         });
