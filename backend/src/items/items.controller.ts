@@ -6,6 +6,9 @@ import {
   Param,
   Delete,
   Put,
+  ParseIntPipe,
+  DefaultValuePipe,
+  Query,
 } from '@nestjs/common';
 import { ItemsService } from './items.service.js';
 
@@ -19,7 +22,10 @@ export class ItemsController {
   }
 
   @Get()
-  async getAllItems(){
-    return this.itemsService.getAllItems();
+  async getAllItems(  @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+        @Query('limit' , new DefaultValuePipe(10), ParseIntPipe)limit: number,
+        @Query('name') name?: string,
+        @Query('type') type?: string,){
+    return this.itemsService.getAllItems(page,limit,name,type);
   }
 }

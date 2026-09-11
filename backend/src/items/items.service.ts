@@ -9,9 +9,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { ILike, Repository } from 'typeorm';
 import { Item } from '../entities/items.entity.js';
+import { BaseService } from '../common/base.service.js';
 
 @Injectable()
-export class ItemsService {
+export class ItemsService extends BaseService<Item> {
   private readonly logger = new Logger(ItemsService.name);
   private readonly STAR_RAIL_RES_URL_ITEMS =
     'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/items.json';
@@ -19,7 +20,9 @@ export class ItemsService {
   constructor(
     @InjectRepository(Item)
     private readonly itemsRepository: Repository<Item>,
-  ) {}
+  ) {
+    super(itemsRepository);
+  }
 
   async syncItemsFromApi() {
     try {
@@ -62,7 +65,15 @@ export class ItemsService {
   }
 
 
-  async getAllItems(){
-    return await this.itemsRepository.find();
+  async getAllItems(page: number, limit: number, name?: string, type?: string){
+
+    const where: any = {};
+
+    if(name) where.name = ILike(`%${name}%`);
+
+    if(type) where.type = type;
+
+
+    return this.paginate(page, limit, where);
   }
 }

@@ -1,29 +1,22 @@
-
-
-import {Entity, Column, PrimaryColumn} from 'typeorm';
-
+import { Entity, Column, PrimaryColumn } from 'typeorm';
 
 @Entity('items')
 export class Item {
-    
+  @PrimaryColumn({ type: 'int' })
+  id: number;
 
-    @PrimaryColumn({type: 'int'})
-    id: number;
+  @Column({ type: 'varchar', length: 200 })
+  name: string;
 
-    @Column({type: 'varchar', length: 200})
-    name: string;
+  @Column({ type: 'varchar', length: 100 })
+  type: string;
 
-    @Column({type: 'varchar', length: 100})
-    type: string;
+  @Column({ type: 'int' })
+  rarity: number;
 
-    @Column({type: 'int'})
-    rarity: number;
+  @Column({ type: 'text', nullable: true })
+  icon: string;
 
-    @Column({type: 'text', nullable: true})
-    icon: string;
-
-    @Column({ type: 'text', array: true, default: [] })
+  @Column({ type: 'text', array: true, default: [] })
   comeFrom: string[];
-
-
 }

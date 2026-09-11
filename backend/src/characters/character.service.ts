@@ -1,7 +1,7 @@
 import { Injectable, Logger, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
-import { Character } from '.../entities/character.entity.js';
+import { Character } from '../entities/character.entity.js';
  import { ApiCharacter, 
     ApiCharacterPromotion} from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
 

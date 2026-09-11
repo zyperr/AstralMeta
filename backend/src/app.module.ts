@@ -9,6 +9,8 @@ import { Character } from './entities/character.entity.js';
 import { ItemsModule } from './items/items.module.js';
 
 import { RelicModule } from './relics/relics.module.js';
+import { SearchModule } from './globalSearch/globalSearch.module.js';
+import { LightConesModule } from './lightcones/lightCones.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -18,6 +20,8 @@ import { RelicModule } from './relics/relics.module.js';
     CharacterModule,
     RelicModule,
     ItemsModule,
+    SearchModule,
+    LightConesModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
