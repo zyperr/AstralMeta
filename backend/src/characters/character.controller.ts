@@ -21,7 +21,7 @@ export class CharacterController {
   ){
     return this.characterService.getFilteredAndPaginated(page,limit,name,element,path);
   }
-  @Get("by-id/:id")
+  @Get(":id")
   async getById(@Param("id",ParseIntPipe) id : number){
     return this.characterService.getById(id);
   }
