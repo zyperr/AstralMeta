@@ -10,7 +10,7 @@ import { ItemsModule } from './items/items.module.js';
 
 import { RelicModule } from './relics/relics.module.js';
 import { SearchModule } from './globalSearch/globalSearch.module.js';
-import { LightConesModule } from './lightcones/lightCones.module.js';
+import { LightConesModule } from './lightCones/lightCone.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
