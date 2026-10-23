@@ -32,7 +32,6 @@ export class LightConesController {
     return this.lightConesService.getLightCones(page,limit,name,desc,path);
   }
 
-
   @Get('by-id/:id')
   async getLightConeById(@Param('id', ParseIntPipe) id:number){
     return this.lightConesService.getLightConeById(id);

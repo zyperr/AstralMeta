@@ -14,7 +14,7 @@ export class LightCones {
   @Column({ type: 'varchar', length: 150 })
   path: string;
 
-  @Column({ type: 'string' })
+  @Column({ type: 'text' })
   desc: string;
 
   @Column({ type: 'text' })

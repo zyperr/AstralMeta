@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LightConesController } from './lightCone.controller.js';
 import { LightConesService } from './lightCone.service.js';
-import { LightCone } from '../entities/lightCone.entity.js';
+import { LightCones } from './lightCone.entity.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([LightCone])],
+  imports: [TypeOrmModule.forFeature([LightCones])],
   controllers: [LightConesController],
   providers: [LightConesService],
   exports: [LightConesService], 
