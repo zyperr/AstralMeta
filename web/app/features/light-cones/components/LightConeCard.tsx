@@ -44,9 +44,11 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
           >
             <PathGlyph path={cone.path} className="size-[15px] -rotate-45" />
           </span>
-          <span className="absolute top-2.5 right-5 border border-lc-line bg-lc-void/75 px-2 py-0.5 text-[11.5px] text-lc-text">
-            {SOURCE_LABEL[cone.source]}
-          </span>
+          {cone.source && (
+            <span className="absolute top-2.5 right-5 border border-lc-line bg-lc-void/75 px-2 py-0.5 text-[11.5px] text-lc-text">
+              {SOURCE_LABEL[cone.source]}
+            </span>
+          )}
           <span
             className={`absolute inset-x-0 bottom-0 flex justify-center bg-linear-to-t to-transparent pt-[18px] pb-[7px] ${rarity.strip}`}
           >
@@ -61,19 +63,23 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
             <span className="min-w-0 truncate">
               {cone.signatureOf ? `Firma de ${cone.signatureOf}` : path.label}
             </span>
-            <span
-              className="flex-none font-lc-display font-semibold text-lc-ivory"
-              title="Tasa de uso en equipos"
-            >
-              {cone.pickRate.toFixed(1)}%
+            {cone.pickRate !== undefined && (
+              <span
+                className="flex-none font-lc-display font-semibold text-lc-ivory"
+                title="Tasa de uso en equipos"
+              >
+                {cone.pickRate.toFixed(1)}%
+              </span>
+            )}
+          </span>
+          {cone.pickRate !== undefined && (
+            <span aria-hidden="true" className="mt-2 block h-[3px] bg-white/8">
+              <span
+                className={`block h-full bg-linear-to-r ${rarity.bar}`}
+                style={{ width: `${cone.pickRate}%` }}
+              />
             </span>
-          </span>
-          <span aria-hidden="true" className="mt-2 block h-[3px] bg-white/8">
-            <span
-              className={`block h-full bg-linear-to-r ${rarity.bar}`}
-              style={{ width: `${cone.pickRate}%` }}
-            />
-          </span>
+          )}
         </span>
       </span>
     </button>

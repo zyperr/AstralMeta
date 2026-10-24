@@ -136,9 +136,11 @@ export function LightConeDetail({
                 <PathGlyph path={cone.path} className="size-4" />
                 {path.label}
               </span>
-              <span className="border border-lc-line-strong px-2 py-px">
-                {SOURCE_LABEL[cone.source]}
-              </span>
+              {cone.source && (
+                <span className="border border-lc-line-strong px-2 py-px">
+                  {SOURCE_LABEL[cone.source]}
+                </span>
+              )}
               {cone.signatureOf && (
                 <span className="text-lc-mute">Firma de {cone.signatureOf}</span>
               )}
@@ -214,44 +216,48 @@ export function LightConeDetail({
           </p>
         </div>
 
-        <div className={SECTION}>
-          <h3 className={SECTION_TITLE}>Mejores portadores</h3>
-          <ul className="mt-2.5 grid gap-1">
-            {cone.carriers.map((c) => (
-              <li
-                key={c.name}
-                data-bis={c.bis ? "true" : undefined}
-                className="group/c grid grid-cols-[36px_1fr_auto] items-center gap-3 py-[7px]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="grid size-9 place-items-center rounded-full border border-lc-line-strong bg-lc-hull font-lc-display text-xs font-semibold text-lc-text group-data-[bis=true]/c:border-lc-gold group-data-[bis=true]/c:text-lc-gold group-data-[bis=true]/c:shadow-[0_0_10px_rgba(246,196,83,0.28)]"
+        {cone.carriers.length > 0 && (
+          <div className={SECTION}>
+            <h3 className={SECTION_TITLE}>Mejores portadores</h3>
+            <ul className="mt-2.5 grid gap-1">
+              {cone.carriers.map((c) => (
+                <li
+                  key={c.name}
+                  data-bis={c.bis ? "true" : undefined}
+                  className="group/c grid grid-cols-[36px_1fr_auto] items-center gap-3 py-[7px]"
                 >
-                  {initials(c.name)}
-                </span>
-                <span className="font-semibold">{c.name}</span>
-                <span className="text-right text-[12.5px] text-lc-mute group-data-[bis=true]/c:text-lc-gold">
-                  {c.note}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 place-items-center rounded-full border border-lc-line-strong bg-lc-hull font-lc-display text-xs font-semibold text-lc-text group-data-[bis=true]/c:border-lc-gold group-data-[bis=true]/c:text-lc-gold group-data-[bis=true]/c:shadow-[0_0_10px_rgba(246,196,83,0.28)]"
+                  >
+                    {initials(c.name)}
+                  </span>
+                  <span className="font-semibold">{c.name}</span>
+                  <span className="text-right text-[12.5px] text-lc-mute group-data-[bis=true]/c:text-lc-gold">
+                    {c.note}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-        <div className={SECTION}>
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className={SECTION_TITLE}>Tasa de uso en equipos</h3>
-            <span className="font-lc-display text-base font-semibold">
-              {cone.pickRate.toFixed(1)}%
+        {cone.pickRate !== undefined && (
+          <div className={SECTION}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className={SECTION_TITLE}>Tasa de uso en equipos</h3>
+              <span className="font-lc-display text-base font-semibold">
+                {cone.pickRate.toFixed(1)}%
+              </span>
+            </div>
+            <span aria-hidden="true" className={`mt-2.5 ${TRACK}`}>
+              <span
+                className="block h-full bg-linear-to-r from-[#b99a5a] to-lc-brass"
+                style={{ width: `${cone.pickRate}%` }}
+              />
             </span>
           </div>
-          <span aria-hidden="true" className={`mt-2.5 ${TRACK}`}>
-            <span
-              className="block h-full bg-linear-to-r from-[#b99a5a] to-lc-brass"
-              style={{ width: `${cone.pickRate}%` }}
-            />
-          </span>
-        </div>
+        )}
       </div>
     </article>
   );

@@ -32,8 +32,11 @@ const SORT_LABEL: Record<SortKey, string> = {
 };
 
 const SORTERS: Record<SortKey, (a: LightCone, b: LightCone) => number> = {
-  rarity: (a, b) => b.rarity - a.rarity || b.pickRate - a.pickRate,
-  pick: (a, b) => b.pickRate - a.pickRate,
+  rarity: (a, b) =>
+    b.rarity - a.rarity ||
+    (b.pickRate ?? 0) - (a.pickRate ?? 0) ||
+    a.name.localeCompare(b.name, "es"),
+  pick: (a, b) => (b.pickRate ?? 0) - (a.pickRate ?? 0),
   name: (a, b) => a.name.localeCompare(b.name, "es"),
 };
 
@@ -96,6 +99,15 @@ export function LightConeBrowser({ catalog }: LightConeBrowserProps) {
     for (const c of items) counts.set(c.path, (counts.get(c.path) ?? 0) + 1);
     return counts;
   }, [items]);
+
+  // "Más usados" solo tiene sentido si algún cono trae la tasa de uso.
+  const sortKeys = useMemo(
+    () =>
+      (Object.keys(SORT_LABEL) as SortKey[]).filter(
+        (key) => key !== "pick" || items.some((c) => c.pickRate !== undefined),
+      ),
+    [items],
+  );
 
   const availableBonuses = useMemo(
     () => BONUS_ORDER.filter((b) => items.some((c) => c.bonuses.includes(b))),
@@ -171,9 +183,8 @@ export function LightConeBrowser({ catalog }: LightConeBrowserProps) {
               </span>
             </div>
             <p className="mt-3 max-w-[56ch] text-lc-mute">
-              Compara el efecto pasivo, las estadísticas base y los mejores
-              portadores. La superposición que elijas se mantiene al cambiar de
-              cono.
+              Compara el efecto pasivo y las estadísticas base. La superposición
+              que elijas se mantiene al cambiar de cono.
             </p>
           </div>
           <div className="min-w-0 flex-[0_1_380px]">
@@ -191,7 +202,7 @@ export function LightConeBrowser({ catalog }: LightConeBrowserProps) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar por nombre, efecto o portador"
+                placeholder="Buscar por nombre o efecto"
                 aria-label="Buscar conos de luz"
                 className={`h-11 w-full rounded-xs border border-lc-line bg-lc-hull/85 pr-3.5 pl-[42px] text-sm text-lc-ivory placeholder:text-lc-mute hover:border-lc-line-strong ${FOCUS_RING}`}
               />
@@ -270,7 +281,7 @@ export function LightConeBrowser({ catalog }: LightConeBrowserProps) {
                     onChange={(e) => setSort(e.target.value as SortKey)}
                     className={`lc-select-arrow h-[34px] cursor-pointer appearance-none rounded-xs border border-lc-line bg-lc-hull py-0 pr-7 pl-3 text-[13.5px] text-lc-ivory ${FOCUS_RING}`}
                   >
-                    {(Object.keys(SORT_LABEL) as SortKey[]).map((key) => (
+                    {sortKeys.map((key) => (
                       <option key={key} value={key}>
                         {SORT_LABEL[key]}
                       </option>
@@ -279,19 +290,21 @@ export function LightConeBrowser({ catalog }: LightConeBrowserProps) {
                 </label>
               </div>
 
-              <div className={CHIPS} role="group" aria-label="Filtrar por bonificación">
-                {availableBonuses.map((b) => (
-                  <button
-                    key={b}
-                    type="button"
-                    className={CHIP}
-                    aria-pressed={bonus === b}
-                    onClick={() => setBonus(bonus === b ? "all" : b)}
-                  >
-                    {BONUS_LABEL[b]}
-                  </button>
-                ))}
-              </div>
+              {availableBonuses.length > 0 && (
+                <div className={CHIPS} role="group" aria-label="Filtrar por bonificación">
+                  {availableBonuses.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      className={CHIP}
+                      aria-pressed={bonus === b}
+                      onClick={() => setBonus(bonus === b ? "all" : b)}
+                    >
+                      {BONUS_LABEL[b]}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-[22px] mb-4 flex items-center justify-between gap-3 text-[13.5px] text-lc-mute">

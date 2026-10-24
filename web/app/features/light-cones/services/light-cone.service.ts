@@ -1,19 +1,34 @@
-import type { LightConeCatalog } from "../interfaces/light-cone.interface";
-import { LIGHT_CONES_MOCK } from "../data/light-cones.mock";
+import type {
+  LightCone,
+  LightConeApi,
+  LightConeCatalog,
+  PaginatedResult,
+} from "../interfaces/light-cone.interface";
+import { toLightCone } from "../utils/light-cone.adapter";
 
 /**
- * Devuelve el catálogo de conos de luz.
+ * Devuelve el catálogo de conos de luz desde el backend.
  *
- * Por ahora lee datos de ejemplo porque el backend aún no expone el recurso.
- * Cuando exista el endpoint, reemplazar el cuerpo por algo como:
- *
- *   const response = await fetch(`${process.env.API_URL}light-cones`);
- *   if (!response.ok) throw new Error(`Error fetching light cones: ${response.statusText}`);
- *   return response.json();
- *
- * La vista solo depende de `LightConeCatalog`, así que basta con adaptar la
- * respuesta a esa forma aquí.
+ * Se ejecuta en el servidor (la página es un Server Component), así que
+ * `API_URL` no se expone al navegador y no hace falta configurar CORS.
+ * El resultado se guarda una hora (`revalidate`) para no pedirlo en cada visita.
  */
 export async function getLightCones(): Promise<LightConeCatalog> {
-  return { patch: "2.6", items: LIGHT_CONES_MOCK };
+  const res = await fetch(`${process.env.API_URL}light-cones?limit=300`, {
+    next: { revalidate: 3600 },
+  });
+
+  if (!res.ok) {
+    throw new Error(`Error al pedir conos de luz: ${res.status}`);
+  }
+
+  const { data } = (await res.json()) as PaginatedResult<LightConeApi>;
+
+  // toLightCone devuelve null si no reconoce la vía o la rareza; esos conos se omiten.
+  const items = data
+    .map(toLightCone)
+    .filter((cone): cone is LightCone => cone !== null);
+
+  // El backend todavía no informa el parche, por eso va fijo.
+  return { patch: "2.6", items };
 }

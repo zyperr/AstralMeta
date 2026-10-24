@@ -6,7 +6,8 @@ export type PathId =
   | "nihility"
   | "preservation"
   | "abundance"
-  | "remembrance";
+  | "remembrance"
+  | "elation";
 
 export type Rarity = 3 | 4 | 5;
 
@@ -41,12 +42,14 @@ export interface LightConeCarrier {
   bis?: boolean;
 }
 
+/** Lo que usa la pantalla (modelo interno). Se arma desde LightConeApi con un adaptador. */
 export interface LightCone {
   id: string;
   name: string;
   rarity: Rarity;
   path: PathId;
-  source: LightConeSource;
+  /** Cómo se obtiene. La API aún no lo trae: si falta, no se muestra. */
+  source?: LightConeSource;
   /** Personaje del que es cono de firma, si aplica. */
   signatureOf?: string;
   /** URL del arte. Si falta, se dibuja un arte provisional. */
@@ -54,10 +57,52 @@ export interface LightCone {
   /** Estadísticas base a nivel 80. */
   stats: { hp: number; atk: number; def: number };
   passive: LightConePassive;
+  /** Bonificaciones que otorga. Puede ser una lista vacía. */
   bonuses: BonusTag[];
+  /** Mejores portadores. Puede ser una lista vacía. */
   carriers: LightConeCarrier[];
-  /** Porcentaje de uso en equipos, de 0 a 100. */
-  pickRate: number;
+  /** Porcentaje de uso en equipos, de 0 a 100. La API aún no lo trae: si falta, no se muestra. */
+  pickRate?: number;
+}
+
+/**
+ * Pasiva del cono tal como viene en la columna jsonb `superimpositions`
+ * (light_cone_ranks.json). `params` tiene un arreglo por superposición (S1 a S5);
+ * en cada uno, la posición n corresponde al marcador #n+1[i] de `desc`.
+ * Si el cono no tenía datos, la columna llega como objeto vacío {}.
+ */
+export interface LightConeSuperimpositionsApi {
+  id: string;
+  skill: string;
+  desc: string;
+  params: number[][];
+  properties: unknown[][];
+}
+
+/**
+ * Un cono de luz tal como lo devuelve GET /light-cones (entidad LightCones del backend).
+ * Mantener sincronizado con backend/src/lightCones/lightCone.entity.ts.
+ */
+export interface LightConeApi {
+  id: number;
+  name: string;
+  rarity: number;
+  path: string;
+  desc: string;
+  icon: string;
+  preview: string;
+  portrait: string;
+  skillName: string | null;
+  skillDesc: string | null;
+  superimpositions: Partial<LightConeSuperimpositionsApi>;
+  /** Formato por confirmar con el JSON real de light_cone_promotions. */
+  promotions: Record<string, unknown>;
+}
+
+/** Respuesta paginada del backend (backend/src/interfaces/pagination). */
+export interface PaginatedResult<T> {
+  data: T[];
+  meta: { total: number; page: number; last_page: number };
 }
 
 export interface LightConeCatalog {

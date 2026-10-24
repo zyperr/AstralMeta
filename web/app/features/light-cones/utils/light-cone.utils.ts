@@ -73,6 +73,15 @@ export const PATHS: Record<PathId, PathMeta> = {
     deep: "#5c1f45",
     glyph: ["M15 3a9 9 0 1 0 6 11 7 7 0 0 1-6-11z"],
   },
+  elation:{
+    label: "Exultación",
+    color: "#EB6DEB",
+    deep: "#5c1f45",
+    glyph: ["M2 10c1.5-2 4-3 7-3s5.5 1 7 3",
+      "M22 10c-1.5-2-4-3-7-3",
+      "M4 14c2 3 5 5 8 5s6-2 8-5"
+    ]
+  }
 };
 
 export const PATH_ORDER: PathId[] = [
@@ -84,6 +93,7 @@ export const PATH_ORDER: PathId[] = [
   "preservation",
   "abundance",
   "remembrance",
+  "elation"
 ];
 
 export const SOURCE_LABEL: Record<LightConeSource, string> = {
