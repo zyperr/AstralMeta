@@ -12,6 +12,29 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Conos de luz: paleta, fuentes y breakpoint del menú lateral */
+@theme static {
+  --color-lc-void: #0a0c1a;
+  --color-lc-hull: #11152b;
+  --color-lc-hull-2: #181d3b;
+  --color-lc-ivory: #f3eddc;
+  --color-lc-text: #d9d6e6;
+  --color-lc-mute: #9ca2c0;
+  --color-lc-brass: #e8d2a0;
+  --color-lc-gold: #f6c453;
+  --color-lc-amethyst: #ab86f2;
+  --color-lc-azure: #6fa9f4;
+  --color-lc-line: rgb(226 208 160 / 0.2);
+  --color-lc-line-strong: rgb(226 208 160 / 0.46);
+  --breakpoint-menu: 75rem;
+}
+
+/* "inline" para que var(--font-sora) se resuelva en el elemento que define la fuente */
+@theme inline {
+  --font-lc-display: var(--font-sora), "Segoe UI", system-ui, sans-serif;
+  --font-lc-body: var(--font-instrument), "Segoe UI", system-ui, sans-serif;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;

@@ -1,5 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, type Relation } from 'typeorm';
 import { CharacterPromotion } from './character-promotion.entity.js';
+import { Item } from './items.entity.js';
 // import { Item } from '../../items/entities/item.entity.js'; <-- cuando este la tabla implementar
 @Entity('promotion_materials')
 export class PromotionMaterial {
@@ -18,9 +19,8 @@ export class PromotionMaterial {
   promotion: Relation<CharacterPromotion>;
 
   //todo: actualizar esto cuando la tabla este creada
-  /*
-  @ManyToOne(() => Item)
+  
+  @ManyToOne(() => Item, {onDelete: 'CASCADE'})
   @JoinColumn({ name: 'item_id' })
   item: Item;
-  */
 }
