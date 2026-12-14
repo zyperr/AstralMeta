@@ -1,101 +1,90 @@
-"use client";
-
-import { CharacterBasic } from "../interfaces/character.interface";
-import { useState, useRef } from "react";
-import { getElementColor } from "../utils/color.utils";
+import Image from "next/image";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import { PathGlyph } from "../../light-cones/components/PathGlyph";
+import { PATHS } from "../../light-cones/utils/light-cone.utils";
+import type { CharacterCardData } from "../interfaces/character.interface";
+import { ELEMENTS } from "../utils/character.meta";
 
 interface CharacterCardProps {
-  character: CharacterBasic;
+  character: CharacterCardData;
+  /** Las primeras tarjetas visibles se cargan con prioridad (LCP). */
+  priority?: boolean;
 }
 
-export function CharacterCard({ character }: CharacterCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
-  const [rotate, setRotate] = useState({ x: 0, y: 0 });
-  const cardRef = useRef<HTMLDivElement>(null);
+const SIZES =
+  "(min-width: 1280px) 18vw, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 48vw";
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left - rect.width / 2;
-    const y = e.clientY - rect.top - rect.height / 2;
-
-    const rotateX = -(y / rect.height) * 30;
-    const rotateY = (x / rect.width) * 30;
-
-    setRotate({ x: rotateX, y: rotateY });
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-    setRotate({ x: 0, y: 0 });
-  };
-
-  const themeColor = getElementColor(character.element);
+export function CharacterCard({ character, priority = false }: CharacterCardProps) {
+  const element = ELEMENTS[character.element];
+  const path = PATHS[character.path];
 
   return (
-    <div
-      className={`relative h-82 w-full cursor-pointer transition-all duration-300 ${isHovered ? "z-50" : "z-10"}`}
-      style={{ perspective: "1000px" }}
+    <Link
+      href={`/characters/${character.id}`}
+      style={{ "--el": element.color } as CSSProperties}
+      className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-700/70 bg-slate-800 outline-none transition-[border-color,box-shadow,translate] duration-200 hover:border-[color-mix(in_srgb,var(--el)_65%,transparent)] hover:shadow-[0_12px_32px_-12px_color-mix(in_srgb,var(--el)_55%,transparent)] focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 motion-safe:hover:-translate-y-0.5"
     >
-      <div
-        ref={cardRef}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={handleMouseLeave}
-        onMouseMove={handleMouseMove}
-        className="w-full h-full relative flex flex-col justify-end"
-        style={{
-          transformStyle: "preserve-3d",
-          transform: `rotateX(${rotate.x}deg) rotateY(${rotate.y}deg)`,
-          transition: isHovered ? "transform 0.1s ease-out" : "transform 0.5s ease-out",
-        }}
-      >
+      <div className="relative aspect-[3/4]">
+        {/* Halo del elemento detrás de la figura (el arte tiene fondo transparente) */}
         <div
-          className="absolute inset-0 rounded-lg border bg-gray-900 overflow-hidden"
-          style={{
-            borderColor: themeColor,
-            boxShadow: isHovered ? `0 20px 40px ${themeColor}40` : "none",
-            transition: "box-shadow 0.3s ease",
-          }}
-        >
-         
-          <div className={`w-full h-full flex items-center justify-center transition-opacity duration-300 ${isHovered ? "opacity-10" : "opacity-100"}`}>
-            <img src={character.preview} alt={character.name} />
-          </div>
-        </div>
-        <div className="absolute inset-0 rounded-lg"></div>
-        {isHovered && (
-          <div
-            className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none"
-            style={{
-              transform: "translateZ(80px)",
-            }}
-          >
-            <img
-              src={character.preview}
-              alt={`${character.name} preview`}
-              className="w-[125%] h-[125%] object-contain drop-shadow-2xl scale-125"
-            />
-          </div>
-        )}
+          aria-hidden="true"
+          className="absolute inset-0 opacity-70 transition-opacity duration-300 group-hover:opacity-100 [background:radial-gradient(75%_55%_at_50%_40%,color-mix(in_srgb,var(--el)_34%,transparent),transparent_72%)]"
+        />
+        <PathGlyph
+          path={character.path}
+          className="absolute -right-8 top-8 size-44 text-(--el) opacity-[0.09]"
+        />
+        <Image
+          src={character.image}
+          alt=""
+          fill
+          sizes={SIZES}
+          priority={priority}
+          className="object-cover object-top transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.04]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-slate-900 via-slate-900/75 to-transparent"
+        />
 
-       
-        <div
-          className="absolute bottom-0 left-0 right-0 p-4 pt-12 z-20 flex flex-col items-center justify-center bg-gradient-to-t from-black via-[#0e1a19] to-transparent rounded-b-lg"
-          style={{
-            transform: "translateZ(40px)",
-          }}
-        >
-          <h2 className="mt-4 font-semibold text-lg text-white text-center drop-shadow-md">
-            {character.name}
-          </h2>
-          <p
-            className="text-center text-sm font-medium mt-1 w-full drop-shadow-md"
-            style={{ color: themeColor }}
+        <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-slate-900/80 py-1 pr-2.5 pl-2 text-xs font-medium text-slate-100 backdrop-blur-sm">
+            <span aria-hidden="true" className="size-2 rounded-full bg-(--el)" />
+            {element.label}
+          </span>
+          <span
+            className={`flex-none rounded-full bg-slate-900/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm ${
+              character.rarity === 5 ? "text-amber-300" : "text-violet-300"
+            }`}
           >
-            {character.element} • {character.path}
-          </p>
+            {character.rarity}★<span className="sr-only"> estrellas</span>
+          </span>
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 px-3 pb-3">
+          <h3 className="font-display text-lg leading-tight font-semibold text-slate-50 [text-wrap:balance]">
+            {character.name}
+          </h3>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-300">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <PathGlyph path={character.path} className="size-4 flex-none" />
+              <span className="truncate">{path.label}</span>
+            </span>
+            {character.energy !== null && (
+              <span
+                className="flex-none text-slate-400"
+                title="Energía necesaria para la definitiva"
+              >
+                <span className="sr-only">Energía de definitiva: </span>
+                <span className="font-mono text-slate-200">{character.energy}</span>
+                <span aria-hidden="true"> EN</span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+      <span aria-hidden="true" className="h-0.5 bg-(--el)" />
+    </Link>
   );
 }

@@ -15,7 +15,7 @@ export const ASSET_BASE =
   "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/";
 
 /** Nombre interno de la vía en la API -> id que usa la pantalla. */
-const PATH_FROM_API: Record<string, PathId> = {
+export const PATH_FROM_API: Record<string, PathId> = {
   Warrior: "destruction",
   Rogue: "hunt",
   Mage: "erudition",

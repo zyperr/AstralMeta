@@ -1,15 +1,7 @@
-// Exportamos una función pura que recibe el elemento y devuelve un color hexadecimal
-export const getElementColor = (element: string): string => {
-  const elementColors: Record<string, string> = {
-    Wind: '#3ddb85',       // Verde viento
-    Fire: '#f44336',       // Rojo fuego
-    Ice: '#00bfff',        // Celeste hielo
-    Thunder: '#c27dff',  // Morado rayo
-    Physical: '#a3a3a3',   // Gris físico
-    Quantum: '#5c5c99',    // Índigo cuántico
-    Imaginary: '#f3d951',  // Amarillo imaginario    
-  };
+import { ELEMENT_FROM_API, ELEMENTS } from "./character.meta";
 
-  // Si el elemento existe en el diccionario devuelve su color, sino devuelve blanco
-  return elementColors[element] || '#ffffff';
+/** Color del elemento tal como viene de la API ("Fire", "Thunder"…). Devuelve una variable CSS. */
+export const getElementColor = (element: string): string => {
+  const id = ELEMENT_FROM_API[element];
+  return id ? ELEMENTS[id].color : "#ffffff";
 };
