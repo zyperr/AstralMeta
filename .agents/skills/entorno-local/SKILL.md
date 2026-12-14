@@ -1,0 +1,40 @@
+---
+name: entorno-local
+description: Cómo levantar AstralMeta en local (pnpm, Docker con PostgreSQL y Redis, backend NestJS y web Next.js) y resolver los errores típicos de arranque, conexión a la base o variables de entorno. Usala cuando el usuario quiera correr el proyecto, algo no conecte, falle docker compose, falte un .env o haya dudas de puertos.
+---
+
+# Entorno local
+
+Monorepo con pnpm: `backend/` (NestJS) y `web/` (Next.js). Arch Linux, Docker Compose.
+
+## Arranque (todo desde la raíz)
+
+```bash
+pnpm install        # un solo pnpm-lock.yaml en la raíz para web y backend
+pnpm db:up          # PostgreSQL 15 + Redis 7 (docker compose up -d)
+pnpm dev            # backend :3000 y web :4000 en paralelo (o pnpm dev:backend / pnpm dev:web)
+pnpm sync           # en otra terminal, carga los datos del juego si la base está vacía
+```
+
+Dependencias: `pnpm --filter <web|backend> add <paquete>`. No corras `pnpm install` dentro de `web/` o
+`backend/` ni crees otro `pnpm-workspace.yaml` o lockfile en subcarpetas: el monorepo tiene uno solo.
+Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
+
+## Variables de entorno (no se commitean, `.env*` está en .gitignore)
+
+Copiá los ejemplos: `cp backend/.env.example backend/.env` y `cp web/.env.example web/.env.local`.
+`backend/.env`: `DB_HOST`, `DB_PORT` (5433), `DB_USER`, `DB_PASSWORD`, `DB_NAME` (`astral_meta`), `PORT`.
+`web/.env.local`: `API_URL=http://localhost:3000/` (con barra final: los servicios concatenan la ruta).
+Si agregás una variable, sumala también al `.env.example` correspondiente.
+
+## Inconsistencias conocidas (revisalas primero cuando algo no conecta)
+
+- **Puerto de Postgres**: `docker-compose.yml` publica `5433:5432`; desde el host es **5433**. Un `.env`
+  viejo con 5432 o `DB_NAME=astralmeta_db` (valores del README anterior) no conecta.
+- `unaccent`: si un filtro falla con `function unaccent does not exist`, entrá con
+  `docker exec -it astral_meta psql -U admin -d <base>` y corré `CREATE EXTENSION IF NOT EXISTS unaccent;`.
+- `permission denied` en el socket de Docker: usuario en el grupo `docker` y `newgrp docker`.
+- `app.module.ts` imprime un "DIAGNÓSTICO DE ENTORNO" al arrancar: si `DB_USER` sale `undefined`, el
+  backend no encontró `.env` (hay que arrancarlo desde `backend/`).
+
+Si arreglás una de estas inconsistencias en el repo, actualizá también el README y esta skill.
