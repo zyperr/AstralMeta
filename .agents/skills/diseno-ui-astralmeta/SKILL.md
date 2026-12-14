@@ -22,7 +22,7 @@ sin muros de texto; escaneo rápido primero, profundidad después. Oscuro por de
 | Variables críticas en textos de habilidad (multiplicadores) | `#FB923C` | orange-400 |
 
 - **Elementos del juego**: cada uno con su variable CSS (US-10), mismo color en toda la app
-  (ej. Rayo violeta `#A855F7`, Fuego rojo). Definilas una sola vez en `@theme` de `globals.css`.
+  Ya están definidas: `--color-el-*` en `@theme` de `globals.css`, y `ELEMENTS` en `features/characters/utils/character.meta.ts` las expone por id. Usalas, no repitas hex.
 - Contraste mínimo WCAG AA en texto. No transmitas información solo con color (sumá ícono o texto).
 - **Excepción existente**: el catálogo de conos de luz usa su propia paleta `lc-*` (void, ivory, gold…) en
   `globals.css`. Respetala dentro de esa feature; para pantallas nuevas usá la paleta del brief salvo que

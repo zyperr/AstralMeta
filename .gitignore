@@ -169,3 +169,4 @@ skills-lock.json.lock
 
 # Se usa pnpm: solo pnpm-lock.yaml
 package-lock.json
+outputs
