@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
+import { useImageLoaded } from "../../../core/hooks/useImageLoaded";
 import { PathGlyph } from "../../light-cones/components/PathGlyph";
 import { PATHS } from "../../light-cones/utils/light-cone.utils";
 import type { CharacterCardData } from "../interfaces/character.interface";
@@ -34,6 +35,7 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
   // movimiento del mouse. El estado solo guarda si hay hover (para la figura que sale del marco).
   const tiltRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
+  const { loaded, checkCached, onLoad, onError } = useImageLoaded(character.image);
 
   // Solo reacciona a un mouse real, y respeta "reducir movimiento" del sistema.
   const canAnimate = (e: PointerEvent) =>
@@ -65,7 +67,8 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
   };
 
   // La figura original se atenúa mientras el duplicado "sale" del marco.
-  const popOut = hovered;
+  // El pop-out espera a que la imagen haya cargado.
+  const popOut = hovered && loaded;
 
   return (
     <Link
@@ -95,13 +98,23 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
                 path={character.path}
                 className="absolute -right-8 top-8 size-44 text-(--el) opacity-[0.09]"
               />
+              {/* Placeholder animado mientras carga la imagen */}
+              {!loaded && (
+                <span aria-hidden="true" className="skeleton-shimmer absolute inset-0 block" />
+              )}
               <Image
+                ref={checkCached}
+                onLoad={onLoad}
+                onError={onError}
                 src={character.image}
                 alt=""
                 fill
                 sizes={SIZES}
                 priority={priority}
-                className={`object-cover object-top transition-opacity duration-300 ${popOut ? "opacity-25" : ""}`}
+                // Las de prioridad (LCP) no se ocultan: se pintan apenas llegan.
+                className={`object-cover object-top transition-opacity duration-300 ${
+                  !loaded && !priority ? "opacity-0" : popOut ? "opacity-25" : "opacity-100"
+                }`}
               />
               <span aria-hidden="true" className={GLARE} />
               <span

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Sora } from "next/font/google";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
 import { getCharacterById } from "../../features/characters/services/character.service";
 import { ELEMENTS } from "../../features/characters/utils/character.meta";
@@ -64,14 +64,7 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
               aria-hidden="true"
               className="absolute inset-0 [background:radial-gradient(75%_55%_at_50%_40%,color-mix(in_srgb,var(--el)_34%,transparent),transparent_72%)]"
             />
-            <Image
-              src={character.image}
-              alt={character.name}
-              fill
-              priority
-              sizes="(min-width: 768px) 40vw, (min-width: 384px) 384px, 100vw"
-              className="object-contain object-top"
-            />
+            <CharacterPortrait src={character.image} alt={character.name} />
           </div>
 
           <div>

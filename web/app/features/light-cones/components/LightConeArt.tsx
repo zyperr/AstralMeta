@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { LightCone } from "../interfaces/light-cone.interface";
 import { PATHS } from "../utils/light-cone.utils";
+import { LightConeImage } from "./LightConeImage";
 
 /** Generador pseudoaleatorio determinista: el mismo id siempre dibuja el mismo arte. */
 function seeded(seed: string) {
@@ -23,18 +24,26 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 interface LightConeArtProps {
   cone: LightCone;
   className?: string;
+  /** Se llama cuando la imagen del cono terminó de cargar (no aplica al arte provisional). */
+  onImageLoad?: () => void;
 }
 
 /**
  * Arte del cono. Si el cono trae `image` se muestra; si no, se dibuja un arte
  * provisional con el color de su vía (órbitas, haces de luz y destellos).
  */
-export function LightConeArt({ cone, className }: LightConeArtProps) {
+export function LightConeArt({ cone, className, onImageLoad }: LightConeArtProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
   if (cone.image) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={cone.image} alt="" loading="lazy" className={className} />;
+    return (
+      <LightConeImage
+        src={cone.image}
+        deepColor={PATHS[cone.path].deep}
+        className={className}
+        onLoaded={onImageLoad}
+      />
+    );
   }
 
   const path = PATHS[cone.path];
