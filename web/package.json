@@ -3,11 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node ../scripts/liberar-puerto.mjs 4000 --lock .next/dev/lock && next dev -p 4000",
+    "dev": "next dev -p 4000",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "test": "vitest run"
+    "lint": "eslint"
   },
   "dependencies": {
     "next": "16.3.4",
@@ -22,7 +21,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
-  }
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@12.3.4"
 }

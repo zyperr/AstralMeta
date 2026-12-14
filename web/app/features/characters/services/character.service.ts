@@ -1,64 +1,49 @@
-import { cache } from "react";
-import type {
-  CharacterCardData,
-  CharacterDetail,
-  CharacterDetailApi,
-  PaginatedCharacters,
-} from "../interfaces/character.interface";
-import { toCharacterCard, toCharacterDetail } from "../utils/character.adapter";
+import { PaginatedCharacters } from "../interfaces/character.interface";
 
-const API_URL = process.env.API_URL;
 
-/**
- * Todos los personajes para la galería. Se pide la lista completa una vez (son ~100) y se
- * filtra en el navegador, así los filtros responden sin recargar (US-03 / brief).
- * Corre en el servidor; el resultado se guarda una hora.
- */
-export async function getCharacterGallery(): Promise<CharacterCardData[]> {
-  const res = await fetch(`${API_URL}characters?limit=500`, {
-    next: { revalidate: 3600 },
-  });
+const API_URL = process.env.API_URL
+console.log("API_URL:", API_URL);
 
-  if (!res.ok) {
-    throw new Error(`Error al pedir personajes: ${res.status}`);
-  }
 
-  const { data } = (await res.json()) as PaginatedCharacters;
-  return data
-    .map(toCharacterCard)
-    .filter((c): c is CharacterCardData => c !== null);
-}
+export async function getCharacterById(id: number) {
+  const response = await fetch(`${API_URL}characters/${id}`); // Asegúrate de que esta URL coincida con tu controlador de NestJS
 
-/**
- * Un personaje con sus promociones. Devuelve null si no existe (404) o si no se reconoce.
- * Va envuelta en `cache` para que generateMetadata y la página compartan una sola petición.
- */
-export const getCharacterById = cache(async (id: number): Promise<CharacterDetail | null> => {
-  const res = await fetch(`${API_URL}characters/${id}`, { next: { revalidate: 3600 } });
-
-  if (res.status === 404) return null;
-  if (!res.ok) {
-    throw new Error(`Error al pedir el personaje ${id}: ${res.status}`);
-  }
-
-  return toCharacterDetail((await res.json()) as CharacterDetailApi);
-});
-
-export async function getCharacters(
-  page = 1,
-  limit = 10,
-  name?: string,
-  element?: string,
-  path?: string,
-): Promise<PaginatedCharacters> {
-  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-  if (name) params.append("name", name);
-  if (element) params.append("element", element);
-  if (path) params.append("path", path);
-
-  const response = await fetch(`${API_URL}characters?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(`Error al pedir personajes: ${response.status}`);
+    // 1. Extraemos el mensaje de error real que manda NestJS
+    const errorBody = await response.json().catch(() => ({ message: 'Error desconocido' }));
+    
+    // 2. Lo imprimimos en la consola de tu terminal de Next.js
+    console.error(`NestJS devolvió status ${response.status}:`, errorBody);
+    
+    throw new Error(`Error al cargar el personaje con ID ${id}`);
   }
+
   return response.json();
+}
+export async function getCharacters(
+
+ page: number = 1,
+ limit: number = 10,
+ name?: string,
+ element?:string,
+ path?:string
+): Promise<PaginatedCharacters>{
+    const params = new URLSearchParams({
+        page: page.toString(),
+        limit: limit.toString(),
+    });
+
+    if (name) params.append("name", name);
+    if (element) params.append("element", element);
+    if (path) params.append("path", path);
+
+    const response = await fetch(`${API_URL}characters?${params?.toString()}`);
+
+    if(!response.ok){
+        throw new Error(`Error fetching characters: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    return data;
 }

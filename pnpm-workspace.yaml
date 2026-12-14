@@ -1,8 +1,5 @@
 packages:
   - 'web'
-  - 'backend'
-
-# Paquetes a los que se les permite correr scripts de instalación (pnpm 10+).
+  - 'api'
 allowBuilds:
   unrs-resolver: true
-  sharp: false
