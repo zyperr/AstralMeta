@@ -28,6 +28,13 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 - `web/.env.local` (`cp web/.env.example web/.env.local`): `API_URL=http://localhost:3000/` (con barra final).
 - Si agregás una variable, sumala también al `.env.example` correspondiente. Nunca escribas
   contraseñas en `docker-compose.yml`, el README ni los ejemplos.
+- `pnpm dev` (y `dev:backend`, `dev:web` y `start:dev`) corre antes `scripts/liberar-puerto.mjs`: cierra
+  el server node anterior que tenga el puerto (3000 o `PORT` del `.env`, y 4000) y borra el
+  `web/.next/dev/lock` huérfano. Si el puerto lo tiene otro programa que no es node, no lo toca y corta con
+  un mensaje: cerralo o cambiá el puerto.
+- `pnpm dev` falla en `web` ("pnpm recursive run failed"): casi siempre es un `next dev` anterior que
+  quedó corriendo (plan manual, por si el script anterior no alcanza). Buscalo con `ss -ltnp | grep 4000` y cerralo con `kill <PID>`; si no hay proceso pero
+  sigue fallando, borrá `web/.next/dev/lock`. Para ver el error real, corré `pnpm dev:web` solo.
 - `port is already allocated` al levantar Docker: otro proyecto u otro servicio usa ese puerto.
   Cambiá `DB_PORT` o `REDIS_PORT` en `.env` (en esta máquina Redis usa 6380). El backend aún no usa Redis.
 - `docker compose` falla con "Falta DB_PASSWORD en .env" si no existe el `.env` de la raíz.
