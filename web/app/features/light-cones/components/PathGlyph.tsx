@@ -10,8 +10,31 @@ interface PathGlyphProps {
   className?: string;
 }
 
-/** Emblema de vía. Dibujo propio, no usa los íconos oficiales del juego. */
+/**
+ * Emblema de vía. Usa el ícono oficial como máscara tintada con currentColor
+ * y cae al SVG propio para las vías sin imagen (y para "all").
+ */
 export function PathGlyph({ path, className }: PathGlyphProps) {
+  const icon = path === "all" ? undefined : PATHS[path].icon;
+  if (icon) {
+    const mask = `url(${icon})`;
+    return (
+      <span
+        aria-hidden="true"
+        className={`${className ?? ""} inline-block bg-current`.trim()}
+        style={{
+          maskImage: mask,
+          WebkitMaskImage: mask,
+          maskSize: "contain",
+          WebkitMaskSize: "contain",
+          maskRepeat: "no-repeat",
+          WebkitMaskRepeat: "no-repeat",
+          maskPosition: "center",
+          WebkitMaskPosition: "center",
+        }}
+      />
+    );
+  }
   const strokes = path === "all" ? ALL_GLYPH : PATHS[path].glyph;
   return (
     <svg

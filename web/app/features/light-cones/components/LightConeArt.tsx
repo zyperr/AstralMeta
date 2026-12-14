@@ -44,6 +44,13 @@ export function LightConeArt({ cone, className }: LightConeArtProps) {
   const glowY = r1(80 + rnd() * 120);
   const tilt = r1(-14 - rnd() * 14);
   const glyphScale = r1(8 + rnd() * 3);
+  const glyphSide = r1(24 * glyphScale);
+  const glyphBox = {
+    x: r1(150 - glyphSide / 2),
+    y: r1(168 - glyphSide / 2),
+    width: glyphSide,
+    height: glyphSide,
+  };
   const beams = Array.from({ length: 3 }, () => ({
     x: r1(rnd() * 320 - 20),
     w: r1(14 + rnd() * 34),
@@ -87,23 +94,46 @@ export function LightConeArt({ cone, className }: LightConeArtProps) {
           <stop offset="0.55" stopColor="#0a0c1a" stopOpacity="0" />
           <stop offset="1" stopColor="#0a0c1a" stopOpacity="0.85" />
         </linearGradient>
+        {path.icon && (
+          <mask
+            id={`${uid}-icon`}
+            maskUnits="userSpaceOnUse"
+            style={{ maskType: "alpha" }}
+            {...glyphBox}
+          >
+            <image
+              href={path.icon}
+              {...glyphBox}
+              preserveAspectRatio="xMidYMid meet"
+            />
+          </mask>
+        )}
       </defs>
 
       <rect width="300" height="400" fill={`url(#${uid}-bg)`} />
       <rect width="300" height="400" fill={`url(#${uid}-glow)`} />
 
-      <g
-        transform={`translate(150 168) scale(${glyphScale}) translate(-12 -12)`}
-        fill="none"
-        stroke={path.color}
-        strokeOpacity="0.17"
-        strokeWidth="0.35"
-        strokeLinejoin="round"
-      >
-        {path.glyph.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </g>
+      {path.icon ? (
+        <rect
+          {...glyphBox}
+          fill={path.color}
+          fillOpacity="0.17"
+          mask={`url(#${uid}-icon)`}
+        />
+      ) : (
+        <g
+          transform={`translate(150 168) scale(${glyphScale}) translate(-12 -12)`}
+          fill="none"
+          stroke={path.color}
+          strokeOpacity="0.17"
+          strokeWidth="0.35"
+          strokeLinejoin="round"
+        >
+          {path.glyph.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </g>
+      )}
 
       <g
         transform={`rotate(${tilt} 150 210)`}
