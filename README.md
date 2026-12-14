@@ -30,16 +30,16 @@ Gracias a la configuración del workspace, instalar las dependencias en la raíz
 pnpm install
 ```
 
-### 3. Variables de Entorno (Backend)
+### 3. Variables de Entorno
 
-Por motivos de seguridad, los archivos `.env` no se suben a GitHub. Copiá los ejemplos:
+Las credenciales no se suben a GitHub. Hay un único `.env` en la raíz, que comparten Docker y el backend, y uno propio de la web:
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env                 # completá DB_PASSWORD con la contraseña que quieras
 cp web/.env.example web/.env.local
 ```
 
-Los valores de `backend/.env.example` ya coinciden con `docker-compose.yml` (Postgres en el puerto **5433** del host, base `astral_meta`).
+Docker crea la base con esos datos la primera vez que arranca el volumen. Si cambiás la contraseña después, tenés que recrear el volumen (`docker compose down -v`, borra los datos) o cambiarla dentro de Postgres.
 
 ### 4. Levantar la Infraestructura (Bases de Datos)
 

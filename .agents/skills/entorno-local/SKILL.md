@@ -22,10 +22,15 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 
 ## Variables de entorno (no se commitean, `.env*` está en .gitignore)
 
-Copiá los ejemplos: `cp backend/.env.example backend/.env` y `cp web/.env.example web/.env.local`.
-`backend/.env`: `DB_HOST`, `DB_PORT` (5433), `DB_USER`, `DB_PASSWORD`, `DB_NAME` (`astral_meta`), `PORT`.
-`web/.env.local`: `API_URL=http://localhost:3000/` (con barra final: los servicios concatenan la ruta).
-Si agregás una variable, sumala también al `.env.example` correspondiente.
+- **Un solo `.env` en la raíz** (`cp .env.example .env`): `DB_HOST`, `DB_PORT` (5433), `DB_USER`,
+  `DB_PASSWORD`, `DB_NAME` (`astral_meta`), `PORT`. Lo leen `docker-compose.yml` (con `${...}`) y el
+  backend (`envFilePath` en `app.module.ts` busca `../.env` y, como respaldo, `backend/.env`).
+- `web/.env.local` (`cp web/.env.example web/.env.local`): `API_URL=http://localhost:3000/` (con barra final).
+- Si agregás una variable, sumala también al `.env.example` correspondiente. Nunca escribas
+  contraseñas en `docker-compose.yml`, el README ni los ejemplos.
+- `docker compose` falla con "Falta DB_PASSWORD en .env" si no existe el `.env` de la raíz.
+- Postgres solo usa `POSTGRES_PASSWORD` al crear el volumen: cambiar la contraseña después requiere
+  `docker compose down -v` (borra los datos) o `ALTER USER` dentro de la base.
 
 ## Inconsistencias conocidas (revisalas primero cuando algo no conecta)
 
