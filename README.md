@@ -30,70 +30,39 @@ Gracias a la configuración del workspace, instalar las dependencias en la raíz
 pnpm install
 ```
 
-### 3. Variables de Entorno (Backend)
+### 3. Variables de Entorno
 
-Por motivos de seguridad, las credenciales de la base de datos no están subidas a GitHub. Debes configurar tu propio archivo local para que NestJS pueda comunicarse con Docker:
+Las credenciales no se suben a GitHub. Hay un único `.env` en la raíz, que comparten Docker y el backend, y uno propio de la web:
 
-1. Entra a la carpeta `backend/`.
-2. Crea un archivo llamado `.env`.
-3. Pega exactamente esta configuración:
-
+```bash
+cp .env.example .env                 # completá DB_PASSWORD con la contraseña que quieras
+cp web/.env.example web/.env.local
 ```
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=admin
-DB_PASSWORD=adminpassword
-DB_NAME=astralmeta_db
-```
+
+Docker crea la base con esos datos la primera vez que arranca el volumen. Si cambiás la contraseña después, tenés que recrear el volumen (`docker compose down -v`, borra los datos) o cambiarla dentro de Postgres.
 
 ### 4. Levantar la Infraestructura (Bases de Datos)
 
 Vuelve a la raíz del proyecto (`AstralMeta/`) y arranca los contenedores de PostgreSQL y Redis en segundo plano:
 
 ```bash
-docker compose up -d
+pnpm db:up   # equivale a: docker compose up -d
 ```
 
 > **Nota de permisos (Linux):** Si Docker arroja un error de `permission denied` al intentar conectar con el socket, asegúrate de que tu usuario pertenece al grupo `docker` y actualiza la sesión ejecutando `newgrp docker`.
 
 ## 🚀 Arrancar la Aplicación
 
-Para comenzar a desarrollar, necesitas levantar ambos entornos en terminales separadas. Ambos procesos cuentan con Hot-Reload, por lo que cualquier cambio en el código se reflejará automáticamente.
-
-### Terminal 1: Backend (NestJS)
+Desde la raíz del monorepo (ambos procesos tienen hot-reload):
 
 ```bash
-cd backend
-pnpm run start:dev
+pnpm dev            # backend (http://localhost:3000) y web (http://localhost:4000) juntos
+pnpm dev:backend    # solo el backend
+pnpm dev:web        # solo la web
+pnpm sync           # con el backend levantado, carga los datos del juego en la base
 ```
 
-El servidor de la API iniciará y estará escuchando peticiones en `http://localhost:3000`.
+Otros comandos de la raíz: `pnpm db:up` / `pnpm db:down` (Docker), `pnpm lint`, `pnpm build`, `pnpm test`.
 
-### Terminal 2: Frontend (Next.js)
-
-```bash
-cd web
-pnpm run dev
-```
-
-La interfaz gráfica de usuario estará disponible en `http://localhost:3001` (o el puerto consecutivo que asigne Next.js).
-
-## 🛑 Comandos Útiles de Mantenimiento
-
-- **Apagar la base de datos:** (Desde la raíz del proyecto)
-
-```bash
-docker compose down
-```
-
-- **Apagar la base de datos y borrar los volúmenes** (⚠️ Peligro: borra los datos guardados):
-
-```bash
-docker compose down -v
-```
-
-- **Ver los logs de los contenedores en tiempo real:**
-
-```bash
-docker compose logs -f
-```
+> Instalá dependencias siempre desde la raíz (`pnpm install`): hay un único `pnpm-lock.yaml` para todo el monorepo.
+> Para agregar una dependencia a un proyecto: `pnpm --filter web add <paquete>` o `pnpm --filter backend add <paquete>`.

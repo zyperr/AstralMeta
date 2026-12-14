@@ -35,6 +35,23 @@
   --font-lc-body: var(--font-instrument), "Segoe UI", system-ui, sans-serif;
 }
 
+/* Elementos (US-10): un color por elemento, el mismo en toda la app */
+@theme static {
+  --color-el-physical: #c9ced8;
+  --color-el-fire: #f26b4f;
+  --color-el-ice: #5ec8f2;
+  --color-el-thunder: #a855f7;
+  --color-el-wind: #3fd69a;
+  --color-el-quantum: #8b7ff5;
+  --color-el-imaginary: #f3d35c;
+}
+
+/* Tipografía del brief: Sora para títulos, Inter para texto (las cargan las páginas con next/font) */
+@theme inline {
+  --font-display: var(--font-sora), "Segoe UI", system-ui, sans-serif;
+  --font-body: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -46,4 +63,53 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Entrada del arte que sale del marco (solo si el usuario no pidió reducir movimiento).
+   Anima `scale` y `opacity`, que son propiedades independientes de `transform`
+   (donde va el translateZ), para que no se pisen. */
+@media (prefers-reduced-motion: no-preference) {
+  .lc-pop {
+    animation: lc-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes lc-pop {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Placeholder animado mientras carga una imagen. La base (degradado) es estática y NO fija
+   background-color: cada uso pone su propio fondo. El barrido solo se anima si el usuario
+   no pidió reducir movimiento. */
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.07) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-position: 150% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-shimmer {
+    animation: skeleton-shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }

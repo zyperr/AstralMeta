@@ -1,0 +1,19 @@
+{
+  "name": "astralmeta",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter backend --filter web run dev",
+    "dev:backend": "pnpm --filter backend run dev",
+    "dev:web": "pnpm --filter web run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm --filter backend run test",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "sync": "./scripts/sync-all.sh"
+  }
+}

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { join } from 'path'; // ← 1. Importa 'join' de Node.js
+import { join } from 'path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CharacterModule } from './characters/character.module.js';
@@ -15,7 +15,10 @@ import { LightConesModule } from './lightCones/lightCone.module.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: join(process.cwd(), '.env'), // ← 2. Fuerza la ruta absoluta
+      // Un solo .env en la raíz del monorepo (lo comparte con docker-compose).
+      // pnpm corre el backend con cwd = backend/, por eso '..'. Si una variable está en
+      // los dos archivos, gana el primero; backend/.env queda solo como respaldo opcional.
+      envFilePath: [join(process.cwd(), '..', '.env'), join(process.cwd(), '.env')],
     }),
     CharacterModule,
     RelicModule,

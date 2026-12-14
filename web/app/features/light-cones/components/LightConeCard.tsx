@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import type { LightCone } from "../interfaces/light-cone.interface";
 import {
@@ -57,6 +57,9 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
   // movimiento del mouse. El estado solo guarda si hay hover (para el arte que sale del marco).
   const tiltRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
+  // El arte que sale del marco espera a que la imagen original haya cargado.
+  const [artReady, setArtReady] = useState(false);
+  const handleArtLoad = useCallback(() => setArtReady(true), []);
 
   // Solo reacciona a un mouse real, y respeta "reducir movimiento" del sistema.
   const canAnimate = (e: PointerEvent) =>
@@ -88,7 +91,7 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
   };
 
   // El arte original se atenúa mientras el duplicado "sale" del marco.
-  const popOut = hovered && Boolean(cone.image);
+  const popOut = hovered && Boolean(cone.image) && artReady;
 
   return (
     <button
@@ -118,6 +121,7 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
             <span className="relative block aspect-[3/3.7] overflow-hidden">
               <LightConeArt
                 cone={cone}
+                onImageLoad={handleArtLoad}
                 className={`absolute inset-0 block size-full object-cover transition-opacity duration-300 ${popOut ? "opacity-25" : ""}`}
               />
               <span aria-hidden="true" className={GLARE} />
