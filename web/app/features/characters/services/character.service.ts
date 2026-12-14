@@ -1,8 +1,11 @@
+import { cache } from "react";
 import type {
   CharacterCardData,
+  CharacterDetail,
+  CharacterDetailApi,
   PaginatedCharacters,
 } from "../interfaces/character.interface";
-import { toCharacterCard } from "../utils/character.adapter";
+import { toCharacterCard, toCharacterDetail } from "../utils/character.adapter";
 
 const API_URL = process.env.API_URL;
 
@@ -26,17 +29,20 @@ export async function getCharacterGallery(): Promise<CharacterCardData[]> {
     .filter((c): c is CharacterCardData => c !== null);
 }
 
-export async function getCharacterById(id: number) {
-  const response = await fetch(`${API_URL}characters/${id}`);
+/**
+ * Un personaje con sus promociones. Devuelve null si no existe (404) o si no se reconoce.
+ * Va envuelta en `cache` para que generateMetadata y la página compartan una sola petición.
+ */
+export const getCharacterById = cache(async (id: number): Promise<CharacterDetail | null> => {
+  const res = await fetch(`${API_URL}characters/${id}`, { next: { revalidate: 3600 } });
 
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({ message: "Error desconocido" }));
-    console.error(`El backend devolvió ${response.status}:`, errorBody);
-    throw new Error(`Error al cargar el personaje con ID ${id}`);
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Error al pedir el personaje ${id}: ${res.status}`);
   }
 
-  return response.json();
-}
+  return toCharacterDetail((await res.json()) as CharacterDetailApi);
+});
 
 export async function getCharacters(
   page = 1,

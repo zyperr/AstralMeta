@@ -3,7 +3,10 @@ import { PATH_FROM_API } from "../../light-cones/utils/light-cone.adapter";
 import type {
   CharacterBasic,
   CharacterCardData,
+  CharacterDetail,
+  CharacterDetailApi,
   CharacterFilters,
+  PromotionStats,
 } from "../interfaces/character.interface";
 import {
   ELEMENT_FROM_API,
@@ -15,6 +18,11 @@ import {
 
 /** El Trazacaminos viene con el marcador del juego en lugar de nombre. */
 const PLAYER_NAME = "{NICKNAME}";
+
+/** Nombre para mostrar: reemplaza el marcador del Trazacaminos. */
+export function displayName(name: string): string {
+  return name.includes(PLAYER_NAME) ? "Trazacaminos" : name;
+}
 
 /**
  * Convierte un personaje del backend en el modelo de la galería.
@@ -32,12 +40,49 @@ export function toCharacterCard(api: CharacterBasic): CharacterCardData | null {
 
   return {
     id: api.id,
-    name: api.name.includes(PLAYER_NAME) ? "Trazacaminos" : api.name,
+    name: displayName(api.name),
     rarity: api.rarity,
     element,
     path,
     energy: api.max_sp,
     image: api.preview,
+  };
+}
+
+/**
+ * Convierte la respuesta de GET /characters/:id en el modelo de la pantalla de detalle.
+ * Devuelve null si el elemento, la vía o la rareza no se reconocen.
+ */
+export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | null {
+  const element = ELEMENT_FROM_API[api.element];
+  const path = PATH_FROM_API[api.path];
+  if (!element || !path || (api.rarity !== 4 && api.rarity !== 5)) {
+    console.warn(
+      `Personaje omitido (${api.id}): elemento "${api.element}", vía "${api.path}", rareza ${api.rarity}`,
+    );
+    return null;
+  }
+
+  const promotions: PromotionStats[] = (api.promotions ?? [])
+    .map((p) => ({
+      ascension: p.ascension_level,
+      hp: { base: p.hp_base, step: p.hp_step },
+      atk: { base: p.atk_base, step: p.atk_step },
+      def: { base: p.def_base, step: p.def_step },
+      spd: { base: p.spd_base, step: p.spd_step },
+    }))
+    .sort((a, b) => a.ascension - b.ascension);
+
+  return {
+    id: api.id,
+    name: displayName(api.name),
+    rarity: api.rarity,
+    element,
+    path,
+    energy: api.max_sp,
+    image: api.preview,
+    icon: api.icon,
+    promotions,
   };
 }
 
