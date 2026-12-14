@@ -143,30 +143,3 @@ vite.config.ts.timestamp-*
 .vite/
 
 .env
-
-# Instalador de skills (archivo temporal de bloqueo)
-skills-lock.json.lock
-
-# Claude Code: ajustes personales de cada uno (las skills sí se suben)
-.claude/settings.local.json
-
-# Editores y sistema
-.vscode/*
-!.vscode/extensions.json
-.idea/
-.DS_Store
-# Instalador de skills (archivo temporal de bloqueo)
-skills-lock.json.lock
-
-# Claude Code: ajustes personales (las skills de .claude/skills sí se suben)
-.claude/settings.local.json
-
-# Editores y sistema
-.vscode/*
-!.vscode/extensions.json
-.idea/
-.DS_Store
-
-# Se usa pnpm: solo pnpm-lock.yaml
-package-lock.json
-outputs

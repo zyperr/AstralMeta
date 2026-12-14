@@ -1,15 +1,16 @@
-# Las credenciales salen del .env de la raíz (copiá .env.example).
+version: '3.8'
+
 services:
   postgres:
     image: postgres:15-alpine
     container_name: astral_meta
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER:?Falta DB_USER en .env}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
-      POSTGRES_DB: ${DB_NAME:-astral_meta}
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_DB: astral_meta
     ports:
-      - "${DB_PORT:-5433}:5432"
+      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -18,7 +19,7 @@ services:
     container_name: astralmeta_redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "6379:6379"
     volumes:
       - redis_data:/data
 
