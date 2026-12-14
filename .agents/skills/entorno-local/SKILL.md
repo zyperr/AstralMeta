@@ -28,6 +28,8 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 - `web/.env.local` (`cp web/.env.example web/.env.local`): `API_URL=http://localhost:3000/` (con barra final).
 - Si agregás una variable, sumala también al `.env.example` correspondiente. Nunca escribas
   contraseñas en `docker-compose.yml`, el README ni los ejemplos.
+- `port is already allocated` al levantar Docker: otro proyecto u otro servicio usa ese puerto.
+  Cambiá `DB_PORT` o `REDIS_PORT` en `.env` (en esta máquina Redis usa 6380). El backend aún no usa Redis.
 - `docker compose` falla con "Falta DB_PASSWORD en .env" si no existe el `.env` de la raíz.
 - Postgres solo usa `POSTGRES_PASSWORD` al crear el volumen: cambiar la contraseña después requiere
   `docker compose down -v` (borra los datos) o `ALTER USER` dentro de la base.
