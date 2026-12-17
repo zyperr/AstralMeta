@@ -1,0 +1,1557 @@
+{
+ "id": 1402,
+ "name": "Aglaea",
+ "rarity": 5,
+ "path": "Memory",
+ "element": "Thunder",
+ "promotions": [
+  {
+   "id": 6399,
+   "ascension_level": 0,
+   "materials": [
+    {
+     "id": 14626,
+     "quantity": 5,
+     "item_id": 115001
+    },
+    {
+     "id": 14625,
+     "quantity": 4000,
+     "item_id": 2
+    }
+   ]
+  },
+  {
+   "id": 6400,
+   "ascension_level": 1,
+   "materials": [
+    {
+     "id": 14628,
+     "quantity": 10,
+     "item_id": 115001
+    },
+    {
+     "id": 14627,
+     "quantity": 8000,
+     "item_id": 2
+    }
+   ]
+  },
+  {
+   "id": 6401,
+   "ascension_level": 2,
+   "materials": [
+    {
+     "id": 14630,
+     "quantity": 6,
+     "item_id": 115002
+    },
+    {
+     "id": 14631,
+     "quantity": 3,
+     "item_id": 110424
+    },
+    {
+     "id": 14629,
+     "quantity": 16000,
+     "item_id": 2
+    }
+   ]
+  },
+  {
+   "id": 6402,
+   "ascension_level": 3,
+   "materials": [
+    {
+     "id": 14633,
+     "quantity": 9,
+     "item_id": 115002
+    },
+    {
+     "id": 14632,
+     "quantity": 40000,
+     "item_id": 2
+    },
+    {
+     "id": 14634,
+     "quantity": 7,
+     "item_id": 110424
+    }
+   ]
+  },
+  {
+   "id": 6403,
+   "ascension_level": 4,
+   "materials": [
+    {
+     "id": 14635,
+     "quantity": 80000,
+     "item_id": 2
+    },
+    {
+     "id": 14637,
+     "quantity": 20,
+     "item_id": 110424
+    },
+    {
+     "id": 14636,
+     "quantity": 6,
+     "item_id": 115003
+    }
+   ]
+  },
+  {
+   "id": 6404,
+   "ascension_level": 5,
+   "materials": [
+    {
+     "id": 14638,
+     "quantity": 160000,
+     "item_id": 2
+    },
+    {
+     "id": 14639,
+     "quantity": 9,
+     "item_id": 115003
+    },
+    {
+     "id": 14640,
+     "quantity": 35,
+     "item_id": 110424
+    }
+   ]
+  },
+  {
+   "id": 6405,
+   "ascension_level": 6,
+   "materials": []
+  }
+ ],
+ "skill_trees": [
+  {
+   "id": 1402001,
+   "max_level": 6,
+   "anchor": "Point01",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 3500
+      },
+      {
+       "item_id": 110251,
+       "quantity": 2
+      },
+      {
+       "item_id": 115001,
+       "quantity": 4
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 7000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 2
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 16000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 3
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 35000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 2
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 6
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_basic_atk.png"
+  },
+  {
+   "id": 1402002,
+   "max_level": 10,
+   "anchor": "Point02",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 2500
+      },
+      {
+       "item_id": 115001,
+       "quantity": 3
+      }
+     ],
+     "promotion": 1,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 3500
+      },
+      {
+       "item_id": 110251,
+       "quantity": 2
+      },
+      {
+       "item_id": 115001,
+       "quantity": 4
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 7000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 2
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 16000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 3
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 25000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 6
+      },
+      {
+       "item_id": 115002,
+       "quantity": 6
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 35000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 2
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 70000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 5
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      },
+      {
+       "item_id": 115003,
+       "quantity": 4
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 6
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 240000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 13
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_skill.png"
+  },
+  {
+   "id": 1402003,
+   "max_level": 10,
+   "anchor": "Point03",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 2500
+      },
+      {
+       "item_id": 115001,
+       "quantity": 3
+      }
+     ],
+     "promotion": 1,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 3500
+      },
+      {
+       "item_id": 110251,
+       "quantity": 2
+      },
+      {
+       "item_id": 115001,
+       "quantity": 4
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 7000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 2
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 16000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 3
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 25000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 6
+      },
+      {
+       "item_id": 115002,
+       "quantity": 6
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 35000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 2
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 70000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 5
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      },
+      {
+       "item_id": 115003,
+       "quantity": 4
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 6
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 240000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 13
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_ultimate.png"
+  },
+  {
+   "id": 1402004,
+   "max_level": 10,
+   "anchor": "Point04",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 2500
+      },
+      {
+       "item_id": 115001,
+       "quantity": 3
+      }
+     ],
+     "promotion": 1,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 3500
+      },
+      {
+       "item_id": 110251,
+       "quantity": 2
+      },
+      {
+       "item_id": 115001,
+       "quantity": 4
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 7000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 2
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 16000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 3
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 25000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 6
+      },
+      {
+       "item_id": 115002,
+       "quantity": 6
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 35000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 2
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 70000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 5
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      },
+      {
+       "item_id": 115003,
+       "quantity": 4
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 6
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 240000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 13
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_talent.png"
+  },
+  {
+   "id": 1402007,
+   "max_level": 1,
+   "anchor": "Point05",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_technique.png"
+  },
+  {
+   "id": 1402101,
+   "max_level": 1,
+   "anchor": "Point06",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 5000
+      },
+      {
+       "item_id": 110251,
+       "quantity": 3
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_skilltree1.png"
+  },
+  {
+   "id": 1402102,
+   "max_level": 1,
+   "anchor": "Point07",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 20000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 5
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_skilltree2.png"
+  },
+  {
+   "id": 1402103,
+   "max_level": 1,
+   "anchor": "Point08",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 160000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 8
+      },
+      {
+       "item_id": 241,
+       "quantity": 1
+      },
+      {
+       "item_id": 110506,
+       "quantity": 1
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_skilltree3.png"
+  },
+  {
+   "id": 1402201,
+   "max_level": 1,
+   "anchor": "Point09",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 1,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 2500
+      },
+      {
+       "item_id": 115001,
+       "quantity": 2
+      }
+     ],
+     "promotion": 0,
+     "properties": [
+      {
+       "type": "ThunderAddedRatio",
+       "value": 0.032
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconThunderAddedRatio.png"
+  },
+  {
+   "id": 1402202,
+   "max_level": 1,
+   "anchor": "Point10",
+   "pre_points": [
+    1402201
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 4000
+      },
+      {
+       "item_id": 110251,
+       "quantity": 3
+      },
+      {
+       "item_id": 115001,
+       "quantity": 6
+      }
+     ],
+     "promotion": 2,
+     "properties": [
+      {
+       "type": "CriticalChanceBase",
+       "value": 0.027
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconCriticalChance.png"
+  },
+  {
+   "id": 1402203,
+   "max_level": 1,
+   "anchor": "Point11",
+   "pre_points": [
+    1402201
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 9000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 3
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": [
+      {
+       "type": "ThunderAddedRatio",
+       "value": 0.032
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconThunderAddedRatio.png"
+  },
+  {
+   "id": 1402204,
+   "max_level": 1,
+   "anchor": "Point12",
+   "pre_points": [
+    1402101
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 9000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 3
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": [
+      {
+       "type": "DefenceAddedRatio",
+       "value": 0.05
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconDefence.png"
+  },
+  {
+   "id": 1402205,
+   "max_level": 1,
+   "anchor": "Point13",
+   "pre_points": [
+    1402101
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 19000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 4
+      }
+     ],
+     "promotion": 4,
+     "properties": [
+      {
+       "type": "ThunderAddedRatio",
+       "value": 0.048
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconThunderAddedRatio.png"
+  },
+  {
+   "id": 1402206,
+   "max_level": 1,
+   "anchor": "Point14",
+   "pre_points": [
+    1402102
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 45000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 3
+      },
+      {
+       "item_id": 115003,
+       "quantity": 3
+      }
+     ],
+     "promotion": 5,
+     "properties": [
+      {
+       "type": "CriticalChanceBase",
+       "value": 0.04
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconCriticalChance.png"
+  },
+  {
+   "id": 1402207,
+   "max_level": 1,
+   "anchor": "Point15",
+   "pre_points": [
+    1402102
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 45000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 3
+      },
+      {
+       "item_id": 115003,
+       "quantity": 3
+      }
+     ],
+     "promotion": 5,
+     "properties": [
+      {
+       "type": "ThunderAddedRatio",
+       "value": 0.048
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconThunderAddedRatio.png"
+  },
+  {
+   "id": 1402208,
+   "max_level": 1,
+   "anchor": "Point16",
+   "pre_points": [
+    1402103
+   ],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 7
+      },
+      {
+       "item_id": 115003,
+       "quantity": 6
+      }
+     ],
+     "promotion": 6,
+     "properties": [
+      {
+       "type": "DefenceAddedRatio",
+       "value": 0.075
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconDefence.png"
+  },
+  {
+   "id": 1402209,
+   "max_level": 1,
+   "anchor": "Point17",
+   "pre_points": [
+    1402208
+   ],
+   "levels": [
+    {
+     "level": 75,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 160000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 8
+      },
+      {
+       "item_id": 115003,
+       "quantity": 8
+      }
+     ],
+     "promotion": 0,
+     "properties": [
+      {
+       "type": "CriticalChanceBase",
+       "value": 0.053
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconCriticalChance.png"
+  },
+  {
+   "id": 1402210,
+   "max_level": 1,
+   "anchor": "Point18",
+   "pre_points": [
+    1402209
+   ],
+   "levels": [
+    {
+     "level": 80,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 160000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 8
+      },
+      {
+       "item_id": 115003,
+       "quantity": 8
+      }
+     ],
+     "promotion": 0,
+     "properties": [
+      {
+       "type": "ThunderAddedRatio",
+       "value": 0.064
+      }
+     ]
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/property/IconThunderAddedRatio.png"
+  },
+  {
+   "id": 1402301,
+   "max_level": 6,
+   "anchor": "Point19",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 3500
+      },
+      {
+       "item_id": 110251,
+       "quantity": 2
+      },
+      {
+       "item_id": 115001,
+       "quantity": 4
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 7000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 2
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 16000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 3
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 35000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 2
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 6
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_memosprite_skill1.png"
+  },
+  {
+   "id": 1402302,
+   "max_level": 6,
+   "anchor": "Point20",
+   "pre_points": [],
+   "levels": [
+    {
+     "level": 0,
+     "materials": [],
+     "promotion": 0,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 3500
+      },
+      {
+       "item_id": 110251,
+       "quantity": 2
+      },
+      {
+       "item_id": 115001,
+       "quantity": 4
+      }
+     ],
+     "promotion": 2,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 7000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 2
+      },
+      {
+       "item_id": 115002,
+       "quantity": 2
+      }
+     ],
+     "promotion": 3,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 16000
+      },
+      {
+       "item_id": 110252,
+       "quantity": 4
+      },
+      {
+       "item_id": 115002,
+       "quantity": 3
+      }
+     ],
+     "promotion": 4,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 35000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 2
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 5,
+     "properties": []
+    },
+    {
+     "level": 0,
+     "materials": [
+      {
+       "item_id": 2,
+       "quantity": 140000
+      },
+      {
+       "item_id": 110253,
+       "quantity": 6
+      },
+      {
+       "item_id": 115003,
+       "quantity": 2
+      }
+     ],
+     "promotion": 6,
+     "properties": []
+    }
+   ],
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/skill/1402_memosprite_talent.png"
+  }
+ ],
+ "materials_info": {
+  "2": {
+   "id": 2,
+   "name": "Crédito",
+   "rarity": 3,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/2.png"
+  },
+  "241": {
+   "id": 241,
+   "name": "Huellas del destino",
+   "rarity": 5,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/241.png"
+  },
+  "110251": {
+   "id": 110251,
+   "name": "Semilla de la reflexión",
+   "rarity": 2,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/110251.png"
+  },
+  "110252": {
+   "id": 110252,
+   "name": "Brote de manas",
+   "rarity": 3,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/110252.png"
+  },
+  "110253": {
+   "id": 110253,
+   "name": "Alayawah",
+   "rarity": 4,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/110253.png"
+  },
+  "110424": {
+   "id": 110424,
+   "name": "Clavo del ataúd bestial",
+   "rarity": 4,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/110424.png"
+  },
+  "110506": {
+   "id": 110506,
+   "name": "Pluma auspiciosa",
+   "rarity": 4,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/110506.png"
+  },
+  "115001": {
+   "id": 115001,
+   "name": "Carne pisoteada del miedo",
+   "rarity": 2,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/115001.png"
+  },
+  "115002": {
+   "id": 115002,
+   "name": "Pecho hendido del valor",
+   "rarity": 3,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/115002.png"
+  },
+  "115003": {
+   "id": 115003,
+   "name": "Torso bautizado de gloria",
+   "rarity": 4,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/115003.png"
+  }
+ }
+}

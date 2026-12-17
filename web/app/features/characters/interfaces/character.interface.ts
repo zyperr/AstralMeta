@@ -142,6 +142,71 @@ export interface CharacterRankApi {
   level_up_skills: Record<string, number>;
 }
 
+/**
+ * Material de un nivel de habilidad o rastro tal como lo devuelve GET /characters/:id.
+ * Mantener sincronizado con backend/src/entities/chatacter_skill_tree.entity.ts.
+ */
+export interface SkillTreeMaterialApi {
+  item_id: number;
+  quantity: number;
+}
+
+/**
+ * Un nivel de un nodo del árbol de habilidades. `levels[n]` es el costo de llegar al nivel n+1 del nodo.
+ * Mantener sincronizado con backend/src/entities/chatacter_skill_tree.entity.ts.
+ */
+export interface SkillTreeLevelApi {
+  /** Nivel de personaje mínimo requerido; 0 si no hay requisito. */
+  level: number;
+  /** Ascensión mínima requerida (0..6). */
+  promotion: number;
+  /** Bonos de stat de los rastros menores; puede faltar. */
+  properties?: { type: string; value: number }[];
+  materials: SkillTreeMaterialApi[];
+}
+
+/**
+ * Nodo del árbol de habilidades (habilidades y rastros) tal como lo devuelve GET /characters/:id.
+ * Mantener sincronizado con backend/src/entities/chatacter_skill_tree.entity.ts.
+ * Anchors: Point01..04 habilidades, Point05 técnica, Point06..08 rastros mayores,
+ * Point09..18 rastros menores, Point19..20 habilidad y talento del mnemoduende (vía Recuerdo).
+ */
+export interface SkillTreeApi {
+  id: number;
+  anchor: string;
+  max_level: number;
+  pre_points: number[];
+  icon: string | null;
+  levels: SkillTreeLevelApi[];
+}
+
+/**
+ * Nombre, rareza e ícono de un material, por id de ítem.
+ * Mantener sincronizado con backend/src/characters/utils/materials-info.ts.
+ */
+export interface MaterialInfoApi {
+  id: number;
+  name: string;
+  rarity: number;
+  icon: string | null;
+}
+
+/**
+ * Respuesta de GET /progression/exp?type=1 (EXP necesaria por nivel y libros de EXP).
+ * Mantener sincronizado con backend/src/progression/progression.controller.ts.
+ */
+export interface ProgressionExpApi {
+  /** `exp` = EXP para pasar de `level` a `level + 1`; null en el último nivel. */
+  levels: { level: number; exp: number | null }[];
+  materials: {
+    item_id: number;
+    exp: number;
+    name: string;
+    rarity: number;
+    icon: string | null;
+  }[];
+}
+
 /** Respuesta de GET /characters/:id. */
 export interface CharacterDetailApi extends CharacterBasic {
   /** Eidolones ordenados por rango. Puede faltar en respuestas antiguas. */
@@ -153,8 +218,10 @@ export interface CharacterDetailApi extends CharacterBasic {
   intro?: string | null;
   promotions: CharacterPromotionApi[];
   skills: CharacterSkillApi[];
-  /** Llega en la respuesta pero la pantalla todavía no lo usa. */
-  skill_trees: unknown[];
+  /** Habilidades y rastros con su costo de materiales por nivel. */
+  skill_trees: SkillTreeApi[];
+  /** Nombre, rareza e ícono de cada material usado (clave = id). Puede faltar en backends viejos. */
+  materials_info?: Record<string, MaterialInfoApi>;
 }
 
 /** Crecimiento de un stat: valor = base + step × (nivel − 1). */
@@ -235,4 +302,76 @@ export interface CharacterDetail {
   enhancedSkills: CharacterSkill[] | null;
   /** Eidolones 1..6 ordenados por rango; [] si la API no los trae. */
   eidolons: CharacterEidolon[];
+  /** Costos de materiales de ascensión, habilidades y rastros. */
+  materialCosts: CharacterMaterialCosts;
+}
+
+/** Cantidad de un material (por id de ítem del juego). */
+export interface MaterialStack {
+  itemId: number;
+  quantity: number;
+}
+
+/** Datos para mostrar un material. */
+export interface MaterialItem {
+  id: number;
+  name: string;
+  rarity: number;
+  icon: string | null;
+}
+
+export type UpgradeSkillKind =
+  | "basic"
+  | "skill"
+  | "ultimate"
+  | "talent"
+  | "memoSkill"
+  | "memoTalent";
+
+/** Costo de subir una habilidad a un nivel. */
+export interface SkillUpgradeStep {
+  /** Nivel al que se llega con este paso. */
+  level: number;
+  /** Ascensión mínima requerida. */
+  requiredAscension: number;
+  /** Nivel de personaje mínimo requerido; 0 si no hay. */
+  requiredLevel: number;
+  materials: MaterialStack[];
+}
+
+export interface SkillUpgradeCost {
+  anchor: string;
+  kind: UpgradeSkillKind;
+  label: string;
+  maxLevel: number;
+  /** steps[0] = nivel 1 (normalmente gratis), steps[n] = costo de llegar al nivel n + 1. */
+  steps: SkillUpgradeStep[];
+}
+
+/** Costo de desbloquear un rastro. */
+export interface TraceCost {
+  anchor: string;
+  /** true = rastro mayor (Point06..08), false = menor (Point09..18). */
+  major: boolean;
+  requiredAscension: number;
+  requiredLevel: number;
+  materials: MaterialStack[];
+}
+
+/** Costos de materiales de un personaje, listos para calcular. */
+export interface CharacterMaterialCosts {
+  /** Índice i = costo de pasar de A(i) a A(i+1); largo 6. */
+  ascensions: MaterialStack[][];
+  skills: SkillUpgradeCost[];
+  traces: TraceCost[];
+  items: Record<number, MaterialItem>;
+}
+
+/** Tabla de EXP de nivel y libros de EXP. */
+export interface ExpTable {
+  /** EXP para pasar de nivel a nivel + 1 (clave = nivel). */
+  levelExp: Record<number, number>;
+  /** Libros de EXP ordenados por EXP ascendente. */
+  books: { itemId: number; exp: number }[];
+  items: Record<number, MaterialItem>;
 }

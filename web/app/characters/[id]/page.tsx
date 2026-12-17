@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { CharacterEidolons } from "../../features/characters/components/CharacterEidolons";
 import { CharacterIntro } from "../../features/characters/components/CharacterIntro";
+import { CharacterMaterials } from "../../features/characters/components/CharacterMaterials";
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterSkills } from "../../features/characters/components/CharacterSkills";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
 import { GenderSelector } from "../../features/characters/components/GenderSelector";
 import { getCharacterById } from "../../features/characters/services/character.service";
+import { getExpTable } from "../../features/characters/services/progression.service";
 import { parseGender } from "../../features/characters/utils/character.adapter";
 import { PathGlyph } from "../../core/components/PathGlyph";
 import { Stars } from "../../core/components/Stars";
@@ -51,8 +53,17 @@ export default async function CharacterDetailPage({
   const { id } = await params;
   if (!ID_PATTERN.test(id)) notFound();
 
-  const character = await getCharacterById(parseInt(id, 10));
+  // La tabla de EXP se pide en paralelo; si falla, la sección de materiales se muestra sin EXP.
+  const [character, expTable] = await Promise.all([
+    getCharacterById(parseInt(id, 10)),
+    getExpTable().catch(() => null),
+  ]);
   if (!character) notFound();
+
+  const { materialCosts } = character;
+  const hasMaterials =
+    materialCosts.ascensions.some((stage) => stage.length > 0) ||
+    materialCosts.skills.some((skill) => skill.steps.some((step) => step.materials.length > 0));
 
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
@@ -171,6 +182,24 @@ export default async function CharacterDetailPage({
                 eidolons={character.eidolons}
                 characterName={character.name}
                 gender={gender}
+              />
+            </div>
+          </section>
+        )}
+
+        {hasMaterials && (
+          <section className="mt-10" aria-labelledby="materials-heading">
+            <h2 id="materials-heading" className={H2}>
+              Materiales
+            </h2>
+            <p className="mt-5 text-mute">
+              Elige tu progreso actual y el objetivo para ver los materiales que necesitas.
+            </p>
+            <div className="mt-4">
+              <CharacterMaterials
+                costs={materialCosts}
+                expTable={expTable}
+                characterName={character.name}
               />
             </div>
           </section>

@@ -120,6 +120,24 @@ export function CharacterDetailSkeleton() {
 
           <section className="mt-10">
             <div className={`${HEADING_RULE} pb-3`}>
+              <span className={`${TITLE_BAR} h-8 w-40`} />
+            </div>
+            <div className="mt-5">
+              <div className="relative [--cut:14px]">
+                <span className="chamfer absolute inset-0 block bg-line-strong" />
+                <div className="chamfer relative m-px bg-hull p-4 sm:p-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <span className="block h-[72px] rounded-xs bg-void/60" />
+                    <span className="block h-[72px] rounded-xs bg-void/60" />
+                  </div>
+                  <span className="mt-4 block h-11 rounded-xs bg-void/60" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-10">
+            <div className={`${HEADING_RULE} pb-3`}>
               <span className={`${TITLE_BAR} h-8 w-48`} />
             </div>
             <div className="mt-5 border border-dashed border-line-strong bg-hull/50 p-5">

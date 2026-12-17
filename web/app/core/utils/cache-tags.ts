@@ -6,6 +6,7 @@ export const CACHE_TAGS = {
   characters: "characters",
   lightCones: "light-cones",
   searchIndex: "search-index",
+  progression: "progression",
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
