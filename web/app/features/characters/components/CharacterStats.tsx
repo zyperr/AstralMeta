@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { LevelSlider } from "../../../core/components/LevelSlider";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { PromotionStats } from "../interfaces/character.interface";
 import {
@@ -58,25 +59,19 @@ export function CharacterStats({ promotions, elementColor }: CharacterStatsProps
           <p className="text-sm text-mute">Ascensión {ascension}</p>
         </div>
 
-        <div className="mt-4">
-          <label htmlFor="character-level" className="text-sm font-medium text-soft">
-            Nivel
-          </label>
-          <input
-            id="character-level"
-            type="range"
-            min={MIN_LEVEL}
-            max={MAX_LEVEL}
-            step={1}
-            value={level}
-            onChange={(e) => {
-              setLevel(Number(e.target.value));
-              setAscended(false);
-            }}
-            aria-valuetext={`Nivel ${level} de ${cap}, ${ascended ? "ascendido" : "sin ascender"}`}
-            className={`mt-2 block h-6 w-full cursor-pointer accent-(--el) ${FOCUS_RING}`}
-          />
-        </div>
+        <LevelSlider
+          id="character-level"
+          label="Nivel"
+          value={level}
+          min={MIN_LEVEL}
+          max={MAX_LEVEL}
+          onChange={(value) => {
+            setLevel(value);
+            setAscended(false);
+          }}
+          valueText={`Nivel ${level} de ${cap}, ${ascended ? "ascendido" : "sin ascender"}`}
+          className="mt-4"
+        />
 
         <div className="mt-3 min-h-10">
           <label

@@ -1,0 +1,197 @@
+"use client";
+
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { FOCUS_RING } from "../../../core/utils/ui";
+import type { CharacterSkill } from "../interfaces/character.interface";
+import { skillTabLabel } from "../utils/character.skills";
+import { SkillCard } from "./SkillCard";
+
+interface CharacterSkillsProps {
+  skills: CharacterSkill[];
+  /** Versión mejorada de las habilidades; null si el personaje no la tiene. */
+  enhancedSkills: CharacterSkill[] | null;
+  /** Energía necesaria para la definitiva. */
+  energy: number | null;
+  /** Color del elemento (variable CSS), para los sliders de nivel. */
+  elementColor: string;
+  characterName: string;
+}
+
+interface SkillGroup {
+  type: string;
+  items: { skill: CharacterSkill; key: string }[];
+}
+
+/** Agrupa por tipo en el orden en que vienen. La clave de nivel es `${tipo}#${índice dentro del tipo}`. */
+function groupByType(skills: CharacterSkill[]): SkillGroup[] {
+  const groups: SkillGroup[] = [];
+  for (const skill of skills) {
+    let group = groups.find((g) => g.type === skill.type);
+    if (!group) {
+      group = { type: skill.type, items: [] };
+      groups.push(group);
+    }
+    group.items.push({ skill, key: `${skill.type}#${group.items.length}` });
+  }
+  return groups;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+// Foco hacia adentro: el contenedor con scroll horizontal recortaría el anillo exterior.
+const TAB_FOCUS =
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brass";
+
+export function CharacterSkills({
+  skills,
+  enhancedSkills,
+  energy,
+  elementColor,
+  characterName,
+}: CharacterSkillsProps) {
+  const baseId = useId();
+  const [enhanced, setEnhanced] = useState(false);
+  const [activeType, setActiveType] = useState<string | null>(null);
+  const [levels, setLevels] = useState<Record<string, number>>({});
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const current = enhanced && enhancedSkills ? enhancedSkills : skills;
+
+  if (current.length === 0) {
+    return (
+      <p className="border border-line bg-hull p-5 text-soft">
+        Este personaje todavía no tiene habilidades cargadas.
+      </p>
+    );
+  }
+
+  const groups = groupByType(current);
+  const activeIndex = Math.max(
+    0,
+    groups.findIndex((g) => g.type === activeType),
+  );
+  const active = groups[activeIndex];
+  const ultimateId = current.find((s) => s.kind === "ultimate")?.id ?? null;
+  const panelId = `${baseId}-panel`;
+  const tabId = (index: number) => `${baseId}-tab-${index}`;
+
+  const selectTab = (index: number) => {
+    setActiveType(groups[index].type);
+    tabRefs.current[index]?.focus();
+  };
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const last = groups.length - 1;
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+        next = activeIndex === last ? 0 : activeIndex + 1;
+        break;
+      case "ArrowLeft":
+        next = activeIndex === 0 ? last : activeIndex - 1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = last;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    selectTab(next);
+  };
+
+  return (
+    <div style={{ "--el": elementColor } as CSSProperties}>
+      {enhancedSkills && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enhanced}
+            onClick={() => setEnhanced((value) => !value)}
+            className={`inline-flex min-h-11 items-center gap-3 text-sm font-medium text-ivory ${FOCUS_RING}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`relative h-6 w-11 flex-none rounded-full border transition-colors ${
+                enhanced ? "border-brass bg-brass/30" : "border-line-strong bg-line"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 size-4.5 rounded-full transition-transform motion-reduce:transition-none ${
+                  enhanced ? "translate-x-5 bg-brass" : "translate-x-0 bg-mute"
+                }`}
+              />
+            </span>
+            Versión mejorada
+          </button>
+          <p className="text-xs text-mute">
+            Cambia multiplicadores y descripciones de todas las habilidades.
+          </p>
+        </div>
+      )}
+
+      <div
+        role="tablist"
+        aria-label="Tipos de habilidad"
+        className="flex overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {groups.map((group, index) => {
+          const selected = index === activeIndex;
+          return (
+            <button
+              key={group.type}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              type="button"
+              role="tab"
+              id={tabId(index)}
+              aria-selected={selected}
+              aria-controls={panelId}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActiveType(group.type)}
+              onKeyDown={onTabKeyDown}
+              className={`relative inline-flex min-h-11 flex-none items-center gap-1.5 px-4 text-sm font-medium whitespace-nowrap transition-colors ${TAB_FOCUS} ${
+                selected
+                  ? "text-ivory after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-brass"
+                  : "text-mute hover:text-ivory"
+              }`}
+            >
+              {skillTabLabel(group.type)}
+              {group.items.length > 1 && (
+                <span className="font-mono text-[11px] text-mute">{group.items.length}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={panelId}
+        aria-labelledby={tabId(activeIndex)}
+        className="mt-4 flex flex-col gap-4"
+      >
+        {active.items.map(({ skill, key }) => {
+          const level = clamp(levels[key] ?? skill.defaultLevel, 1, skill.maxLevel);
+          return (
+            <SkillCard
+              key={`${enhanced ? "e" : "n"}-${skill.id}`}
+              skill={skill}
+              level={level}
+              onLevelChange={(value) => setLevels((prev) => ({ ...prev, [key]: value }))}
+              energy={energy}
+              showEnergy={skill.id === ultimateId}
+              characterName={characterName}
+              sliderId={`skill-level-${skill.id}`}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}

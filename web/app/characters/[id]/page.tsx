@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
+import { CharacterSkills } from "../../features/characters/components/CharacterSkills";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
 import { getCharacterById } from "../../features/characters/services/character.service";
 import { PathGlyph } from "../../core/components/PathGlyph";
@@ -10,6 +11,7 @@ import { Stars } from "../../core/components/Stars";
 import { SkyOrbits } from "../../core/components/SkyOrbits";
 import { ELEMENTS, PATHS, RARITY_STYLE } from "../../core/utils/game.meta";
 import { FOCUS_RING } from "../../core/utils/ui";
+import "../../features/characters/styles/character-skills.css";
 
 interface CharacterPageProps {
   params: Promise<{ id: string }>;
@@ -114,6 +116,21 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
           </h2>
           <div className="mt-5">
             <CharacterStats promotions={character.promotions} elementColor={element.color} />
+          </div>
+        </section>
+
+        <section className="mt-10" aria-labelledby="skills-heading">
+          <h2 id="skills-heading" className={H2}>
+            Habilidades
+          </h2>
+          <div className="mt-5">
+            <CharacterSkills
+              skills={character.skills}
+              enhancedSkills={character.enhancedSkills}
+              characterName={character.name}
+              elementColor={element.color}
+              energy={character.energy}
+            />
           </div>
         </section>
 
