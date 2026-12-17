@@ -25,6 +25,11 @@ export interface ApiCharacterPromotion {
   materials: ApiMaterial[][];
 }
 
+/** Eidolón de character_ranks.json (solo se usa el icono). */
+export interface ApiCharacterRank {
+  icon?: string;
+}
+
 // --- PERSONAJES ---
 export interface ApiCharacter {
   id: number;

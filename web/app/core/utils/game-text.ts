@@ -159,6 +159,26 @@ export function parseGameText(
     .map((line) => (line === "" ? [] : parseLine(line, params, protectedRegex)));
 }
 
+/** Marcador del nombre del jugador en los textos del juego. */
+const NICKNAME_MARKER = /\{NICKNAME\}/g;
+/** Nombre con el que se muestra al jugador (el Trazacaminos). */
+const PLAYER_DISPLAY_NAME = "Trazacaminos";
+
+/**
+ * Texto narrativo (introducción del personaje) en párrafos sin marcadores: quita las etiquetas,
+ * resuelve el género y {NICKNAME}, y divide por saltos de línea. No resalta valores.
+ */
+export function gameTextToParagraphs(
+  text: string,
+  options?: { gender?: Gender },
+): string[] {
+  return cleanDesc(text, options?.gender ?? "male")
+    .replace(NICKNAME_MARKER, PLAYER_DISPLAY_NAME)
+    .split(/\r?\n|\\n/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p.length > 0);
+}
+
 /**
  * Texto sin marcadores ni etiquetas, con el género resuelto. Sirve para indexar búsquedas:
  * los marcadores #N[..] se omiten porque su valor depende del nivel.
