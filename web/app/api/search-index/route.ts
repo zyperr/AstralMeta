@@ -1,0 +1,20 @@
+/**
+ * Proxy del índice de búsqueda global (Ctrl+K). El navegador no puede llamar al backend
+ * directo (API_URL solo existe en el servidor y no hay CORS), así que pasa por aquí.
+ * El caché de datos de Next guarda la respuesta 300 s; las respuestas con error no se guardan,
+ * por eso la revalidación va en el fetch y no en el segmento (un 502 no debe quedar cacheado).
+ */
+export async function GET() {
+  try {
+    const res = await fetch(`${process.env.API_URL}search/index`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) throw new Error(`El backend respondió ${res.status}`);
+    return Response.json(await res.json());
+  } catch {
+    return Response.json(
+      { message: "No se pudo cargar el índice de búsqueda" },
+      { status: 502 },
+    );
+  }
+}

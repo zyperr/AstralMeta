@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, Sora } from "next/font/google";
+import { SiteHeader } from "./core/components/SiteHeader";
+import { SearchProvider } from "./features/search/components/SearchProvider";
+import { SearchTrigger } from "./features/search/components/SearchTrigger";
 import "./globals.css";
 
 const sora = Sora({
@@ -26,7 +29,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sora.variable} ${instrument.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-void font-body text-ivory">
-        {children}
+        <SearchProvider>
+          <a
+            href="#contenido"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:bg-hull focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brass focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brass"
+          >
+            Saltar al contenido
+          </a>
+          <SiteHeader actions={<SearchTrigger />} />
+          <div id="contenido" className="flex flex-1 flex-col">
+            {children}
+          </div>
+        </SearchProvider>
       </body>
     </html>
   );

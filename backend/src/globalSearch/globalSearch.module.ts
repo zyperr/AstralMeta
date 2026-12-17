@@ -1,17 +1,13 @@
-import { Module } from "@nestjs/common";
-
-import { TypeOrmModule } from "@nestjs/typeorm";
-import { SearchService } from "./globalSearch.service.js";
-import { SearchController } from "./globalSearch.controller.js";
-import { Relic } from "../entities/relics.entity.js";
-import { Character } from "../entities/character.entity.js";
-
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { SearchService } from './globalSearch.service.js';
+import { SearchController } from './globalSearch.controller.js';
+import { Character } from '../entities/character.entity.js';
+import { LightCones } from '../lightCones/lightCone.entity.js';
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Relic, Character])],
-    controllers: [SearchController],
-    providers: [SearchService]
+  imports: [TypeOrmModule.forFeature([Character, LightCones])],
+  controllers: [SearchController],
+  providers: [SearchService],
 })
-
-
-export class SearchModule{}
+export class SearchModule {}

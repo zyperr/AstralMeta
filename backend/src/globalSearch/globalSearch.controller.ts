@@ -1,19 +1,19 @@
-
-
-import { Controller, Get, Post, Query} from '@nestjs/common';
-
+import { Controller, Get, Header, Query } from '@nestjs/common';
 import { SearchService } from './globalSearch.service.js';
 
-
 @Controller('search')
-export class  SearchController{
+export class SearchController {
+  constructor(private readonly searchService: SearchService) {}
 
-    constructor(private readonly searchService: SearchService){}
+  // Se declara antes que `@Get()` para dejar clara la prioridad de rutas.
+  @Get('index')
+  @Header('Cache-Control', 'public, max-age=60')
+  async getIndex() {
+    return await this.searchService.getIndex();
+  }
 
-
-    @Get()
-    async handleSearch(@Query('q')q: string){
-
-        return await this.searchService.globalSearch(q);
-    }
+  @Get()
+  async handleSearch(@Query('q') q: string) {
+    return await this.searchService.globalSearch(q);
+  }
 }

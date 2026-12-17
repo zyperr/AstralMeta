@@ -1,62 +1,163 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { ILike, Repository } from 'typeorm';
+import { Character } from '../entities/character.entity.js';
+import { LightCones } from '../lightCones/lightCone.entity.js';
+import type {
+  SearchIndexItem,
+  SearchIndexResponse,
+} from './globalSearch.interfaces.js';
 
-import { Injectable } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
-import { Repository, ILike } from "typeorm";
+/** Tiempo de vida del índice en memoria: 5 minutos. */
+export const INDEX_TTL_MS = 5 * 60 * 1000;
 
-import { Relic } from "../entities/relics.entity.js";
-
-import { Character } from "../entities/character.entity.js";
-
+const MIN_QUERY_LENGTH = 2;
+const RESULTS_PER_TYPE = 5;
 
 @Injectable()
-export class SearchService{
+export class SearchService {
+  private readonly logger = new Logger(SearchService.name);
 
-    constructor(
-    @InjectRepository(Relic) private relicRepo: Repository<Relic>,
-    @InjectRepository(Character) private characterRepo: Repository<Character>
-    // @InjectRepository()
-    ){}
-    async globalSearch(query: string){
-        if(!query || query.length < 2){
-            return{characters: [], lightCones:[], relics: []};
-        }
+  private cachedIndex: SearchIndexResponse | null = null;
+  private cachedAt = 0;
+  private pendingIndex: Promise<SearchIndexResponse> | null = null;
 
-     const searchPattern = `%${query}%`;
+  constructor(
+    @InjectRepository(Character)
+    private readonly characterRepo: Repository<Character>,
+    @InjectRepository(LightCones)
+    private readonly lightConeRepo: Repository<LightCones>,
+  ) {}
 
+  /**
+   * Índice compacto de personajes y conos de luz para filtrar en el cliente.
+   *
+   * Se cachea en memoria con un TTL de `INDEX_TTL_MS`. Ese TTL es lo que
+   * garantiza que los datos de un `/sync` se vean a más tardar 5 minutos
+   * después: no se conectó la invalidación a los servicios de sync para no
+   * acoplar módulos (`invalidateIndex()` queda disponible para el futuro).
+   */
+  async getIndex(): Promise<SearchIndexResponse> {
+    if (this.cachedIndex && Date.now() - this.cachedAt < INDEX_TTL_MS) {
+      return this.cachedIndex;
+    }
 
+    // Si ya hay una consulta en curso, los pedidos simultáneos la comparten.
+    if (this.pendingIndex) return this.pendingIndex;
 
-        const[relics, characters] = await Promise.all([
+    const pending = this.buildIndex()
+      .then((index) => {
+        this.cachedIndex = index;
+        this.cachedAt = Date.now();
+        return index;
+      })
+      .finally(() => {
+        // Si falló, no queda nada cacheado: el próximo pedido reintenta.
+        if (this.pendingIndex === pending) this.pendingIndex = null;
+      });
 
-            this.relicRepo.find({
-                where: {name: ILike(searchPattern)},
-                take: 5,
-                select: {
-                    id:true,
-                    name:true,
-                    icon: true,
-                    rarity: true,
-                }
-            }),
+    this.pendingIndex = pending;
+    return pending;
+  }
 
-            this.characterRepo.find({
-                where: {name: ILike(searchPattern)},
-                take: 5,
-                select: {
-                    id:true,
-                    name:true,
-                    icon: true,
-                    rarity: true,
-                }
-            })
+  /** Descarta el índice cacheado; el próximo pedido lo vuelve a armar. */
+  invalidateIndex(): void {
+    this.cachedIndex = null;
+    this.cachedAt = 0;
+    this.pendingIndex = null;
+  }
 
+  async globalSearch(query: string) {
+    const term = query?.trim();
+    if (!term || term.length < MIN_QUERY_LENGTH) {
+      return { characters: [], lightCones: [] };
+    }
 
-        ]);
+    // Búsqueda simple de respaldo (ILIKE, sensible a acentos). La búsqueda
+    // insensible a acentos la hace la web en el cliente con el índice de
+    // GET /search/index; la extensión `unaccent` no existe en la base.
+    // Se escapan los comodines de ILIKE para que "%" o "_" se busquen literales.
+    const nameMatch = ILike(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
 
+    const [characters, lightCones] = await Promise.all([
+      this.characterRepo.find({
+        where: { name: nameMatch },
+        take: RESULTS_PER_TYPE,
+        select: {
+          id: true,
+          name: true,
+          icon: true,
+          rarity: true,
+          path: true,
+          element: true,
+        },
+      }),
+      this.lightConeRepo.find({
+        where: { name: nameMatch },
+        take: RESULTS_PER_TYPE,
+        select: {
+          id: true,
+          name: true,
+          icon: true,
+          rarity: true,
+          path: true,
+        },
+      }),
+    ]);
 
-        return {
-            relics,
-            characters
-        }
-    };
+    return { characters, lightCones };
+  }
+
+  private async buildIndex(): Promise<SearchIndexResponse> {
+    try {
+      const [characters, lightCones] = await Promise.all([
+        this.characterRepo.find({
+          select: {
+            id: true,
+            name: true,
+            rarity: true,
+            icon: true,
+            path: true,
+            element: true,
+          },
+          order: { id: 'ASC' },
+        }),
+        this.lightConeRepo.find({
+          select: {
+            id: true,
+            name: true,
+            rarity: true,
+            icon: true,
+            path: true,
+          },
+          order: { id: 'ASC' },
+        }),
+      ]);
+
+      const items: SearchIndexItem[] = [
+        ...characters.map((c): SearchIndexItem => ({
+          type: 'character',
+          id: c.id,
+          name: c.name,
+          rarity: c.rarity,
+          icon: c.icon,
+          path: c.path,
+          element: c.element,
+        })),
+        ...lightCones.map((lc): SearchIndexItem => ({
+          type: 'lightCone',
+          id: lc.id,
+          name: lc.name,
+          rarity: lc.rarity,
+          icon: lc.icon,
+          path: lc.path,
+        })),
+      ];
+
+      return { generatedAt: new Date().toISOString(), items };
+    } catch (error) {
+      this.logger.error('No se pudo armar el índice de búsqueda', error);
+      throw error;
+    }
+  }
 }
-
