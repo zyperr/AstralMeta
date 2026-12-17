@@ -31,6 +31,25 @@ export class CharacterSkill {
   @Column({ type: 'varchar', nullable:true})
   icon: string | null ;
 
+  // Datos de combate (Dimbreath, AvatarSkillConfig)
+  @Column({ type: 'int', nullable: true })
+  energy_gain: number | null;
+
+  @Column({ type: 'double precision', nullable: true })
+  break_main: number | null;
+
+  @Column({ type: 'double precision', nullable: true })
+  break_all: number | null;
+
+  @Column({ type: 'double precision', nullable: true })
+  break_adjacent: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  sp_cost: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  sp_gain: number | null;
+
   @ManyToOne(() => Character, (character) => character.skills, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'character_id' })
   character?: Relation<Character>;
