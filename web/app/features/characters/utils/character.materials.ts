@@ -17,6 +17,14 @@ export const MAX_CHARACTER_LEVEL = 80;
 /** Id del ítem "Crédito" en el juego. */
 const CREDIT_ITEM_ID = 2;
 
+/** EXP que se compra con 1 crédito al subir de nivel. Es una regla del juego que la API no trae. */
+export const EXP_PER_CREDIT = 10;
+
+/** Créditos para subir de nivel con `exp` de EXP: 1 por cada 10, redondeando hacia arriba. */
+export function levelCredits(exp: number): number {
+  return Number.isFinite(exp) && exp > 0 ? Math.ceil(exp / EXP_PER_CREDIT) : 0;
+}
+
 /** Nivel mínimo con el que se puede estar en una ascensión: 1 en A0 y, después, el tope de la anterior. */
 function minLevelOfAscension(ascension: number): number {
   return ascension === 0 ? MIN_CHARACTER_LEVEL : ASCENSION_MAX_LEVEL[ascension - 1];
@@ -63,6 +71,11 @@ export interface MaterialWarning {
 export interface MaterialGroups {
   ascension: MaterialStack[];
   level: MaterialStack[];
+  /**
+   * Ascensión y nivel juntos, con cada ítem una sola vez: el Crédito suma el de ascensión y el de
+   * subir de nivel. Es solo una vista; no se vuelve a sumar en `total`.
+   */
+  ascensionAndLevel: MaterialStack[];
   skills: MaterialStack[];
 }
 
@@ -72,8 +85,13 @@ export interface MaterialsResult {
   groups: MaterialGroups;
   /** Suma de los tres grupos, con cada ítem una sola vez. */
   total: MaterialStack[];
-  /** EXP de nivel necesaria y libros equivalentes; null si no hay tabla de EXP. */
-  exp: { total: number; books: MaterialStack[] } | null;
+  /**
+   * Desglose de los créditos de `groups.ascensionAndLevel`: los de las ascensiones y los de subir de
+   * nivel (este último es 0 si no hay tabla de EXP).
+   */
+  credits: { ascension: number; level: number };
+  /** EXP de nivel necesaria, sus créditos y los libros equivalentes; null si no hay tabla de EXP. */
+  exp: { total: number; credits: number; books: MaterialStack[] } | null;
   warnings: MaterialWarning[];
   /** Nombre, rareza e ícono de los ítems, para mostrarlos. */
   items: Record<number, MaterialItem>;
@@ -215,8 +233,8 @@ function expBetween(table: ExpTable, from: number, to: number): number | null {
  * Calcula los materiales para ir del progreso actual al objetivo. Normaliza el plan antes de calcular.
  *
  * - Ascensión: costos A(i)→A(i+1) para i en [ascensión actual, ascensión objetivo).
- * - Nivel: EXP entre ambos niveles, expresada en libros. No se calculan créditos de nivel porque la
- *   API no trae ese dato.
+ * - Nivel: EXP entre ambos niveles, expresada en libros, más los créditos que cuesta subirla a razón
+ *   de 1 crédito cada 10 de EXP.
  * - Habilidades: los pasos con nivel en (actual, objetivo].
  * - Rastros: todo o nada (`includeTraces`). La API no trae los nombres de los rastros, así que
  *   elegirlos uno por uno no tendría sentido para el jugador en esta versión.
@@ -239,7 +257,11 @@ export function calculateMaterials(
   const expTotal = expTable ? expBetween(expTable, current.level, target.level) : null;
   const exp =
     expTable && expTotal !== null
-      ? { total: expTotal, books: expToBooks(expTotal, expTable.books) }
+      ? {
+          total: expTotal,
+          credits: levelCredits(expTotal),
+          books: expToBooks(expTotal, expTable.books),
+        }
       : null;
 
   const skillStacks: MaterialStack[] = [];
@@ -291,16 +313,26 @@ export function calculateMaterials(
     }
   }
 
+  const level =
+    exp && exp.credits > 0
+      ? [{ itemId: CREDIT_ITEM_ID, quantity: exp.credits }, ...exp.books]
+      : (exp?.books ?? []);
+
   const groups: MaterialGroups = {
     ascension,
-    level: exp?.books ?? [],
+    level,
+    ascensionAndLevel: mergeStacks([...ascension, ...level]),
     skills: mergeStacks(skillStacks),
   };
+
+  const creditsOf = (stacks: MaterialStack[]) =>
+    stacks.find((s) => s.itemId === CREDIT_ITEM_ID)?.quantity ?? 0;
 
   return {
     plan: normalized,
     groups,
     total: mergeStacks([...groups.ascension, ...groups.level, ...groups.skills]),
+    credits: { ascension: creditsOf(groups.ascension), level: creditsOf(groups.level) },
     exp,
     warnings,
     items: { ...costs.items, ...(expTable?.items ?? {}) },

@@ -12,6 +12,8 @@ import {
   defaultPlan,
   expToBooks,
   isValidLevelAscension,
+  levelCredits,
+  mergeStacks,
   normalizePlan,
   sortMaterials,
   type MaterialPlan,
@@ -132,6 +134,14 @@ describe("normalizePlan", () => {
   });
 });
 
+describe("levelCredits", () => {
+  it("1 crédito por cada 10 de EXP, redondeando hacia arriba", () => {
+    expect(levelCredits(200)).toBe(20);
+    expect(levelCredits(5)).toBe(1);
+    expect(levelCredits(0)).toBe(0);
+  });
+});
+
 describe("expToBooks", () => {
   const books = [
     { itemId: 211, exp: 1000 },
@@ -208,7 +218,7 @@ describe("calculateMaterials", () => {
     expect(r.groups.ascension).toEqual([]);
     expect(r.groups.level).toEqual([]);
     expect(r.groups.skills.length).toBeGreaterThan(0);
-    expect(r.exp).toEqual({ total: 0, books: [] });
+    expect(r.exp).toEqual({ total: 0, credits: 0, books: [] });
   });
 
   it("sin rango y sin rastros todo queda vacío", () => {
@@ -233,6 +243,8 @@ describe("calculateMaterials", () => {
       raw.set(m.item_id, (raw.get(m.item_id) ?? 0) + m.quantity);
     for (const p of acheron.promotions) p.materials.forEach(add);
     for (const t of acheron.skill_trees) for (const l of t.levels) l.materials.forEach(add);
+    // Créditos de nivel: 1 por cada 10 de EXP.
+    raw.set(2, (raw.get(2) ?? 0) + 579_792);
     for (const book of expToBooks(5_797_920, [
       { itemId: 211, exp: 1000 },
       { itemId: 212, exp: 5000 },
@@ -244,11 +256,12 @@ describe("calculateMaterials", () => {
     const total = new Map(r.total.map((s) => [s.itemId, s.quantity]));
     expect(total).toEqual(raw);
 
-    expect(qty(r.total, 2)).toBe(3_308_000);
+    expect(qty(r.total, 2)).toBe(3_308_000 + 579_792);
     expect(qty(r.total, 241)).toBe(8);
     expect(qty(r.total, 110223)).toBe(139);
     expect(r.exp?.total).toBe(5_797_920);
     expect(r.groups.level).toEqual([
+      { itemId: 2, quantity: 579_792 },
       { itemId: 213, quantity: 289 },
       { itemId: 212, quantity: 3 },
       { itemId: 211, quantity: 3 },
@@ -285,7 +298,36 @@ describe("calculateMaterials", () => {
     const r = calculateMaterials(acheronCosts, expTable, plan({ level: 1, ascension: 0 }, { level: 3, ascension: 0 }));
     // 200 (1→2) + 300 (2→3)
     expect(r.exp?.total).toBe(500);
-    expect(r.groups.level).toEqual([{ itemId: 211, quantity: 1 }]);
+    expect(r.groups.level).toEqual([
+      { itemId: 2, quantity: 50 },
+      { itemId: 211, quantity: 1 },
+    ]);
+  });
+
+  it("subir de 1 a 2 cuesta 200 EXP y 20 créditos", () => {
+    const r = calculateMaterials(acheronCosts, expTable, plan({ level: 1, ascension: 0 }, { level: 2, ascension: 0 }));
+    expect(r.exp?.total).toBe(200);
+    expect(r.exp?.credits).toBe(20);
+    expect(qty(r.groups.level, 2)).toBe(20);
+  });
+
+  it("de 1 a 80 los créditos de nivel son 579.792", () => {
+    const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
+    expect(r.exp?.credits).toBe(579_792);
+    expect(qty(r.groups.level, 2)).toBe(579_792);
+  });
+
+  it("el total de créditos suma ascensión, nivel y habilidades", () => {
+    const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
+    expect(qty(r.groups.level, 2)).toBe(579_792);
+    expect(qty(r.total, 2)).toBe(
+      qty(r.groups.ascension, 2) + qty(r.groups.level, 2) + qty(r.groups.skills, 2),
+    );
+  });
+
+  it("con el mismo nivel no hay créditos de nivel", () => {
+    const r = calculateMaterials(acheronCosts, expTable, plan({ level: 40, ascension: 2 }, { level: 40, ascension: 2 }));
+    expect(r.groups.level.some((s) => s.itemId === 2)).toBe(false);
   });
 
   it("sin tabla de EXP no calcula nivel", () => {
@@ -340,6 +382,47 @@ describe("calculateMaterials", () => {
     const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
     expect(r.items[2].name).toBe("Crédito");
     expect(r.items[213].name).toBe("Guía del espíritu viajero");
+  });
+});
+
+describe("calculateMaterials: ascensión y nivel juntos", () => {
+  it("Acheron rango completo: el Crédito aparece una vez con la suma", () => {
+    const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
+    expect(qty(r.groups.ascensionAndLevel, 2)).toBe(887_792);
+    expect(r.credits.ascension).toBe(308_000);
+    expect(r.credits.level).toBe(579_792);
+    expect(r.groups.ascensionAndLevel.filter((s) => s.itemId === 2)).toHaveLength(1);
+  });
+
+  it("contiene los libros y los materiales de ascensión", () => {
+    const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
+    expect(r.groups.ascensionAndLevel).toEqual(
+      mergeStacks([...r.groups.ascension, ...r.groups.level]),
+    );
+    expect(qty(r.groups.ascensionAndLevel, 213)).toBe(289);
+    expect(qty(r.groups.ascensionAndLevel, 114001)).toBe(qty(r.groups.ascension, 114001));
+  });
+
+  it("no cambia el total: no se suma dos veces", () => {
+    const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
+    expect(qty(r.total, 2)).toBe(3_308_000 + 579_792);
+  });
+
+  it("sin cambio de nivel ni ascensión queda vacío y con 0 créditos", () => {
+    const r = calculateMaterials(
+      acheronCosts,
+      expTable,
+      plan({ level: 40, ascension: 2 }, { level: 40, ascension: 2 }),
+    );
+    expect(r.groups.ascensionAndLevel).toEqual([]);
+    expect(r.credits).toEqual({ ascension: 0, level: 0 });
+  });
+
+  it("sin tabla de EXP muestra solo la ascensión", () => {
+    const r = calculateMaterials(acheronCosts, null, defaultPlan(acheronCosts));
+    expect(r.groups.ascensionAndLevel).toEqual(r.groups.ascension);
+    expect(r.credits.level).toBe(0);
+    expect(r.credits.ascension).toBe(308_000);
   });
 });
 

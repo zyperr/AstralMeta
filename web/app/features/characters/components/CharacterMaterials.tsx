@@ -19,6 +19,7 @@ import {
   sortMaterials,
   type CharacterProgress,
   type MaterialPlan,
+  type MaterialsResult,
 } from "../utils/character.materials";
 
 interface CharacterMaterialsProps {
@@ -28,12 +29,11 @@ interface CharacterMaterialsProps {
   characterName: string;
 }
 
-type TabKey = "total" | "ascension" | "level" | "skills";
+type TabKey = "total" | "progression" | "skills";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "total", label: "Total" },
-  { key: "ascension", label: "Ascensión" },
-  { key: "level", label: "Nivel" },
+  { key: "progression", label: "Ascensión y nivel" },
   { key: "skills", label: "Habilidades y rastros" },
 ];
 
@@ -204,20 +204,35 @@ function MaterialGrid({
   );
 }
 
+function Num({ value }: { value: number }) {
+  return <span className="font-mono font-medium text-ivory">{formatNumber(value)}</span>;
+}
+
+/**
+ * Resumen sobre la grilla: EXP necesaria (si hay), una línea de créditos que decide quien lo usa
+ * y los libros equivalentes. No muestra nada si no tiene qué decir.
+ */
 function ExpSummary({
   exp,
+  credits,
   items,
 }: {
-  exp: { total: number; books: MaterialStack[] };
+  exp: MaterialsResult["exp"];
+  credits: ReactNode;
   items: Record<number, MaterialItem>;
 }) {
+  const showExp = exp !== null && exp.total > 0;
+  if (!showExp && !credits) return null;
+
   return (
     <div className="mb-4">
-      <p className="text-soft">
-        EXP necesaria:{" "}
-        <span className="font-mono font-medium text-ivory">{formatNumber(exp.total)}</span>
-      </p>
-      {exp.books.length > 0 && (
+      {showExp && (
+        <p className="text-soft">
+          EXP necesaria: <Num value={exp.total} />
+        </p>
+      )}
+      {credits && <p className="mt-1 text-soft first:mt-0">{credits}</p>}
+      {showExp && exp.books.length > 0 && (
         <p className="mt-1 text-sm text-mute">
           Equivale a{" "}
           {exp.books
@@ -294,36 +309,48 @@ export function CharacterMaterials({ costs, expTable, characterName }: Character
 
   const { items } = result;
 
-  let panel: ReactNode;
-  if (activeTab === "level" && !result.exp) {
-    panel = (
-      <p className="text-soft">
-        {expTable ? "No hay datos de EXP para este rango de niveles." : NO_EXP_MESSAGE}
-      </p>
-    );
-  } else {
-    const stacks =
-      activeTab === "total"
-        ? result.total
-        : activeTab === "ascension"
-          ? result.groups.ascension
-          : activeTab === "level"
-            ? result.groups.level
-            : result.groups.skills;
-    const showExp = (activeTab === "total" || activeTab === "level") && result.exp;
-    panel = (
+  const { exp, credits } = result;
+  const stacks =
+    activeTab === "total"
+      ? result.total
+      : activeTab === "progression"
+        ? result.groups.ascensionAndLevel
+        : result.groups.skills;
+
+  let creditsLine: ReactNode = null;
+  if (activeTab === "total" && exp && exp.total > 0) {
+    creditsLine = (
       <>
-        {showExp && result.exp && result.exp.total > 0 && (
-          <ExpSummary exp={result.exp} items={items} />
-        )}
-        {stacks.length > 0 ? (
-          <MaterialGrid stacks={stacks} items={items} />
-        ) : (
-          <p className="text-soft">{EMPTY_MESSAGE}</p>
-        )}
+        Créditos para subir de nivel: <Num value={exp.credits} />
       </>
     );
+  } else if (activeTab === "progression") {
+    const sum = credits.ascension + credits.level;
+    if (sum > 0) {
+      creditsLine = (
+        <>
+          Créditos: <Num value={sum} />
+          {credits.level > 0 && (
+            <>
+              {" "}
+              (ascensión <Num value={credits.ascension} /> + nivel <Num value={credits.level} />)
+            </>
+          )}
+        </>
+      );
+    }
   }
+
+  const panel = (
+    <>
+      {activeTab !== "skills" && <ExpSummary exp={exp} credits={creditsLine} items={items} />}
+      {stacks.length > 0 ? (
+        <MaterialGrid stacks={stacks} items={items} />
+      ) : (
+        <p className="text-soft">{EMPTY_MESSAGE}</p>
+      )}
+    </>
+  );
 
   return (
     <div>
@@ -489,10 +516,6 @@ export function CharacterMaterials({ costs, expTable, characterName }: Character
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(activeIndex)} className="mt-4">
         {panel}
       </div>
-
-      <p className="mt-4 text-xs text-mute">
-        No incluye los créditos por subir de nivel: el dato no está disponible.
-      </p>
     </div>
   );
 }
