@@ -10,6 +10,7 @@ import { RarityChips } from "../../../core/components/filters/RarityChips";
 import { ResultsBar } from "../../../core/components/filters/ResultsBar";
 import { SearchInput } from "../../../core/components/filters/SearchInput";
 import { SortSelect } from "../../../core/components/filters/SortSelect";
+import { gameTextToPlain } from "../../../core/utils/game-text";
 import { StickyFilterBar } from "../../../core/components/filters/StickyFilterBar";
 import { SkyOrbits } from "../../../core/components/SkyOrbits";
 import { useScrollToResults } from "../../../core/hooks/useScrollToResults";
@@ -92,7 +93,7 @@ export function LightConeBrowser({
               c.signatureOf ?? "",
               PATHS[c.path].label,
               c.passive.name,
-              c.passive.template.replace(/\{\d+\}/g, ""),
+              gameTextToPlain(c.passive.desc),
               ...c.carriers.map((carrier) => carrier.name),
             ].join(" "),
           ),

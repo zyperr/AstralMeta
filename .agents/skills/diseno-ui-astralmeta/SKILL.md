@@ -35,7 +35,7 @@ La identidad nació en el catálogo de conos de luz y hoy es la de **toda la app
 - **Elementos del juego**: cada uno con su variable `--color-el-*` en `@theme`, mismo color en toda la app (US-10).
   `ELEMENTS` en `core/utils/game.meta.ts` los expone por id. Úsalos, no repitas hex.
 - **Multiplicadores de habilidad** (variables críticas en textos): van en `brass` con `font-display` semibold,
-  como ya hace `LightConeDetail` (`lc-val`). Reemplaza al orange-400 del brief, que chocaba con `brass`/`gold`
+  como ya hace `GameText`/`FlashValue`. Reemplaza al orange-400 del brief, que chocaba con `brass`/`gold`
   y con Fuego (`#f26b4f`). Lo confirmó el usuario el 2026-12-16. No uses naranja ni crees otro token para esto.
 - Contraste mínimo WCAG AA en texto. No transmitas información solo con color (suma ícono o texto).
   Los estados atenuados no pueden depender solo de la opacidad: usa `faint` (ver filtros).
@@ -44,8 +44,8 @@ La identidad nació en el catálogo de conos de luz y hoy es la de **toda la app
   `lc-azure→azure`, `lc-line→line`, `lc-line-strong→line-strong`, `font-lc-display→font-display`,
   `font-lc-body→font-body`, `.lc-sky→.sky-orbits`, `.lc-chamfer→.chamfer` (`--lc-cut→--cut`),
   `.lc-slant→.slant`, `.lc-select-arrow→.select-arrow`, `lc-pop→pop-in`, keyframes `lc-rise→rise`, `lc-fade→fade`.
-  Solo conservan prefijo `lc-val`/`lc-flash` (destello del valor de superposición, exclusivo de conos, en
-  `features/light-cones/styles/light-cones.css`).
+  Los valores del juego (habilidades, conos, eidolones) se pintan con `GameText`/`FlashValue`
+  (`core/components/`); el destello es `.flash-value` en `globals.css`.
 
 ## Tipografía
 

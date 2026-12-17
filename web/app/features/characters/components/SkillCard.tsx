@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { GameText } from "../../../core/components/GameText";
 import { LevelSlider } from "../../../core/components/LevelSlider";
 import type { CharacterSkill } from "../interfaces/character.interface";
-import { parseSkillDescription } from "../utils/skill-description";
-import { SkillDescription } from "./SkillDescription";
 
 interface SkillCardProps {
   skill: CharacterSkill;
@@ -33,9 +32,6 @@ export function SkillCard({
   const hasParams = skill.params.length > 0;
   const hasSlider = skill.maxLevel > 1 && hasParams;
   const energyChip = showEnergy && energy !== null && energy > 0;
-  const lines = parseSkillDescription(skill.desc, skill.params[level - 1], {
-    protectedTerms: [characterName],
-  });
 
   return (
     <article className="relative [--cut:14px]">
@@ -98,7 +94,12 @@ export function SkillCard({
         )}
 
         <div className="mt-4">
-          <SkillDescription lines={lines} level={level} />
+          <GameText
+            desc={skill.desc}
+            params={skill.params[level - 1]}
+            protectedTerms={[characterName]}
+            className="leading-relaxed text-soft"
+          />
           {!hasParams && skill.maxLevel > 1 && (
             <p className="mt-3 text-xs text-mute">
               La API no trae multiplicadores para esta habilidad.

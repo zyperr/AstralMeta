@@ -1,19 +1,10 @@
-import {
-  Fragment,
-  useId,
-  type CSSProperties,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { useId, type CSSProperties, type Ref } from "react";
+import { GameText } from "../../../core/components/GameText";
 import { PathGlyph } from "../../../core/components/PathGlyph";
 import { Stars } from "../../../core/components/Stars";
 import { PATHS, RARITY_STYLE } from "../../../core/utils/game.meta";
 import { FOCUS_RING } from "../../../core/utils/ui";
-import type {
-  LightCone,
-  LightConePassive,
-  Superimposition,
-} from "../interfaces/light-cone.interface";
+import type { LightCone, Superimposition } from "../interfaces/light-cone.interface";
 import { SOURCE_LABEL, STAT_CAP, initials } from "../utils/light-cone.utils";
 import { LightConeArt } from "./LightConeArt";
 
@@ -22,48 +13,6 @@ const LEVELS: Superimposition[] = [1, 2, 3, 4, 5];
 const SECTION = "border-t border-line px-[22px] py-[18px]";
 const SECTION_TITLE = "text-[13px] font-medium text-mute";
 const TRACK = "block h-1 bg-white/8";
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Reemplaza los marcadores {n} por el valor de la superposición y resalta los términos clave. */
-function renderPassive(
-  passive: LightConePassive,
-  level: Superimposition,
-): ReactNode[] {
-  const keywordRe = passive.keywords?.length
-    ? new RegExp(`(${passive.keywords.map(escapeRe).join("|")})`)
-    : null;
-
-  return passive.template.split(/(\{\d+\})/).map((part, i) => {
-    const marker = part.match(/^\{(\d+)\}$/);
-    if (marker) {
-      const value = passive.values[Number(marker[1])]?.[level - 1] ?? "";
-      // La clave incluye el nivel para que el valor se vuelva a montar y anime al cambiar.
-      return (
-        <b
-          key={`${i}-${level}`}
-          className="lc-val font-display text-[0.95em] font-semibold text-brass"
-        >
-          {value}
-        </b>
-      );
-    }
-    if (!keywordRe) return part;
-    return (
-      <Fragment key={i}>
-        {part.split(keywordRe).map((chunk, j) =>
-          j % 2 === 1 ? (
-            <span key={j} className="font-semibold text-(--path)">
-              {chunk}
-            </span>
-          ) : (
-            chunk
-          ),
-        )}
-      </Fragment>
-    );
-  });
-}
 
 interface LightConeDetailProps {
   cone: LightCone;
@@ -206,9 +155,11 @@ export function LightConeDetail({
           <h4 className="font-display text-[15px] font-semibold text-brass">
             {cone.passive.name}
           </h4>
-          <p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.65] text-soft">
-            {renderPassive(cone.passive, level)}
-          </p>
+          <GameText
+            desc={cone.passive.desc}
+            params={cone.passive.params[level - 1]}
+            className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.65] text-soft"
+          />
         </div>
 
         {cone.carriers.length > 0 && (

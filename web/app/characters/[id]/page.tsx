@@ -11,7 +11,6 @@ import { Stars } from "../../core/components/Stars";
 import { SkyOrbits } from "../../core/components/SkyOrbits";
 import { ELEMENTS, PATHS, RARITY_STYLE } from "../../core/utils/game.meta";
 import { FOCUS_RING } from "../../core/utils/ui";
-import "../../features/characters/styles/character-skills.css";
 
 interface CharacterPageProps {
   params: Promise<{ id: string }>;
