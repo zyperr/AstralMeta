@@ -10,7 +10,7 @@ descripción para decidir cuándo usarla y carga el resto solo si aplica.
 | `sincronizar-datos-starrail` | Traer o actualizar datos del juego desde StarRailRes (`POST /<recurso>/sync`). |
 | `frontend-feature-next` | Crear o modificar una pantalla/feature en `web/` (Next.js 16 + Tailwind 4). |
 | `diseno-ui-astralmeta` | Decidir colores, tipografía, componentes o layout de cualquier pantalla. |
-| `historias-de-usuario` | Implementar o revisar una historia del backlog (US-01 a US-16) y sus criterios. |
+| `historias-de-usuario` | Implementar o revisar una historia del backlog (US-01 a US-21) y sus criterios. |
 | `entorno-local` | Levantar el proyecto, Docker, variables de entorno o errores de arranque. |
 | `flujo-git` | Ramas, commits y merges. |
 

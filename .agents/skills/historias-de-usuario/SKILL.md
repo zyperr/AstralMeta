@@ -1,6 +1,6 @@
 ---
 name: historias-de-usuario
-description: Backlog y requerimientos de AstralMeta (historias US-01 a US-16, TRD y brief). Usala cuando haya que implementar, planificar, estimar o revisar una funcionalidad del producto, cuando el usuario mencione un ID de historia (US-xx) o un requerimiento (RF-xx), o pregunte qué falta hacer o cuál es el siguiente paso del proyecto.
+description: Backlog y requerimientos de AstralMeta (historias US-01 a US-21, TRD y brief). Usala cuando haya que implementar, planificar, estimar o revisar una funcionalidad del producto, cuando el usuario mencione un ID de historia (US-xx) o un requerimiento (RF-xx), o pregunte qué falta hacer o cuál es el siguiente paso del proyecto.
 ---
 
 # Historias de usuario y requerimientos
@@ -32,6 +32,11 @@ Leé la fila de la historia en `backlog.csv` antes de empezar; no trabajes de me
 | US-14 | Winrate y sinergias en MoC | 8 | Media |
 | US-15 | Sincronización OCR de reliquias | 8 | Baja |
 | US-16 | Sincronización con HoYoLAB | 13 | Baja |
+| US-17 | Resaltado unificado del texto de juego | 3 | Media |
+| US-18 | Datos de combate de habilidades y Trazacaminos sin duplicar | 5 | Alta |
+| US-19 | Ficha de combate, Acheron y selector de Trazacaminos (depende de US-17 y US-18) | 5 | Alta |
+| US-20 | Introducción del personaje | 3 | Media |
+| US-21 | Eidolones de los personajes (depende de US-17) | 5 | Media |
 
 ## Cómo implementar una historia
 
