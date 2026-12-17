@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { useImageLoaded } from "../../../core/hooks/useImageLoaded";
-import { PathGlyph } from "../../light-cones/components/PathGlyph";
-import { PATHS } from "../../light-cones/utils/light-cone.utils";
+import { PathGlyph } from "../../../core/components/PathGlyph";
+import { Stars } from "../../../core/components/Stars";
+import { ELEMENTS, PATHS, RARITY_STYLE } from "../../../core/utils/game.meta";
+import { FOCUS_RING } from "../../../core/utils/ui";
 import type { CharacterCardData } from "../interfaces/character.interface";
-import { ELEMENTS } from "../utils/character.meta";
 
 interface CharacterCardProps {
   character: CharacterCardData;
@@ -16,8 +17,7 @@ interface CharacterCardProps {
   priority?: boolean;
 }
 
-const SIZES =
-  "(min-width: 1280px) 18vw, (min-width: 1024px) 23vw, (min-width: 640px) 31vw, 48vw";
+const SIZES = "(min-width: 1200px) 220px, (min-width: 768px) 30vw, 48vw";
 
 /** Inclinación máxima de la carta, en grados, cuando el cursor llega a un borde. */
 const MAX_TILT = 12;
@@ -29,6 +29,7 @@ const GLARE =
 export function CharacterCard({ character, priority = false }: CharacterCardProps) {
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
+  const rarity = RARITY_STYLE[character.rarity];
 
   // La inclinación NO usa estado de React: se escribe directo en variables CSS
   // (--rx, --ry, --mx, --my) para no volver a renderizar la carta en cada
@@ -76,9 +77,10 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
       onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      style={{ "--el": element.color } as CSSProperties}
+      style={{ "--el": element.color, "--path": path.color } as CSSProperties}
       // Sin overflow-hidden: recortaría la figura que sobresale. hover:z-10 la deja sobre las vecinas del grid.
-      className="group relative block rounded-xl outline-none transition duration-200 hover:z-10 hover:-translate-y-0.5 hover:drop-shadow-[0_18px_24px_color-mix(in_srgb,var(--el)_38%,transparent)] focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      // Sin aria-label: el nombre, el elemento, la rareza (Stars) y la vía se anuncian desde el texto visible.
+      className={`group relative block w-full transition duration-200 hover:z-10 hover:-translate-y-[3px] hover:drop-shadow-[0_18px_24px_color-mix(in_srgb,var(--el)_38%,transparent)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
     >
       {/* La perspectiva va en un contenedor aparte: el filtro (sombra) del enlace aplanaría el 3D. */}
       <span className="block [perspective:900px]">
@@ -86,9 +88,13 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
           ref={tiltRef}
           className="relative block transform-3d transition-transform duration-500 ease-out [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] group-hover:duration-100 motion-reduce:transition-none"
         >
-          {/* Marco recortado: el contenido de la carta vive acá dentro */}
-          <span className="relative flex flex-col overflow-hidden rounded-xl border border-slate-700/70 bg-slate-800 transition-colors group-hover:border-[color-mix(in_srgb,var(--el)_65%,transparent)]">
-            <span className="relative block aspect-[3/4]">
+          {/* Marco: una capa recortada de 1px detrás del cuerpo hace de borde */}
+          <span
+            aria-hidden="true"
+            className="chamfer absolute inset-0 block bg-line-strong transition-colors group-hover:bg-[color-mix(in_srgb,var(--el)_75%,transparent)]"
+          />
+          <span className="chamfer relative m-px block overflow-hidden bg-hull">
+            <span className="relative block aspect-[3/4] overflow-hidden">
               {/* Halo del elemento detrás de la figura (el arte tiene fondo transparente) */}
               <span
                 aria-hidden="true"
@@ -117,56 +123,53 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
                 }`}
               />
               <span aria-hidden="true" className={GLARE} />
+
+              {/* Rombo de la vía */}
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 block h-1/2 bg-linear-to-t from-slate-900 via-slate-900/75 to-transparent"
-              />
-
-              <span className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-slate-900/80 py-1 pr-2.5 pl-2 text-xs font-medium text-slate-100 backdrop-blur-sm">
-                  <span aria-hidden="true" className="size-2 rounded-full bg-(--el)" />
-                  {element.label}
-                </span>
-                <span
-                  className={`flex-none rounded-full bg-slate-900/80 px-2 py-1 text-xs font-semibold backdrop-blur-sm ${
-                    character.rarity === 5 ? "text-amber-300" : "text-violet-300"
-                  }`}
-                >
-                  {character.rarity}★<span className="sr-only"> estrellas</span>
-                </span>
+                className="absolute top-3.5 left-3.5 grid size-[26px] rotate-45 place-items-center border border-(--path) bg-void/80 text-(--path)"
+              >
+                <PathGlyph path={character.path} className="size-[15px] -rotate-45" />
+              </span>
+              {/* Etiqueta del elemento: el color siempre va con su nombre */}
+              <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 border border-line bg-void/75 px-2 py-0.5 text-[11.5px] text-soft">
+                <span aria-hidden="true" className="size-2 rounded-full bg-(--el)" />
+                {element.label}
               </span>
 
-              <span className="absolute inset-x-0 bottom-0 block px-3 pb-3">
-                <h3 className="font-display text-lg leading-tight font-semibold text-slate-50 [text-wrap:balance]">
-                  {character.name}
-                </h3>
-                <span className="mt-1.5 flex items-center justify-between gap-2 text-[13px] text-slate-300">
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <PathGlyph path={character.path} className="size-4 flex-none" />
-                    <span className="truncate">{path.label}</span>
-                  </span>
-                  {character.energy !== null && (
-                    <span
-                      className="flex-none text-slate-400"
-                      title="Energía necesaria para la definitiva"
-                    >
-                      <span className="sr-only">Energía de definitiva: </span>
-                      <span className="font-mono text-slate-200">{character.energy}</span>
-                      <span aria-hidden="true"> EN</span>
-                    </span>
-                  )}
-                </span>
+              <span
+                className={`absolute inset-x-0 bottom-0 flex justify-center bg-linear-to-t to-transparent pt-[18px] pb-[7px] ${rarity.strip}`}
+              >
+                <Stars count={character.rarity} className={rarity.star} />
               </span>
             </span>
-            <span aria-hidden="true" className="h-0.5 bg-(--el)" />
+
+            <span className="relative block px-3 pt-2.5 pb-3">
+              <h3 className="line-clamp-2 min-h-[2.5em] font-display text-sm leading-tight font-semibold text-ivory">
+                {character.name}
+              </h3>
+              <span className="mt-1.5 flex h-4 items-center justify-between gap-2 text-xs text-mute">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <PathGlyph path={character.path} className="size-3.5 flex-none" />
+                  <span className="truncate">{path.label}</span>
+                </span>
+                {character.energy !== null && (
+                  <span className="flex-none" title="Energía necesaria para la definitiva">
+                    <span className="sr-only">Energía de definitiva: </span>
+                    <span className="font-mono text-ivory">{character.energy}</span>
+                    <span aria-hidden="true"> EN</span>
+                  </span>
+                )}
+              </span>
+            </span>
           </span>
 
-          {/* Figura que se despega del marco. Va FUERA del marco recortado (overflow-hidden
+          {/* Figura que se despega del marco. Va FUERA del cuerpo recortado (clip-path
               aplana el 3D) y se adelanta con translateZ. Solo existe mientras hay hover. */}
           {popOut && (
             <span
               aria-hidden="true"
-              className="lc-pop pointer-events-none absolute -inset-x-3 -top-6 block aspect-[3/4] drop-shadow-[0_18px_20px_rgba(0,0,0,0.6)] [transform:translateZ(70px)]"
+              className="pop-in pointer-events-none absolute -inset-x-3 -top-6 block aspect-[3/4] drop-shadow-[0_18px_20px_rgba(0,0,0,0.6)] [transform:translateZ(70px)]"
             >
               {/* La máscara funde la parte inferior para no tapar nombre ni vía */}
               <span className="relative block size-full [mask-image:linear-gradient(#000_55%,transparent_80%)]">

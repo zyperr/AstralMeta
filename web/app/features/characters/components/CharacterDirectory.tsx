@@ -1,23 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { PathGlyph } from "../../light-cones/components/PathGlyph";
-import { PATHS } from "../../light-cones/utils/light-cone.utils";
-import type {
-  CharacterCardData,
-  CharacterFilters,
-} from "../interfaces/character.interface";
-import {
-  DEFAULT_FILTERS,
-  filtersToSearch,
-  normalize,
-} from "../utils/character.adapter";
+import { useMemo, useState } from "react";
+import { ElementChips } from "../../../core/components/filters/ElementChips";
+import { EmptyState } from "../../../core/components/filters/EmptyState";
+import { PageHeader } from "../../../core/components/filters/PageHeader";
+import { PathRail } from "../../../core/components/filters/PathRail";
+import { RarityChips } from "../../../core/components/filters/RarityChips";
+import { ResultsBar } from "../../../core/components/filters/ResultsBar";
+import { SearchInput } from "../../../core/components/filters/SearchInput";
+import { SortSelect } from "../../../core/components/filters/SortSelect";
+import { StickyFilterBar } from "../../../core/components/filters/StickyFilterBar";
+import { SkyOrbits } from "../../../core/components/SkyOrbits";
+import { useScrollToResults } from "../../../core/hooks/useScrollToResults";
+import { useSyncFiltersToUrl } from "../../../core/hooks/useUrlFilters";
+import { facetCounts, normalize } from "../../../core/utils/facets";
 import {
   ELEMENT_ORDER,
   ELEMENTS,
+  PATHS,
   PATH_ORDER,
-  type CharacterRarity,
-} from "../utils/character.meta";
+  type Rarity,
+} from "../../../core/utils/game.meta";
+import type {
+  CharacterCardData,
+  CharacterFilters,
+  CharacterSort,
+} from "../interfaces/character.interface";
+import { DEFAULT_FILTERS, filtersToSearch } from "../utils/character.adapter";
+import type { CharacterRarity } from "../utils/character.meta";
 import { CharacterCard } from "./CharacterCard";
 
 interface CharacterDirectoryProps {
@@ -26,6 +36,13 @@ interface CharacterDirectoryProps {
 }
 
 type Facet = "element" | "path" | "rarity";
+
+const RARITIES = [5, 4] as const;
+
+const SORT_OPTIONS: readonly { value: CharacterSort; label: string }[] = [
+  { value: "rarity", label: "Rareza" },
+  { value: "name", label: "Nombre (A–Z)" },
+];
 
 /** Aplica todos los filtros salvo `skip`, para calcular cuántos quedan en cada opción. */
 function matches(c: CharacterCardData, f: CharacterFilters, skip?: Facet) {
@@ -42,42 +59,10 @@ function matches(c: CharacterCardData, f: CharacterFilters, skip?: Facet) {
   return true;
 }
 
-const CHIP =
-  "inline-flex h-9 flex-none cursor-pointer items-center gap-2 rounded-full border border-slate-700 px-3.5 text-sm text-slate-300 transition-colors hover:border-slate-500 hover:text-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 aria-pressed:text-slate-50 data-[empty=true]:opacity-45";
-const CHIP_ACTIVE_ACCENT = "aria-pressed:border-sky-400 aria-pressed:bg-sky-400/10";
-const CHIP_ACTIVE_ELEMENT =
-  "aria-pressed:border-(--el) aria-pressed:bg-[color-mix(in_srgb,var(--el)_14%,transparent)]";
-
-function Count({ n }: { n: number }) {
-  return <span className="font-mono text-xs text-slate-400">{n}</span>;
-}
-
-function FilterRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4"
-    >
-      <span className="w-20 flex-none text-sm text-slate-400 sm:leading-9">{label}</span>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function CharacterDirectory({ characters, initialFilters }: CharacterDirectoryProps) {
   const [filters, setFilters] = useState<CharacterFilters>(initialFilters);
   const set = (patch: Partial<CharacterFilters>) => setFilters((f) => ({ ...f, ...patch }));
-
-  // La URL refleja los filtros para poder compartir o volver a una búsqueda, sin recargar.
-  useEffect(() => {
-    const search = filtersToSearch(filters);
-    if (search !== window.location.search) {
-      window.history.replaceState(null, "", `${window.location.pathname}${search}`);
-    }
-  }, [filters]);
+  useSyncFiltersToUrl(filters, filtersToSearch);
 
   const visible = useMemo(() => {
     const list = characters.filter((c) => matches(c, filters));
@@ -88,192 +73,114 @@ export function CharacterDirectory({ characters, initialFilters }: CharacterDire
     );
   }, [characters, filters]);
 
-  const counts = useMemo(() => {
-    const by = <K extends string>(facet: Facet, key: (c: CharacterCardData) => K) => {
-      const m = new Map<K | "all", number>();
-      for (const c of characters) {
-        if (!matches(c, filters, facet)) continue;
-        m.set(key(c), (m.get(key(c)) ?? 0) + 1);
-        m.set("all", (m.get("all") ?? 0) + 1);
-      }
-      return (k: K | "all") => m.get(k) ?? 0;
-    };
-    return {
-      element: by("element", (c) => c.element),
-      path: by("path", (c) => c.path),
-      rarity: by("rarity", (c) => String(c.rarity) as `${CharacterRarity}`),
-    };
-  }, [characters, filters]);
+  const counts = useMemo(
+    () => ({
+      element: facetCounts(characters, filters, matches, "element", (c) => c.element),
+      path: facetCounts(characters, filters, matches, "path", (c) => c.path),
+      rarity: facetCounts(characters, filters, matches, "rarity", (c): Rarity => c.rarity),
+    }),
+    [characters, filters],
+  );
 
-  const hasFilters =
-    filtersToSearch({ ...filters, sort: DEFAULT_FILTERS.sort }) !== "";
-  const clear = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
+  // Vías y elementos presentes en todo el catálogo (no cambian con los filtros).
+  const availablePaths = useMemo(
+    () => PATH_ORDER.filter((id) => characters.some((c) => c.path === id)),
+    [characters],
+  );
+  const availableElements = useMemo(
+    () => ELEMENT_ORDER.filter((id) => characters.some((c) => c.element === id)),
+    [characters],
+  );
+
+  const hasFilters = filtersToSearch({ ...filters, sort: DEFAULT_FILTERS.sort }) !== "";
+  const resetFilters = () => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
+  const resultsRef = useScrollToResults<HTMLDivElement>(filtersToSearch(filters));
 
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-4 pt-10 pb-20 sm:px-6 lg:px-10 lg:pt-14">
-      <header className="max-w-3xl">
-        <h1 className="font-display text-4xl font-bold tracking-tight text-slate-50 sm:text-5xl">
-          Directorio de personajes
-        </h1>
-        <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-slate-300">
-          Los {characters.length} personajes de Honkai: Star Rail. Filtrá por elemento, vía o
-          rareza y abrí cualquiera para ver sus estadísticas y habilidades.
-        </p>
-      </header>
+    <>
+      <SkyOrbits />
+      <div className="mx-auto max-w-[1480px] px-4 pt-7 pb-14 md:px-6 md:pt-10 md:pb-[72px]">
+        <PageHeader
+          title="Directorio de personajes"
+          description={`Los ${characters.length} personajes de Honkai: Star Rail. Filtra por elemento, vía o rareza y abre cualquiera para ver sus estadísticas y habilidades.`}
+        >
+          <SearchInput
+            value={filters.query}
+            onChange={(query) => set({ query })}
+            label="Buscar personajes"
+            placeholder="Buscar por nombre, elemento o vía"
+          />
+        </PageHeader>
 
-      <section aria-label="Filtros" className="mt-8 flex flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <label className="relative flex-1 sm:max-w-md">
-            <span className="sr-only">Buscar personaje</span>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
+        <div className="mt-7 grid grid-cols-1 gap-6 menu:grid-cols-[60px_minmax(0,1fr)] menu:gap-7">
+          <PathRail
+            value={filters.path}
+            onChange={(path) => set({ path })}
+            options={availablePaths}
+            count={counts.path}
+            className="max-menu:hidden"
+          />
+
+          <section aria-label="Catálogo" className="min-w-0">
+            <StickyFilterBar
+              mobileLead={
+                <PathRail
+                  value={filters.path}
+                  onChange={(path) => set({ path })}
+                  options={availablePaths}
+                  count={counts.path}
+                  className="menu:hidden"
+                />
+              }
             >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              value={filters.query}
-              onChange={(e) => set({ query: e.target.value })}
-              placeholder="Buscar por nombre, elemento o vía"
-              className="h-11 w-full rounded-lg border border-slate-700 bg-slate-800 pr-3 pl-10 text-[15px] text-slate-50 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-slate-400 sm:ml-auto">
-            Ordenar por
-            <select
-              value={filters.sort}
-              onChange={(e) => set({ sort: e.target.value as CharacterFilters["sort"] })}
-              className="h-11 cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3 text-[15px] text-slate-50 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-            >
-              <option value="rarity">Rareza</option>
-              <option value="name">Nombre (A–Z)</option>
-            </select>
-          </label>
+              <div className="flex items-center justify-between gap-x-4 max-menu:flex-nowrap menu:flex-wrap menu:gap-y-3">
+                <RarityChips
+                  value={filters.rarity}
+                  // Solo se ofrecen 5★ y 4★, así que el valor siempre es un CharacterRarity.
+                  onChange={(rarity) => set({ rarity: rarity as CharacterRarity | null })}
+                  rarities={RARITIES}
+                  count={counts.rarity}
+                  className="max-menu:min-w-0 max-menu:flex-1"
+                />
+                <SortSelect
+                  value={filters.sort}
+                  onChange={(sort) => set({ sort })}
+                  options={SORT_OPTIONS}
+                />
+              </div>
+
+              <ElementChips
+                value={filters.element}
+                onChange={(element) => set({ element })}
+                options={availableElements}
+                count={counts.element}
+              />
+            </StickyFilterBar>
+
+            <div ref={resultsRef} className="scroll-mt-[calc(var(--filter-bar-h,0px)+12px)]">
+              <ResultsBar canReset={hasFilters} onReset={resetFilters}>
+                {visible.length} {visible.length === 1 ? "personaje" : "personajes"}
+              </ResultsBar>
+
+              {visible.length > 0 ? (
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-3.5 md:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] md:gap-x-[18px] md:gap-y-5">
+                  {visible.map((c, i) => (
+                    <li key={c.id}>
+                      <CharacterCard character={c} priority={i < 6} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState
+                  title="Ningún personaje coincide con esos filtros."
+                  hint="Quita algún filtro o prueba con otro nombre."
+                  onReset={resetFilters}
+                />
+              )}
+            </div>
+          </section>
         </div>
-
-        <FilterRow label="Elemento">
-          <button
-            type="button"
-            aria-pressed={filters.element === null}
-            onClick={() => set({ element: null })}
-            className={`${CHIP} ${CHIP_ACTIVE_ACCENT}`}
-          >
-            Todos <Count n={counts.element("all")} />
-          </button>
-          {ELEMENT_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filters.element === id}
-              data-empty={counts.element(id) === 0}
-              onClick={() => set({ element: filters.element === id ? null : id })}
-              style={{ "--el": ELEMENTS[id].color } as CSSProperties}
-              className={`${CHIP} ${CHIP_ACTIVE_ELEMENT}`}
-            >
-              <span aria-hidden="true" className="size-2.5 rounded-full bg-(--el)" />
-              {ELEMENTS[id].label} <Count n={counts.element(id)} />
-            </button>
-          ))}
-        </FilterRow>
-
-        <FilterRow label="Vía">
-          <button
-            type="button"
-            aria-pressed={filters.path === null}
-            onClick={() => set({ path: null })}
-            className={`${CHIP} ${CHIP_ACTIVE_ACCENT}`}
-          >
-            Todas <Count n={counts.path("all")} />
-          </button>
-          {PATH_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filters.path === id}
-              data-empty={counts.path(id) === 0}
-              onClick={() => set({ path: filters.path === id ? null : id })}
-              className={`${CHIP} ${CHIP_ACTIVE_ACCENT}`}
-            >
-              <PathGlyph path={id} className="size-4" />
-              {PATHS[id].label} <Count n={counts.path(id)} />
-            </button>
-          ))}
-        </FilterRow>
-
-        <FilterRow label="Rareza">
-          <button
-            type="button"
-            aria-pressed={filters.rarity === null}
-            onClick={() => set({ rarity: null })}
-            className={`${CHIP} ${CHIP_ACTIVE_ACCENT}`}
-          >
-            Todas <Count n={counts.rarity("all")} />
-          </button>
-          {([5, 4] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={filters.rarity === r}
-              data-empty={counts.rarity(String(r) as `${CharacterRarity}`) === 0}
-              onClick={() => set({ rarity: filters.rarity === r ? null : r })}
-              className={`${CHIP} ${CHIP_ACTIVE_ACCENT}`}
-            >
-              <span className={r === 5 ? "text-amber-300" : "text-violet-300"}>{r}★</span>
-              <Count n={counts.rarity(String(r) as `${CharacterRarity}`)} />
-            </button>
-          ))}
-        </FilterRow>
-      </section>
-
-      <section aria-labelledby="resultados" className="mt-8">
-        <div className="mb-4 flex items-center justify-between gap-4 border-t border-slate-800 pt-4">
-          <h2 id="resultados" className="text-sm text-slate-400" aria-live="polite">
-            {visible.length === characters.length
-              ? `${characters.length} personajes`
-              : `${visible.length} de ${characters.length} personajes`}
-          </h2>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clear}
-              className="cursor-pointer rounded text-sm text-sky-400 hover:text-sky-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-            >
-              Quitar filtros
-            </button>
-          )}
-        </div>
-
-        {visible.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-            {visible.map((c, i) => (
-              <li key={c.id}>
-                <CharacterCard character={c} priority={i < 5} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="rounded-xl border border-dashed border-slate-700 px-6 py-16 text-center">
-            <p className="font-display text-lg font-semibold text-slate-50">
-              Ningún personaje coincide con esos filtros
-            </p>
-            <p className="mt-2 text-slate-400">Probá con otra búsqueda o quitá algún filtro.</p>
-            <button
-              type="button"
-              onClick={clear}
-              className="mt-5 h-10 cursor-pointer rounded-lg bg-sky-400 px-4 text-sm font-semibold text-slate-900 hover:bg-sky-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
-            >
-              Quitar filtros
-            </button>
-          </div>
-        )}
-      </section>
-    </main>
+      </div>
+    </>
   );
 }

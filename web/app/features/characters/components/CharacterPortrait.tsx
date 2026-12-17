@@ -18,7 +18,7 @@ export function CharacterPortrait({ src, alt }: CharacterPortraitProps) {
   return (
     <>
       {!loaded && (
-        <span aria-hidden="true" className="skeleton-shimmer absolute inset-0 block rounded-xl" />
+        <span aria-hidden="true" className="skeleton-shimmer absolute inset-0 block" />
       )}
       <Image
         ref={checkCached}

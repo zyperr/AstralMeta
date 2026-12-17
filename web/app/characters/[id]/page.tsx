@@ -1,24 +1,28 @@
 import type { Metadata } from "next";
-import { Inter, Sora } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
 import { getCharacterById } from "../../features/characters/services/character.service";
-import { ELEMENTS } from "../../features/characters/utils/character.meta";
-import { PathGlyph } from "../../features/light-cones/components/PathGlyph";
-import { Stars } from "../../features/light-cones/components/Stars";
-import { PATHS } from "../../features/light-cones/utils/light-cone.utils";
-
-const sora = Sora({ subsets: ["latin"], variable: "--font-sora", display: "swap" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+import { PathGlyph } from "../../core/components/PathGlyph";
+import { Stars } from "../../core/components/Stars";
+import { SkyOrbits } from "../../core/components/SkyOrbits";
+import { ELEMENTS, PATHS, RARITY_STYLE } from "../../core/utils/game.meta";
+import { FOCUS_RING } from "../../core/utils/ui";
 
 interface CharacterPageProps {
   params: Promise<{ id: string }>;
 }
 
 const ID_PATTERN = /^\d+$/;
+
+/** Línea de latón con rombo bajo el título (igual que PageHeader). */
+const HEADING_RULE =
+  "relative before:absolute before:bottom-[-4px] before:left-0 before:size-[9px] before:rotate-45 before:bg-brass after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-linear-to-r after:from-brass after:via-line after:via-35% after:to-transparent";
+const H2 = `font-display text-2xl font-semibold pb-3 ${HEADING_RULE}`;
+const CHIP =
+  "inline-flex h-[34px] items-center gap-1.5 rounded-xs border border-line bg-hull px-3 text-[13.5px] text-soft";
 
 export async function generateMetadata({ params }: CharacterPageProps): Promise<Metadata> {
   const { id } = await params;
@@ -44,56 +48,60 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
   const path = PATHS[character.path];
 
   return (
-    <div
-      className={`${sora.variable} ${inter.variable} min-h-screen bg-slate-900 font-body text-slate-50 antialiased`}
-    >
+    <div className="relative isolate min-h-screen overflow-x-clip text-[15px] leading-normal">
+      <SkyOrbits />
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Link
           href="/characters"
-          className="inline-flex h-10 items-center rounded-lg text-sm text-slate-300 outline-none hover:text-slate-50 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+          className={`inline-flex h-10 items-center gap-1.5 text-sm text-mute transition-colors hover:text-ivory ${FOCUS_RING}`}
         >
-          ← Volver al directorio
+          <span aria-hidden="true">←</span> Volver al directorio
         </Link>
 
         <section
           style={{ "--el": element.color } as CSSProperties}
           className="mt-4 grid items-center gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10"
         >
-          <div className="relative mx-auto aspect-[3/4] w-full max-w-sm md:max-w-none">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 [background:radial-gradient(75%_55%_at_50%_40%,color-mix(in_srgb,var(--el)_34%,transparent),transparent_72%)]"
-            />
-            <CharacterPortrait src={character.image} alt={character.name} />
+          <div className="relative mx-auto aspect-[3/4] w-full max-w-sm [--cut:22px] md:max-w-none">
+            <span aria-hidden="true" className="chamfer absolute inset-0 block bg-line-strong" />
+            <div className="chamfer absolute inset-px overflow-hidden bg-hull">
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 [background:radial-gradient(75%_55%_at_50%_40%,color-mix(in_srgb,var(--el)_34%,transparent),transparent_72%)]"
+              />
+              <CharacterPortrait src={character.image} alt={character.name} />
+            </div>
           </div>
 
           <div>
-            <h1 className="font-display text-4xl font-bold [text-wrap:balance] md:text-5xl">
+            <h1
+              className={`font-display text-4xl font-bold [text-wrap:balance] md:text-5xl ${HEADING_RULE} pb-5`}
+            >
               {character.name}
             </h1>
-            <ul className="mt-5 flex flex-wrap items-center gap-2 text-sm text-slate-100">
-              <li className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800 py-1.5 pr-3 pl-2.5">
+            <ul className="mt-6 flex flex-wrap items-center gap-2">
+              <li className={CHIP}>
                 <span aria-hidden="true" className="size-2.5 rounded-full bg-(--el)" />
                 {element.label}
               </li>
-              <li className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800 py-1.5 pr-3 pl-2.5">
-                <PathGlyph path={character.path} className="size-4 flex-none" />
+              <li
+                style={{ "--path": path.color } as CSSProperties}
+                className={CHIP}
+              >
+                <PathGlyph path={character.path} className="size-4 flex-none text-(--path)" />
                 {path.label}
               </li>
-              <li
-                className={`inline-flex items-center rounded-full border border-slate-700 bg-slate-800 px-3 py-1.5 ${
-                  character.rarity === 5 ? "text-amber-300" : "text-violet-300"
-                }`}
-              >
-                <Stars count={character.rarity} size={16} />
+              <li className={CHIP}>
+                <Stars
+                  count={character.rarity}
+                  size={16}
+                  className={RARITY_STYLE[character.rarity].chip}
+                />
               </li>
               {character.energy !== null && (
-                <li
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 py-1.5"
-                  title="Energía necesaria para la definitiva"
-                >
-                  <span className="text-slate-300">Energía de definitiva</span>
-                  <span className="font-mono font-medium">{character.energy}</span>
+                <li className={CHIP} title="Energía necesaria para la definitiva">
+                  <span className="text-mute">Energía de definitiva</span>
+                  <span className="font-mono text-ivory">{character.energy}</span>
                 </li>
               )}
             </ul>
@@ -101,23 +109,21 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
         </section>
 
         <section className="mt-10" aria-labelledby="stats-heading">
-          <h2 id="stats-heading" className="font-display text-2xl font-semibold">
+          <h2 id="stats-heading" className={H2}>
             Estadísticas base
           </h2>
-          <div className="mt-4">
+          <div className="mt-5">
             <CharacterStats promotions={character.promotions} elementColor={element.color} />
           </div>
         </section>
 
         <section className="mt-10" aria-labelledby="relics-heading">
-          <h2 id="relics-heading" className="font-display text-2xl font-semibold">
+          <h2 id="relics-heading" className={H2}>
             Reliquias recomendadas
           </h2>
-          <div className="mt-4 rounded-xl border border-dashed border-slate-700 bg-slate-800/50 p-5">
-            <p className="text-slate-200">
-              Todavía no hay builds recomendadas para este personaje.
-            </p>
-            <p className="mt-1 text-sm text-slate-400">
+          <div className="mt-5 border border-dashed border-line-strong bg-hull/50 p-5">
+            <p className="text-soft">Todavía no hay builds recomendadas para este personaje.</p>
+            <p className="mt-1 text-sm text-mute">
               Las recomendaciones de reliquias llegarán con las builds óptimas.
             </p>
           </div>

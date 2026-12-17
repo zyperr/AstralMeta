@@ -5,27 +5,22 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
+import { PathGlyph } from "../../../core/components/PathGlyph";
+import { Stars } from "../../../core/components/Stars";
+import { PATHS, RARITY_STYLE } from "../../../core/utils/game.meta";
+import { FOCUS_RING } from "../../../core/utils/ui";
 import type {
   LightCone,
   LightConePassive,
   Superimposition,
 } from "../interfaces/light-cone.interface";
-import {
-  FOCUS_RING,
-  PATHS,
-  RARITY_STYLE,
-  SOURCE_LABEL,
-  STAT_CAP,
-  initials,
-} from "../utils/light-cone.utils";
+import { SOURCE_LABEL, STAT_CAP, initials } from "../utils/light-cone.utils";
 import { LightConeArt } from "./LightConeArt";
-import { PathGlyph } from "./PathGlyph";
-import { Stars } from "./Stars";
 
 const LEVELS: Superimposition[] = [1, 2, 3, 4, 5];
 
-const SECTION = "border-t border-lc-line px-[22px] py-[18px]";
-const SECTION_TITLE = "text-[13px] font-medium text-lc-mute";
+const SECTION = "border-t border-line px-[22px] py-[18px]";
+const SECTION_TITLE = "text-[13px] font-medium text-mute";
 const TRACK = "block h-1 bg-white/8";
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -47,7 +42,7 @@ function renderPassive(
       return (
         <b
           key={`${i}-${level}`}
-          className="lc-val font-lc-display text-[0.95em] font-semibold text-lc-brass"
+          className="lc-val font-display text-[0.95em] font-semibold text-brass"
         >
           {value}
         </b>
@@ -103,10 +98,10 @@ export function LightConeDetail({
     >
       <span
         aria-hidden="true"
-        className="lc-chamfer absolute inset-0 block bg-lc-line-strong"
+        className="chamfer absolute inset-0 block bg-line-strong"
       />
-      <div className="lc-chamfer relative m-px block overflow-hidden bg-[linear-gradient(180deg,var(--color-lc-hull-2),var(--color-lc-hull)_320px)]">
-        <div className="relative aspect-[16/11] overflow-hidden after:absolute after:inset-0 after:bg-linear-to-t after:from-lc-hull-2 after:from-[6%] after:to-transparent after:to-[72%]">
+      <div className="chamfer relative m-px block overflow-hidden bg-[linear-gradient(180deg,var(--color-hull-2),var(--color-hull)_320px)]">
+        <div className="relative aspect-[16/11] overflow-hidden after:absolute after:inset-0 after:bg-linear-to-t after:from-hull-2 after:from-[6%] after:to-transparent after:to-[72%]">
           <LightConeArt cone={cone} className="absolute inset-0 block size-full object-cover" />
           {onClose && (
             <button
@@ -114,12 +109,12 @@ export function LightConeDetail({
               onClick={onClose}
               ref={closeRef}
               aria-label="Cerrar detalle"
-              className={`absolute top-3 right-4 z-20 grid size-[38px] cursor-pointer place-items-center border border-lc-line-strong bg-lc-void/70 ${FOCUS_RING}`}
+              className={`absolute top-3 right-4 z-20 grid size-[38px] cursor-pointer place-items-center border border-line-strong bg-void/70 ${FOCUS_RING}`}
             >
               <svg
                 viewBox="0 0 24 24"
                 aria-hidden="true"
-                className="size-[18px] fill-none stroke-lc-ivory stroke-[1.8]"
+                className="size-[18px] fill-none stroke-ivory stroke-[1.8]"
                 strokeLinecap="round"
               >
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -128,21 +123,21 @@ export function LightConeDetail({
           )}
           <div className="absolute inset-x-0 bottom-0 z-10 px-[22px] pb-3.5">
             <Stars count={cone.rarity} size={16} className={`mb-1.5 ${rarity.star}`} />
-            <h2 className="font-lc-display text-[22px] leading-[1.18] font-semibold tracking-[-0.01em]">
+            <h2 className="font-display text-[22px] leading-[1.18] font-semibold tracking-[-0.01em]">
               {cone.name}
             </h2>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-lc-text">
+            <p className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] text-soft">
               <span className="inline-flex items-center gap-1.5 font-semibold text-(--path)">
                 <PathGlyph path={cone.path} className="size-4" />
                 {path.label}
               </span>
               {cone.source && (
-                <span className="border border-lc-line-strong px-2 py-px">
+                <span className="border border-line-strong px-2 py-px">
                   {SOURCE_LABEL[cone.source]}
                 </span>
               )}
               {cone.signatureOf && (
-                <span className="text-lc-mute">Firma de {cone.signatureOf}</span>
+                <span className="text-mute">Firma de {cone.signatureOf}</span>
               )}
             </p>
           </div>
@@ -153,11 +148,11 @@ export function LightConeDetail({
           <ul className="mt-4 grid gap-3.5">
             {stats.map((s) => (
               <li key={s.key} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                <span className="text-[13px] text-lc-mute">{s.label}</span>
-                <span className="font-lc-display text-[15px] font-semibold">{s.value}</span>
+                <span className="text-[13px] text-mute">{s.label}</span>
+                <span className="font-display text-[15px] font-semibold">{s.value}</span>
                 <span aria-hidden="true" className={`col-span-full ${TRACK}`}>
                   <span
-                    className="block h-full bg-linear-to-r from-[#b99a5a] to-lc-brass"
+                    className="block h-full bg-linear-to-r from-[#b99a5a] to-brass"
                     style={{ width: `${Math.min(100, (s.value / s.cap) * 100)}%` }}
                   />
                 </span>
@@ -172,7 +167,7 @@ export function LightConeDetail({
               Superposición
             </h3>
             <span
-              className="font-lc-display text-lg font-bold text-lc-brass"
+              className="font-display text-lg font-bold text-brass"
               aria-live="polite"
             >
               S{level}
@@ -187,7 +182,7 @@ export function LightConeDetail({
               <label
                 key={n}
                 data-on={n <= level}
-                className="group/pip relative grid size-[42px] cursor-pointer place-items-center has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-lc-brass"
+                className="group/pip relative grid size-[42px] cursor-pointer place-items-center has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-3 has-[input:focus-visible]:outline-brass"
               >
                 <input
                   type="radio"
@@ -199,19 +194,19 @@ export function LightConeDetail({
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute inset-2 rotate-45 border border-lc-line-strong transition group-hover/pip:border-lc-brass group-data-[on=true]/pip:border-lc-brass group-data-[on=true]/pip:bg-lc-brass group-has-[input:checked]/pip:shadow-[0_0_0_3px_rgba(232,210,160,0.26),0_0_14px_rgba(232,210,160,0.4)]"
+                  className="absolute inset-2 rotate-45 border border-line-strong transition group-hover/pip:border-brass group-data-[on=true]/pip:border-brass group-data-[on=true]/pip:bg-brass group-has-[input:checked]/pip:shadow-[0_0_0_3px_rgba(232,210,160,0.26),0_0_14px_rgba(232,210,160,0.4)]"
                 />
-                <span className="relative font-lc-display text-[13px] font-semibold text-lc-mute group-data-[on=true]/pip:text-lc-void">
+                <span className="relative font-display text-[13px] font-semibold text-mute group-data-[on=true]/pip:text-void">
                   <span className="sr-only">Superposición </span>
                   {n}
                 </span>
               </label>
             ))}
           </div>
-          <h4 className="font-lc-display text-[15px] font-semibold text-lc-brass">
+          <h4 className="font-display text-[15px] font-semibold text-brass">
             {cone.passive.name}
           </h4>
-          <p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.65] text-lc-text">
+          <p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.65] text-soft">
             {renderPassive(cone.passive, level)}
           </p>
         </div>
@@ -228,12 +223,12 @@ export function LightConeDetail({
                 >
                   <span
                     aria-hidden="true"
-                    className="grid size-9 place-items-center rounded-full border border-lc-line-strong bg-lc-hull font-lc-display text-xs font-semibold text-lc-text group-data-[bis=true]/c:border-lc-gold group-data-[bis=true]/c:text-lc-gold group-data-[bis=true]/c:shadow-[0_0_10px_rgba(246,196,83,0.28)]"
+                    className="grid size-9 place-items-center rounded-full border border-line-strong bg-hull font-display text-xs font-semibold text-soft group-data-[bis=true]/c:border-gold group-data-[bis=true]/c:text-gold group-data-[bis=true]/c:shadow-[0_0_10px_rgba(246,196,83,0.28)]"
                   >
                     {initials(c.name)}
                   </span>
                   <span className="font-semibold">{c.name}</span>
-                  <span className="text-right text-[12.5px] text-lc-mute group-data-[bis=true]/c:text-lc-gold">
+                  <span className="text-right text-[12.5px] text-mute group-data-[bis=true]/c:text-gold">
                     {c.note}
                   </span>
                 </li>
@@ -246,13 +241,13 @@ export function LightConeDetail({
           <div className={SECTION}>
             <div className="flex items-baseline justify-between gap-3">
               <h3 className={SECTION_TITLE}>Tasa de uso en equipos</h3>
-              <span className="font-lc-display text-base font-semibold">
+              <span className="font-display text-base font-semibold">
                 {cone.pickRate.toFixed(1)}%
               </span>
             </div>
             <span aria-hidden="true" className={`mt-2.5 ${TRACK}`}>
               <span
-                className="block h-full bg-linear-to-r from-[#b99a5a] to-lc-brass"
+                className="block h-full bg-linear-to-r from-[#b99a5a] to-brass"
                 style={{ width: `${cone.pickRate}%` }}
               />
             </span>

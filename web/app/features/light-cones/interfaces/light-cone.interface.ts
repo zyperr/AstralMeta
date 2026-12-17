@@ -1,15 +1,4 @@
-export type PathId =
-  | "destruction"
-  | "hunt"
-  | "erudition"
-  | "harmony"
-  | "nihility"
-  | "preservation"
-  | "abundance"
-  | "remembrance"
-  | "elation";
-
-export type Rarity = 3 | 4 | 5;
+import type { PathId, Rarity } from "../../../core/utils/game.meta";
 
 export type LightConeSource = "exclusive" | "gacha" | "shop" | "event";
 
@@ -108,4 +97,15 @@ export interface PaginatedResult<T> {
 export interface LightConeCatalog {
   patch: string;
   items: LightCone[];
+}
+
+export type LightConeSort = "rarity" | "pick" | "name";
+
+/** Filtros del catálogo. Se reflejan en la URL (?q=&via=&rareza=&bonificacion=&orden=). */
+export interface LightConeFilters {
+  query: string;
+  path: PathId | null;
+  rarity: Rarity | null;
+  bonus: BonusTag | null;
+  sort: LightConeSort;
 }

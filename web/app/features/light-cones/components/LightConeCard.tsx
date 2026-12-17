@@ -2,16 +2,13 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
+import { PathGlyph } from "../../../core/components/PathGlyph";
+import { Stars } from "../../../core/components/Stars";
+import { PATHS, RARITY_STYLE } from "../../../core/utils/game.meta";
+import { FOCUS_RING } from "../../../core/utils/ui";
 import type { LightCone } from "../interfaces/light-cone.interface";
-import {
-  FOCUS_RING,
-  PATHS,
-  RARITY_STYLE,
-  SOURCE_LABEL,
-} from "../utils/light-cone.utils";
+import { SOURCE_LABEL } from "../utils/light-cone.utils";
 import { LightConeArt } from "./LightConeArt";
-import { PathGlyph } from "./PathGlyph";
-import { Stars } from "./Stars";
 
 /** Inclinación máxima de la carta, en grados, cuando el cursor llega a un borde. */
 const MAX_TILT = 12;
@@ -25,7 +22,7 @@ function PathBadge({ path, className }: { path: LightCone["path"]; className: st
   return (
     <span
       aria-hidden="true"
-      className={`absolute grid size-[26px] rotate-45 place-items-center border border-(--path) bg-lc-void/80 text-(--path) ${className}`}
+      className={`absolute grid size-[26px] rotate-45 place-items-center border border-(--path) bg-void/80 text-(--path) ${className}`}
     >
       <PathGlyph path={path} className="size-[15px] -rotate-45" />
     </span>
@@ -35,7 +32,7 @@ function PathBadge({ path, className }: { path: LightCone["path"]; className: st
 function SourceChip({ source, className }: { source: NonNullable<LightCone["source"]>; className: string }) {
   return (
     <span
-      className={`absolute border border-lc-line bg-lc-void/75 px-2 py-0.5 text-[11.5px] text-lc-text ${className}`}
+      className={`absolute border border-line bg-void/75 px-2 py-0.5 text-[11.5px] text-soft ${className}`}
     >
       {SOURCE_LABEL[source]}
     </span>
@@ -115,9 +112,9 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
           {/* Marco: una capa recortada de 1px detrás del cuerpo hace de borde */}
           <span
             aria-hidden="true"
-            className="lc-chamfer absolute inset-0 block bg-lc-line-strong transition-colors group-hover:bg-lc-brass group-data-[selected=true]:bg-lc-ivory"
+            className="chamfer absolute inset-0 block bg-line-strong transition-colors group-hover:bg-brass group-data-[selected=true]:bg-ivory"
           />
-          <span className="lc-chamfer relative m-px block overflow-hidden bg-lc-hull">
+          <span className="chamfer relative m-px block overflow-hidden bg-hull">
             <span className="relative block aspect-[3/3.7] overflow-hidden">
               <LightConeArt
                 cone={cone}
@@ -134,16 +131,16 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
               </span>
             </span>
             <span className="relative block px-3 pt-2.5 pb-3">
-              <span className="line-clamp-2 min-h-[2.5em] font-lc-display text-sm leading-tight font-semibold">
+              <span className="line-clamp-2 min-h-[2.5em] font-display text-sm leading-tight font-semibold">
                 {cone.name}
               </span>
-              <span className="mt-1.5 flex items-baseline justify-between gap-2 text-xs text-lc-mute">
+              <span className="mt-1.5 flex items-baseline justify-between gap-2 text-xs text-mute">
                 <span className="min-w-0 truncate">
                   {cone.signatureOf ? `Firma de ${cone.signatureOf}` : path.label}
                 </span>
                 {cone.pickRate !== undefined && (
                   <span
-                    className="flex-none font-lc-display font-semibold text-lc-ivory"
+                    className="flex-none font-display font-semibold text-ivory"
                     title="Tasa de uso en equipos"
                   >
                     {cone.pickRate.toFixed(1)}%
@@ -166,9 +163,9 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
           {popOut && (
             <span
               aria-hidden="true"
-              className="lc-pop pointer-events-none absolute -top-2 -inset-x-2 block aspect-[3/3.7] drop-shadow-[0_18px_20px_rgba(0,0,0,0.6)] [transform:translateZ(70px)]"
+              className="pop-in pointer-events-none absolute -top-2 -inset-x-2 block aspect-[3/3.7] drop-shadow-[0_18px_20px_rgba(0,0,0,0.6)] [transform:translateZ(70px)]"
             >
-              <span className="lc-chamfer relative block size-full overflow-hidden [mask-image:linear-gradient(#000_58%,transparent_88%)]">
+              <span className="chamfer relative block size-full overflow-hidden [mask-image:linear-gradient(#000_58%,transparent_88%)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={cone.image} alt="" className="block size-full object-cover" />
                 <span className={GLARE} />

@@ -6,14 +6,17 @@ interface StarsProps {
   /** Lado de cada estrella en px. */
   size?: number;
   className?: string;
+  /** Si es true no se anuncia a lectores de pantalla (el texto ya lo dice otro elemento). */
+  decorative?: boolean;
 }
 
-export function Stars({ count, size = 14, className = "" }: StarsProps) {
+export function Stars({ count, size = 14, className = "", decorative = false }: StarsProps) {
   return (
     <span
       className={`inline-flex gap-0.5 ${className}`}
-      role="img"
-      aria-label={`${count} estrellas`}
+      {...(decorative
+        ? { "aria-hidden": true }
+        : { role: "img", "aria-label": `${count} estrellas` })}
     >
       {Array.from({ length: count }, (_, i) => (
         <svg key={i} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">

@@ -1,5 +1,4 @@
-import type { PathId } from "../interfaces/light-cone.interface";
-import { PATHS } from "../utils/light-cone.utils";
+import { PATHS, type PathId } from "../utils/game.meta";
 
 const ALL_GLYPH = [
   "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z",

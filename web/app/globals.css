@@ -1,38 +1,29 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-/* Conos de luz: paleta, fuentes y breakpoint del menú lateral */
+/* Paleta de la app, y breakpoint `menu` del menú lateral */
 @theme static {
-  --color-lc-void: #0a0c1a;
-  --color-lc-hull: #11152b;
-  --color-lc-hull-2: #181d3b;
-  --color-lc-ivory: #f3eddc;
-  --color-lc-text: #d9d6e6;
-  --color-lc-mute: #9ca2c0;
-  --color-lc-brass: #e8d2a0;
-  --color-lc-gold: #f6c453;
-  --color-lc-amethyst: #ab86f2;
-  --color-lc-azure: #6fa9f4;
-  --color-lc-line: rgb(226 208 160 / 0.2);
-  --color-lc-line-strong: rgb(226 208 160 / 0.46);
+  --color-void: #0a0c1a;
+  --color-hull: #11152b;
+  --color-hull-2: #181d3b;
+  --color-ivory: #f3eddc;
+  --color-soft: #d9d6e6;
+  --color-mute: #9ca2c0;
+  /* Texto atenuado de opciones sin resultados: contraste 5.8:1 sobre void y 4.9:1 sobre hull-2 (cumple AA) */
+  --color-faint: #858ba8;
+  --color-brass: #e8d2a0;
+  --color-gold: #f6c453;
+  --color-amethyst: #ab86f2;
+  --color-azure: #6fa9f4;
+  --color-line: rgb(226 208 160 / 0.2);
+  --color-line-strong: rgb(226 208 160 / 0.46);
   --breakpoint-menu: 75rem;
 }
 
-/* "inline" para que var(--font-sora) se resuelva en el elemento que define la fuente */
+/* Tipografía: Sora para títulos e Instrument Sans para texto (las carga layout.tsx con next/font).
+   "inline" para que var(--font-sora) se resuelva en el elemento que define la fuente */
 @theme inline {
-  --font-lc-display: var(--font-sora), "Segoe UI", system-ui, sans-serif;
-  --font-lc-body: var(--font-instrument), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-sora), "Segoe UI", system-ui, sans-serif;
+  --font-body: var(--font-instrument), "Segoe UI", system-ui, sans-serif;
 }
 
 /* Elementos (US-10): un color por elemento, el mismo en toda la app */
@@ -46,35 +37,92 @@
   --color-el-imaginary: #f3d35c;
 }
 
-/* Tipografía del brief: Sora para títulos, Inter para texto (las cargan las páginas con next/font) */
-@theme inline {
-  --font-display: var(--font-sora), "Segoe UI", system-ui, sans-serif;
-  --font-body: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+/* Fondo: carta estelar con órbitas */
+.sky-orbits {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 760px;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 80% at 88% 0%, rgba(110, 84, 230, 0.36), transparent 70%),
+    radial-gradient(50% 60% at 0% 24%, rgba(52, 86, 170, 0.26), transparent 70%);
+  mask-image: linear-gradient(#000 55%, transparent);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.sky-orbits::after {
+  content: "";
+  position: absolute;
+  right: -280px;
+  top: -320px;
+  width: 960px;
+  height: 960px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 64px,
+    rgba(226, 208, 160, 0.1) 64px 65px
+  );
+  mask-image: radial-gradient(circle, #000 0, transparent 68%);
+}
+
+/* Esquinas cortadas (arriba a la derecha y abajo a la izquierda).
+   El tamaño del corte se cambia con la variable --cut. */
+.chamfer {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut, 14px)) 0,
+    100% var(--cut, 14px),
+    100% 100%,
+    var(--cut, 14px) 100%,
+    0 calc(100% - var(--cut, 14px))
+  );
+}
+
+/* Etiqueta con lados inclinados */
+.slant {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+/* Flecha del selector de orden */
+.select-arrow {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5l4 4 4-4' fill='none' stroke='%239ca2c0' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Entrada del arte que sale del marco (solo si el usuario no pidió reducir movimiento).
    Anima `scale` y `opacity`, que son propiedades independientes de `transform`
    (donde va el translateZ), para que no se pisen. */
 @media (prefers-reduced-motion: no-preference) {
-  .lc-pop {
-    animation: lc-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  .pop-in {
+    animation: pop-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
-@keyframes lc-pop {
+@keyframes pop-in {
   from {
     opacity: 0;
     scale: 0.9;

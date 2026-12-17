@@ -1,6 +1,6 @@
 import { useId } from "react";
+import { PATHS } from "../../../core/utils/game.meta";
 import type { LightCone } from "../interfaces/light-cone.interface";
-import { PATHS } from "../utils/light-cone.utils";
 import { LightConeImage } from "./LightConeImage";
 
 /** Generador pseudoaleatorio determinista: el mismo id siempre dibuja el mismo arte. */

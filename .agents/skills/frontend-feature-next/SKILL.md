@@ -43,8 +43,12 @@ web/app/
 - **SEO** (US-13): cada `page.tsx` exporta `metadata` (o `generateMetadata` en rutas dinámicas como
   `characters/[id]`) con `title: "<Algo> | AstralMeta"` y descripción en español. Un solo `<h1>` por página,
   `<h2>` por sección.
-- Estilos: tokens de `app/globals.css` (`@theme`). Para decisiones visuales seguí la skill
-  `diseno-ui-astralmeta`.
+- **Código compartido**: lo común entre features (meta del juego, componentes de filtro, hooks) vive en
+  `web/app/core/`; una feature nunca importa de otra.
+- **Filtros de catálogo**: se sincronizan con la URL mediante `parseFilters` / `filtersToSearch` (y
+  `DEFAULT_FILTERS`) en el adaptador de la feature, con el hook `core/hooks/useUrlFilters.ts`.
+- Estilos: tokens de `app/globals.css` (`@theme`). Las fuentes se cargan una sola vez en `app/layout.tsx`
+  (no en las páginas). Para decisiones visuales seguí la skill `diseno-ui-astralmeta`.
 - Lint: `pnpm lint` en `web/`. Dev server: `pnpm dev` (puerto 4000).
 
 ## Checklist al terminar

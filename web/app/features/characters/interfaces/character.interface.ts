@@ -1,5 +1,5 @@
-import type { PathId } from "../../light-cones/interfaces/light-cone.interface";
-import type { CharacterRarity, ElementId } from "../utils/character.meta";
+import type { ElementId, PathId } from "../../../core/utils/game.meta";
+import type { CharacterRarity } from "../utils/character.meta";
 
 /**
  * Un personaje tal como lo devuelve GET /characters (entidad Character del backend).

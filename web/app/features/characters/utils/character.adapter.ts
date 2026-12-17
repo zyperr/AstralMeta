@@ -1,5 +1,12 @@
-import type { PathId } from "../../light-cones/interfaces/light-cone.interface";
-import { PATH_FROM_API } from "../../light-cones/utils/light-cone.adapter";
+import {
+  ELEMENT_FROM_API,
+  ELEMENTS,
+  PATH_FROM_API,
+  PATH_ORDER,
+  type ElementId,
+  type PathId,
+} from "../../../core/utils/game.meta";
+import { one, type SearchParams } from "../../../core/utils/search-params";
 import type {
   CharacterBasic,
   CharacterCardData,
@@ -8,13 +15,7 @@ import type {
   CharacterFilters,
   PromotionStats,
 } from "../interfaces/character.interface";
-import {
-  ELEMENT_FROM_API,
-  ELEMENTS,
-  PATH_ORDER,
-  type CharacterRarity,
-  type ElementId,
-} from "./character.meta";
+import type { CharacterRarity } from "./character.meta";
 
 /** El Trazacaminos viene con el marcador del juego en lugar de nombre. */
 const PLAYER_NAME = "{NICKNAME}";
@@ -86,11 +87,6 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
   };
 }
 
-/** Quita acentos y pasa a minúsculas, para buscar "cuantico" y encontrar "Cuántico". */
-export function normalize(text: string): string {
-  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
 export const DEFAULT_FILTERS: CharacterFilters = {
   query: "",
   element: null,
@@ -99,12 +95,8 @@ export const DEFAULT_FILTERS: CharacterFilters = {
   sort: "rarity",
 };
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
 /** Lee los filtros de la URL (?q=&elemento=&via=&rareza=&orden=), ignorando valores inválidos. */
-export function parseFilters(
-  params: Record<string, string | string[] | undefined>,
-): CharacterFilters {
+export function parseFilters(params: SearchParams): CharacterFilters {
   const element = one(params.elemento);
   const path = one(params.via);
   const rarity = Number(one(params.rareza));
