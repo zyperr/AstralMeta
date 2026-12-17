@@ -16,6 +16,7 @@ import type {
   PromotionStats,
 } from "../interfaces/character.interface";
 import type { CharacterRarity } from "./character.meta";
+import { splitSkillSets } from "./character.skills";
 
 /** El Trazacaminos viene con el marcador del juego en lugar de nombre. */
 const PLAYER_NAME = "{NICKNAME}";
@@ -74,6 +75,8 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     }))
     .sort((a, b) => a.ascension - b.ascension);
 
+  const { normal, enhanced } = splitSkillSets(api.id, api.skills ?? []);
+
   return {
     id: api.id,
     name: displayName(api.name),
@@ -84,6 +87,8 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     image: api.preview,
     icon: api.icon,
     promotions,
+    skills: normal,
+    enhancedSkills: enhanced,
   };
 }
 

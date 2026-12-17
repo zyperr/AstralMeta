@@ -1,3 +1,4 @@
+import { ASSET_BASE } from "../../../core/utils/assets";
 import {
   PATH_FROM_API,
   PATH_ORDER,
@@ -15,13 +16,7 @@ import type {
 } from "../interfaces/light-cone.interface";
 import { BONUS_ORDER } from "./light-cone.utils";
 
-/**
- * Las imágenes que guarda el backend son rutas relativas
- * ("image/light_cone_portrait/20000.png"). Se piden al repositorio de recursos
- * de donde salen los datos. Si más adelante las alojan ustedes, cambien solo esto.
- */
-export const ASSET_BASE =
-  "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/";
+export { ASSET_BASE };
 
 const isRarity = (n: number): n is Rarity => n === 3 || n === 4 || n === 5;
 

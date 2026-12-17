@@ -1,0 +1,17 @@
+/* Habilidades de personaje: destello del valor al cambiar de nivel (responde a una acción del usuario) */
+@media (prefers-reduced-motion: no-preference) {
+  .skill-val {
+    animation: skill-flash 0.5s ease-out;
+  }
+}
+
+@keyframes skill-flash {
+  from {
+    color: #fff;
+    text-shadow: 0 0 12px rgba(255, 238, 190, 0.95);
+  }
+  to {
+    color: var(--color-brass);
+    text-shadow: 0 0 0 rgba(255, 238, 190, 0);
+  }
+}

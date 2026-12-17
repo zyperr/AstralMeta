@@ -85,11 +85,32 @@ export interface CharacterPromotionApi {
   materials: PromotionMaterialApi[];
 }
 
+/**
+ * Habilidad de un personaje tal como la devuelve GET /characters/:id.
+ * Mantener sincronizado con backend/src/entities/character_skills.entities.ts
+ */
+export interface CharacterSkillApi {
+  id: number;
+  name: string;
+  max_level: number;
+  /** Elemento de la habilidad ("Quantum"…) o "" si no tiene. */
+  element: string;
+  /** Tipo de habilidad ("ATQ básico", "Talento"…); "" en los ataques del mapa. */
+  type_text: string;
+  effect_text: string;
+  /** Descripción con placeholders (#1[i]%, #2[f1]…). */
+  desc: string;
+  /** Una fila por nivel; puede ser []. */
+  params: number[][];
+  /** URL absoluta del ícono. */
+  icon: string | null;
+}
+
 /** Respuesta de GET /characters/:id. */
 export interface CharacterDetailApi extends CharacterBasic {
   promotions: CharacterPromotionApi[];
-  /** Llegan en la respuesta pero la pantalla todavía no los usa. */
-  skills: unknown[];
+  skills: CharacterSkillApi[];
+  /** Llega en la respuesta pero la pantalla todavía no lo usa. */
   skill_trees: unknown[];
 }
 
@@ -114,6 +135,26 @@ export interface BaseStats {
   spd: number;
 }
 
+export type SkillKind = "basic" | "skill" | "ultimate" | "talent" | "technique" | "other";
+
+/** Habilidad lista para la pantalla (modelo interno). */
+export interface CharacterSkill {
+  id: number;
+  name: string;
+  /** type_text tal cual (p. ej. "Habilidad definitiva"). */
+  type: string;
+  kind: SkillKind;
+  /** effect_text; "" si no trae. */
+  effect: string;
+  maxLevel: number;
+  /** Nivel inicial del slider (máximo base del juego). */
+  defaultLevel: number;
+  /** Una fila por nivel; [] si la API no trae multiplicadores. */
+  params: number[][];
+  desc: string;
+  icon: string;
+}
+
 /** Lo que usa la pantalla de detalle (modelo interno). */
 export interface CharacterDetail {
   id: number;
@@ -128,4 +169,8 @@ export interface CharacterDetail {
   icon: string;
   /** Promociones 0..6 ordenadas por ascensión. */
   promotions: PromotionStats[];
+  /** Habilidades del set normal (más las extra, p. ej. de mnemoduende). */
+  skills: CharacterSkill[];
+  /** Versión mejorada de las habilidades; null si el personaje no la tiene. */
+  enhancedSkills: CharacterSkill[] | null;
 }

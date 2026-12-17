@@ -141,6 +141,12 @@ export interface ElementMeta {
   label: string;
   /** Variable CSS definida en globals.css (US-10). Sirve en style y en clases arbitrarias. */
   color: string;
+  /**
+   * Color para TEXTO sobre fondos oscuros (hull, hull-2). Casi siempre igual a `color`.
+   * Rayo (#a855f7) da 4.55:1 sobre hull y 4.15:1 sobre hull-2, o sea que no llega a AA (4.5:1);
+   * mezclado al 80% con ivory (#b773f2) da 5.28:1 sobre hull-2.
+   */
+  text: string;
 }
 
 /** Orden en que se muestran los filtros. */
@@ -155,13 +161,29 @@ export const ELEMENT_ORDER: ElementId[] = [
 ];
 
 export const ELEMENTS: Record<ElementId, ElementMeta> = {
-  physical: { label: "Físico", color: "var(--color-el-physical)" },
-  fire: { label: "Fuego", color: "var(--color-el-fire)" },
-  ice: { label: "Hielo", color: "var(--color-el-ice)" },
-  thunder: { label: "Rayo", color: "var(--color-el-thunder)" },
-  wind: { label: "Viento", color: "var(--color-el-wind)" },
-  quantum: { label: "Cuántico", color: "var(--color-el-quantum)" },
-  imaginary: { label: "Imaginario", color: "var(--color-el-imaginary)" },
+  physical: {
+    label: "Físico",
+    color: "var(--color-el-physical)",
+    text: "var(--color-el-physical)",
+  },
+  fire: { label: "Fuego", color: "var(--color-el-fire)", text: "var(--color-el-fire)" },
+  ice: { label: "Hielo", color: "var(--color-el-ice)", text: "var(--color-el-ice)" },
+  thunder: {
+    label: "Rayo",
+    color: "var(--color-el-thunder)",
+    text: "color-mix(in srgb, var(--color-el-thunder) 80%, var(--color-ivory))",
+  },
+  wind: { label: "Viento", color: "var(--color-el-wind)", text: "var(--color-el-wind)" },
+  quantum: {
+    label: "Cuántico",
+    color: "var(--color-el-quantum)",
+    text: "var(--color-el-quantum)",
+  },
+  imaginary: {
+    label: "Imaginario",
+    color: "var(--color-el-imaginary)",
+    text: "var(--color-el-imaginary)",
+  },
 };
 
 /** Nombre interno del elemento en la API (StarRailRes) -> id de la pantalla. */
