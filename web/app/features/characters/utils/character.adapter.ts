@@ -6,8 +6,10 @@ import {
   type ElementId,
   type PathId,
 } from "../../../core/utils/game.meta";
+import type { Gender } from "../../../core/utils/game-text";
 import { one, type SearchParams } from "../../../core/utils/search-params";
 import type {
+  CharacterAltImages,
   CharacterBasic,
   CharacterCardData,
   CharacterDetail,
@@ -25,6 +27,21 @@ const PLAYER_NAME = "{NICKNAME}";
 /** Nombre para mostrar: reemplaza el marcador del Trazacaminos. */
 export function displayName(name: string): string {
   return name.includes(PLAYER_NAME) ? "Trazacaminos" : name;
+}
+
+/**
+ * Arte de la versión femenina del Trazacaminos. Devuelve null si no hay `alt_preview`.
+ * Si faltan `alt_icon` o `alt_portrait`, se usa `alt_preview` como respaldo para esos dos.
+ */
+function toAltImages(api: CharacterBasic): CharacterAltImages | null {
+  const valid = (value: string | null | undefined): value is string =>
+    typeof value === "string" && value.trim() !== "";
+  if (!valid(api.alt_preview)) return null;
+  return {
+    icon: valid(api.alt_icon) ? api.alt_icon : api.alt_preview,
+    image: api.alt_preview,
+    portrait: valid(api.alt_portrait) ? api.alt_portrait : api.alt_preview,
+  };
 }
 
 /**
@@ -49,6 +66,7 @@ export function toCharacterCard(api: CharacterBasic): CharacterCardData | null {
     path,
     energy: api.max_sp,
     image: api.preview,
+    altImages: toAltImages(api),
   };
 }
 
@@ -99,6 +117,7 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     energy: api.max_sp,
     image: api.preview,
     icon: api.icon,
+    altImages: toAltImages(api),
     intro: api.intro?.trim() ? api.intro : null,
     promotions,
     skills: normal,
@@ -139,4 +158,17 @@ export function filtersToSearch(filters: CharacterFilters): string {
   if (filters.sort !== "rarity") p.set("orden", filters.sort);
   const s = p.toString();
   return s ? `?${s}` : "";
+}
+
+/** Nombre del parámetro de la URL con el género del Trazacaminos (?genero=femenino). */
+export const GENDER_PARAM = "genero";
+
+/** Lee el género de la URL: solo "femenino" (exacto) da "female"; cualquier otro valor da "male". */
+export function parseGender(params: SearchParams): Gender {
+  return one(params[GENDER_PARAM]) === "femenino" ? "female" : "male";
+}
+
+/** Inverso de parseGender: la URL por defecto (masculino) queda limpia. */
+export function genderToSearch(gender: Gender): string {
+  return gender === "female" ? `?${GENDER_PARAM}=femenino` : "";
 }

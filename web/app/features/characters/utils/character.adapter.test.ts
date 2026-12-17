@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterDetailApi, CharacterRankApi } from "../interfaces/character.interface";
-import { toCharacterDetail } from "./character.adapter";
+import {
+  genderToSearch,
+  parseGender,
+  toCharacterCard,
+  toCharacterDetail,
+} from "./character.adapter";
 
 function api(extra: Partial<CharacterDetailApi> = {}): CharacterDetailApi {
   return {
@@ -13,6 +18,9 @@ function api(extra: Partial<CharacterDetailApi> = {}): CharacterDetailApi {
     icon: "icon.png",
     preview: "preview.png",
     portrait: "portrait.png",
+    alt_icon: null,
+    alt_preview: null,
+    alt_portrait: null,
     promotions: [],
     skills: [],
     skill_trees: [],
@@ -86,5 +94,71 @@ describe("toCharacterDetail: eidolones", () => {
     expect(toCharacterDetail(api({ ranks: [rank(1, { params })] }))?.eidolons[0].params).toEqual([
       1, 0.5,
     ]);
+  });
+});
+
+describe("altImages (versión femenina del Trazacaminos)", () => {
+  const alt = {
+    alt_icon: "alt_icon.png",
+    alt_preview: "alt_preview.png",
+    alt_portrait: "alt_portrait.png",
+  };
+  const expected = { icon: "alt_icon.png", image: "alt_preview.png", portrait: "alt_portrait.png" };
+
+  it("toCharacterCard arma altImages con los tres campos alt_*", () => {
+    expect(toCharacterCard(api(alt))?.altImages).toEqual(expected);
+  });
+
+  it("toCharacterDetail arma altImages con los tres campos alt_*", () => {
+    expect(toCharacterDetail(api(alt))?.altImages).toEqual(expected);
+  });
+
+  it("es null si los alt_* son null", () => {
+    expect(toCharacterCard(api())?.altImages).toBeNull();
+    expect(toCharacterDetail(api())?.altImages).toBeNull();
+  });
+
+  it("es null si falta alt_preview, aunque haya los otros", () => {
+    const partial = { ...alt, alt_preview: null };
+    expect(toCharacterCard(api(partial))?.altImages).toBeNull();
+    expect(toCharacterDetail(api({ ...alt, alt_preview: "" }))?.altImages).toBeNull();
+  });
+
+  it("usa alt_preview como respaldo de icono y retrato", () => {
+    const result = toCharacterCard(api({ ...alt, alt_icon: null, alt_portrait: "" }))?.altImages;
+    expect(result).toEqual({
+      icon: "alt_preview.png",
+      image: "alt_preview.png",
+      portrait: "alt_preview.png",
+    });
+  });
+});
+
+describe("parseGender", () => {
+  it("es male si el parámetro falta", () => {
+    expect(parseGender({})).toBe("male");
+    expect(parseGender({ genero: undefined })).toBe("male");
+  });
+
+  it("es female solo con \"femenino\" exacto", () => {
+    expect(parseGender({ genero: "femenino" })).toBe("female");
+    expect(parseGender({ genero: "masculino" })).toBe("male");
+    expect(parseGender({ genero: "FEMENINO" })).toBe("male");
+    expect(parseGender({ genero: "xyz" })).toBe("male");
+  });
+
+  it("si el parámetro se repite toma el primero", () => {
+    expect(parseGender({ genero: ["femenino", "masculino"] })).toBe("female");
+    expect(parseGender({ genero: ["masculino", "femenino"] })).toBe("male");
+  });
+});
+
+describe("genderToSearch", () => {
+  it("deja la URL limpia para male", () => {
+    expect(genderToSearch("male")).toBe("");
+  });
+
+  it("escribe ?genero=femenino para female", () => {
+    expect(genderToSearch("female")).toBe("?genero=femenino");
   });
 });

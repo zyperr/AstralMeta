@@ -16,6 +16,12 @@ export interface CharacterBasic {
   icon: string;
   preview: string;
   portrait: string;
+  /** Ícono de la versión femenina del Trazacaminos; null en el resto de personajes. */
+  alt_icon: string | null;
+  /** Arte recortado (preview) de la versión femenina del Trazacaminos; null en el resto. */
+  alt_preview: string | null;
+  /** Retrato de la versión femenina del Trazacaminos; null en el resto. */
+  alt_portrait: string | null;
 }
 
 export interface PaginatedCharacters {
@@ -25,6 +31,13 @@ export interface PaginatedCharacters {
     page: number;
     last_page: number;
   };
+}
+
+/** Arte de la versión femenina del Trazacaminos (image = preview, como en el modelo principal). */
+export interface CharacterAltImages {
+  icon: string;
+  image: string;
+  portrait: string;
 }
 
 /** Lo que usa la galería (modelo interno). Se arma desde CharacterBasic con toCharacterCard. */
@@ -38,6 +51,8 @@ export interface CharacterCardData {
   energy: number | null;
   /** Arte recortado con fondo transparente, proporción 3:4. */
   image: string;
+  /** Arte de la versión femenina del Trazacaminos; null si el personaje no tiene variante. */
+  altImages: CharacterAltImages | null;
 }
 
 export type CharacterSort = "rarity" | "name";
@@ -208,6 +223,8 @@ export interface CharacterDetail {
   /** Arte recortado (preview). */
   image: string;
   icon: string;
+  /** Arte de la versión femenina del Trazacaminos; null si el personaje no tiene variante. */
+  altImages: CharacterAltImages | null;
   /** Introducción con los marcadores del juego sin resolver (se resuelve al pintar, según el género); null si no hay. */
   intro: string | null;
   /** Promociones 0..6 ordenadas por ascensión. */

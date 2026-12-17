@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { CSSProperties, PointerEvent } from "react";
+import type { CSSProperties, PointerEvent, Ref } from "react";
 import { useImageLoaded } from "../../../core/hooks/useImageLoaded";
 import { PathGlyph } from "../../../core/components/PathGlyph";
 import { Stars } from "../../../core/components/Stars";
@@ -26,6 +26,117 @@ const MAX_TILT = 12;
 const GLARE =
   "pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 [background:radial-gradient(circle_at_var(--mx,50%)_var(--my,50%),rgba(255,255,255,0.22),transparent_55%)]";
 
+/**
+ * Corte diagonal de los Trazacaminos (US-19): la versión masculina queda a la izquierda y la
+ * femenina a la derecha. La línea va de (CUT_TOP% arriba) a (CUT_BOTTOM% abajo), en porcentajes del marco.
+ */
+const CUT_TOP = 60;
+const CUT_BOTTOM = 40;
+const MALE_CLIP = `polygon(0 0, ${CUT_TOP}% 0, ${CUT_BOTTOM}% 100%, 0 100%)`;
+const FEMALE_CLIP = `polygon(${CUT_TOP}% 0, 100% 0, 100% 100%, ${CUT_BOTTOM}% 100%)`;
+
+/** Manejadores de carga de una imagen (los entrega useImageLoaded). */
+interface ImageHandlers {
+  checkCached?: Ref<HTMLImageElement>;
+  onLoad?: () => void;
+  onError?: () => void;
+}
+
+interface CardArtProps {
+  /** Arte principal (en los Trazacaminos, el masculino). */
+  src: string;
+  /** Arte femenino: si existe, el marco se parte en diagonal. */
+  altSrc: string | null;
+  /** Texto alternativo; la carta partida usa uno que menciona las dos versiones. */
+  alt?: string;
+  className: string;
+  priority?: boolean;
+  main?: ImageHandlers;
+  altHandlers?: ImageHandlers;
+}
+
+/** Línea de latón del corte. Grosor fijo en píxeles para que no se pixele ni desaparezca en móvil. */
+function SplitLine({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      className={`pointer-events-none absolute inset-0 size-full drop-shadow-[0_0_3px_var(--color-brass)] transition-opacity duration-300 ${className}`}
+    >
+      <line
+        x1={CUT_TOP}
+        y1="0"
+        x2={CUT_BOTTOM}
+        y2="100"
+        className="stroke-brass"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Pinta el arte de la carta: una sola imagen, o dos recortadas en diagonal más la línea de latón
+ * cuando hay versión alternativa. Sin `altSrc` el resultado es el mismo DOM de siempre.
+ */
+function CardArt({
+  src,
+  altSrc,
+  alt = "",
+  className,
+  priority,
+  main,
+  altHandlers,
+  lineClassName,
+}: CardArtProps & { lineClassName?: string }) {
+  if (!altSrc) {
+    return (
+      <Image
+        ref={main?.checkCached}
+        onLoad={main?.onLoad}
+        onError={main?.onError}
+        src={src}
+        alt={alt}
+        fill
+        sizes={SIZES}
+        priority={priority}
+        className={className}
+      />
+    );
+  }
+  return (
+    <>
+      <Image
+        ref={main?.checkCached}
+        onLoad={main?.onLoad}
+        onError={main?.onError}
+        src={src}
+        alt={alt}
+        fill
+        sizes={SIZES}
+        priority={priority}
+        style={{ clipPath: MALE_CLIP }}
+        className={className}
+      />
+      <Image
+        ref={altHandlers?.checkCached}
+        onLoad={altHandlers?.onLoad}
+        onError={altHandlers?.onError}
+        src={altSrc}
+        alt=""
+        fill
+        sizes={SIZES}
+        priority={priority}
+        style={{ clipPath: FEMALE_CLIP }}
+        className={className}
+      />
+      <SplitLine className={lineClassName} />
+    </>
+  );
+}
+
 export function CharacterCard({ character, priority = false }: CharacterCardProps) {
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
@@ -36,7 +147,17 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
   // movimiento del mouse. El estado solo guarda si hay hover (para la figura que sale del marco).
   const tiltRef = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
-  const { loaded, checkCached, onLoad, onError } = useImageLoaded(character.image);
+  const altImage = character.altImages?.image ?? null;
+  const { loaded: mainLoaded, checkCached, onLoad, onError } = useImageLoaded(character.image);
+  // Los hooks se llaman siempre; en una carta normal el segundo recibe undefined y no se usa.
+  const {
+    loaded: altLoaded,
+    checkCached: altCheckCached,
+    onLoad: altOnLoad,
+    onError: altOnError,
+  } = useImageLoaded(altImage ?? undefined);
+  // La carta partida espera a las dos imágenes antes de quitar el placeholder.
+  const loaded = mainLoaded && (altImage === null || altLoaded);
 
   // Solo reacciona a un mouse real, y respeta "reducir movimiento" del sistema.
   const canAnimate = (e: PointerEvent) =>
@@ -108,19 +229,18 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
               {!loaded && (
                 <span aria-hidden="true" className="skeleton-shimmer absolute inset-0 block" />
               )}
-              <Image
-                ref={checkCached}
-                onLoad={onLoad}
-                onError={onError}
+              <CardArt
                 src={character.image}
-                alt=""
-                fill
-                sizes={SIZES}
+                altSrc={altImage}
+                alt={altImage ? "Versiones masculina y femenina" : ""}
                 priority={priority}
+                main={{ checkCached, onLoad, onError }}
+                altHandlers={{ checkCached: altCheckCached, onLoad: altOnLoad, onError: altOnError }}
                 // Las de prioridad (LCP) no se ocultan: se pintan apenas llegan.
                 className={`object-cover object-top transition-opacity duration-300 ${
                   !loaded && !priority ? "opacity-0" : popOut ? "opacity-25" : "opacity-100"
                 }`}
+                lineClassName={popOut ? "opacity-25" : "opacity-100"}
               />
               <span aria-hidden="true" className={GLARE} />
 
@@ -173,11 +293,9 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
             >
               {/* La máscara funde la parte inferior para no tapar nombre ni vía */}
               <span className="relative block size-full [mask-image:linear-gradient(#000_55%,transparent_80%)]">
-                <Image
+                <CardArt
                   src={character.image}
-                  alt=""
-                  fill
-                  sizes={SIZES}
+                  altSrc={altImage}
                   className="object-cover object-top"
                 />
               </span>

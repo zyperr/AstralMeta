@@ -76,22 +76,12 @@ export function toSearchEntry(api: SearchIndexItemApi): SearchEntry | null {
 }
 
 /**
- * Adapta todo el índice, descartando las entradas que no se reconocen.
- * Además, los personajes que repiten (nombre, vía, elemento) de otro ya visto se descartan,
- * conservando el primero (el de id más bajo si el índice viene ordenado por id): son las variantes
- * masculina y femenina del Trazacaminos, que se ven idénticas. Ambas páginas existen; se deja una
- * sola para no mostrar filas duplicadas. Los conos no se deduplican.
+ * Adapta todo el índice, descartando las entradas que no se reconocen y conservando el orden.
+ * El backend ya entrega una sola versión de cada Trazacaminos por vía y elemento.
  */
 export function toSearchIndex(api: SearchIndexApi): SearchEntry[] {
-  const seen = new Set<string>();
   return api.items.flatMap((item) => {
     const entry = toSearchEntry(item);
-    if (!entry) return [];
-    if (entry.kind === "character") {
-      const key = `${entry.kind}|${entry.name}|${entry.path}|${entry.element}`;
-      if (seen.has(key)) return [];
-      seen.add(key);
-    }
-    return [entry];
+    return entry ? [entry] : [];
   });
 }

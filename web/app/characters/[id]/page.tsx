@@ -7,15 +7,19 @@ import { CharacterIntro } from "../../features/characters/components/CharacterIn
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterSkills } from "../../features/characters/components/CharacterSkills";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
+import { GenderSelector } from "../../features/characters/components/GenderSelector";
 import { getCharacterById } from "../../features/characters/services/character.service";
+import { parseGender } from "../../features/characters/utils/character.adapter";
 import { PathGlyph } from "../../core/components/PathGlyph";
 import { Stars } from "../../core/components/Stars";
 import { SkyOrbits } from "../../core/components/SkyOrbits";
+import type { SearchParams } from "../../core/utils/search-params";
 import { ELEMENTS, PATHS, RARITY_STYLE } from "../../core/utils/game.meta";
 import { FOCUS_RING } from "../../core/utils/ui";
 
 interface CharacterPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
 }
 
 const ID_PATTERN = /^\d+$/;
@@ -27,7 +31,7 @@ const H2 = `font-display text-2xl font-semibold pb-3 ${HEADING_RULE}`;
 const CHIP =
   "inline-flex h-[34px] items-center gap-1.5 rounded-xs border border-line bg-hull px-3 text-[13.5px] text-soft";
 
-export async function generateMetadata({ params }: CharacterPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: Pick<CharacterPageProps, "params">): Promise<Metadata> {
   const { id } = await params;
   const character = ID_PATTERN.test(id) ? await getCharacterById(parseInt(id, 10)) : null;
   if (!character) return { title: "Personaje no encontrado | AstralMeta" };
@@ -40,7 +44,10 @@ export async function generateMetadata({ params }: CharacterPageProps): Promise<
   };
 }
 
-export default async function CharacterDetailPage({ params }: CharacterPageProps) {
+export default async function CharacterDetailPage({
+  params,
+  searchParams,
+}: CharacterPageProps) {
   const { id } = await params;
   if (!ID_PATTERN.test(id)) notFound();
 
@@ -49,6 +56,14 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
 
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
+
+  // Solo el Trazacaminos tiene versión femenina: el resto ignora el parámetro.
+  const gender = character.altImages ? parseGender(await searchParams) : "male";
+  const portraitSrc =
+    gender === "female" && character.altImages ? character.altImages.image : character.image;
+  const portraitAlt = character.altImages
+    ? `${character.name}, versión ${gender === "female" ? "femenina" : "masculina"}`
+    : character.name;
 
   return (
     <div className="relative isolate min-h-screen overflow-x-clip text-[15px] leading-normal">
@@ -72,7 +87,7 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
                 aria-hidden="true"
                 className="absolute inset-0 [background:radial-gradient(75%_55%_at_50%_40%,color-mix(in_srgb,var(--el)_34%,transparent),transparent_72%)]"
               />
-              <CharacterPortrait src={character.image} alt={character.name} />
+              <CharacterPortrait src={portraitSrc} alt={portraitAlt} />
             </div>
           </div>
 
@@ -82,9 +97,14 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
             >
               {character.name}
             </h1>
+            {character.altImages && (
+              <div className="mt-5">
+                <GenderSelector characterId={character.id} gender={gender} />
+              </div>
+            )}
             {character.intro && (
               <div className="mt-5">
-                <CharacterIntro intro={character.intro} />
+                <CharacterIntro intro={character.intro} gender={gender} />
               </div>
             )}
             <ul className="mt-5 flex flex-wrap items-center gap-2">
@@ -136,6 +156,7 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
               characterName={character.name}
               elementColor={element.color}
               energy={character.energy}
+              gender={gender}
             />
           </div>
         </section>
@@ -149,6 +170,7 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
               <CharacterEidolons
                 eidolons={character.eidolons}
                 characterName={character.name}
+                gender={gender}
               />
             </div>
           </section>

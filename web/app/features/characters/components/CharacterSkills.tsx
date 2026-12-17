@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import type { Gender } from "../../../core/utils/game-text";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { CharacterSkill } from "../interfaces/character.interface";
 import { skillTabLabel } from "../utils/character.skills";
@@ -15,6 +16,8 @@ interface CharacterSkillsProps {
   /** Color del elemento (variable CSS), para los sliders de nivel. */
   elementColor: string;
   characterName: string;
+  /** Género del Trazacaminos para {F#…}{M#…}; por defecto "male". */
+  gender?: Gender;
 }
 
 interface SkillGroup {
@@ -48,6 +51,7 @@ export function CharacterSkills({
   energy,
   elementColor,
   characterName,
+  gender = "male",
 }: CharacterSkillsProps) {
   const baseId = useId();
   const [enhanced, setEnhanced] = useState(false);
@@ -187,6 +191,7 @@ export function CharacterSkills({
               energy={energy}
               showEnergy={skill.id === ultimateId}
               characterName={characterName}
+              gender={gender}
               sliderId={`skill-level-${skill.id}`}
             />
           );

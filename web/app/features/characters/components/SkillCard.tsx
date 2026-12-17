@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { GameText } from "../../../core/components/GameText";
 import { LevelSlider } from "../../../core/components/LevelSlider";
+import type { Gender } from "../../../core/utils/game-text";
 import type { CharacterSkill } from "../interfaces/character.interface";
 
 interface SkillCardProps {
@@ -15,6 +16,8 @@ interface SkillCardProps {
   showEnergy: boolean;
   characterName: string;
   sliderId: string;
+  /** Género del Trazacaminos para {F#…}{M#…}; por defecto "male". */
+  gender?: Gender;
 }
 
 const CHIP =
@@ -28,6 +31,7 @@ export function SkillCard({
   showEnergy,
   characterName,
   sliderId,
+  gender = "male",
 }: SkillCardProps) {
   const hasParams = skill.params.length > 0;
   const hasSlider = skill.maxLevel > 1 && hasParams;
@@ -97,6 +101,7 @@ export function SkillCard({
           <GameText
             desc={skill.desc}
             params={skill.params[level - 1]}
+            gender={gender}
             protectedTerms={[characterName]}
             className="leading-relaxed text-soft"
           />

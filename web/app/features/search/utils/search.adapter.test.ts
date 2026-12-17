@@ -131,36 +131,36 @@ describe("toSearchIndex", () => {
     warn.mockRestore();
   });
 
-  const trailblazer = (id: number, path: string, element: string): SearchIndexItemApi => ({
-    ...character,
-    id,
-    name: "{NICKNAME}",
-    path,
-    element,
-  });
   const index = (items: SearchIndexItemApi[]) =>
     toSearchIndex({ generatedAt: "2026-01-01T00:00:00.000Z", items });
 
-  it("deja una sola variante del Trazacaminos (par masculino/femenino)", () => {
+  it("conserva todas las entradas válidas en orden, incluso con mismo nombre, vía y elemento", () => {
+    const trailblazer = (id: number): SearchIndexItemApi => ({
+      ...character,
+      id,
+      name: "{NICKNAME}",
+      path: "Elation",
+      element: "Thunder",
+    });
     const result = index([
-      trailblazer(8009, "Elation", "Thunder"),
-      trailblazer(8010, "Elation", "Thunder"),
+      trailblazer(8009),
+      lightCone,
+      trailblazer(8010),
+      { ...lightCone, id: 23002 },
     ]);
-    expect(result.map((e) => e.id)).toEqual([8009]);
+    expect(result.map((e) => e.id)).toEqual([8009, 23001, 8010, 23002]);
   });
 
-  it("conserva los Trazacaminos de distinta vía o elemento", () => {
+  it("descarta las entradas inválidas y no altera el resto", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const result = index([
-      trailblazer(8001, "Warrior", "Physical"),
-      trailblazer(8002, "Warrior", "Physical"),
-      trailblazer(8003, "Knight", "Fire"),
-      trailblazer(8004, "Knight", "Fire"),
+      { ...character, id: 1, element: "Nada" },
+      character,
+      { ...lightCone, id: 2, rarity: 2 },
+      lightCone,
     ]);
-    expect(result.map((e) => e.id)).toEqual([8001, 8003]);
-  });
-
-  it("no deduplica los conos", () => {
-    const result = index([lightCone, { ...lightCone, id: 23002 }]);
-    expect(result.map((e) => e.id)).toEqual([23001, 23002]);
+    expect(result.map((e) => e.id)).toEqual([1102, 23001]);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
   });
 });
