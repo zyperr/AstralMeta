@@ -106,8 +106,36 @@ export interface CharacterSkillApi {
   icon: string | null;
 }
 
+/**
+ * Eidolón de un personaje tal como lo devuelve GET /characters/:id.
+ * Mantener sincronizado con backend/src/entities/character-rank.entity.ts
+ */
+export interface CharacterRankApi {
+  /** RankID del juego (p. ej. 110201). */
+  id: number;
+  /** 1..6 */
+  rank: number;
+  /** Nombre con marcadores crudos ({F#..}{M#..}, <unbreak>…). */
+  name: string;
+  /** Descripción con marcadores crudos (#1[i]%, <unbreak>, <color=…>, {F#..}{M#..}). */
+  desc: string;
+  /** Valores para #1, #2… (#1 → params[0]); puede ser []. */
+  params: number[];
+  /** URL absoluta del ícono. */
+  icon: string;
+  /** Mejoras de nivel de habilidad (no se usa en la pantalla). */
+  level_up_skills: Record<string, number>;
+}
+
 /** Respuesta de GET /characters/:id. */
 export interface CharacterDetailApi extends CharacterBasic {
+  /** Eidolones ordenados por rango. Puede faltar en respuestas antiguas. */
+  ranks?: CharacterRankApi[];
+  /**
+   * Introducción corta del juego, con \n entre párrafos y marcadores crudos ({F#..}{M#..}, <unbreak>…).
+   * Puede faltar en respuestas antiguas. Mantener sincronizado con backend/src/entities/character.entity.ts.
+   */
+  intro?: string | null;
   promotions: CharacterPromotionApi[];
   skills: CharacterSkillApi[];
   /** Llega en la respuesta pero la pantalla todavía no lo usa. */
@@ -155,6 +183,19 @@ export interface CharacterSkill {
   icon: string;
 }
 
+/** Eidolón listo para la pantalla (modelo interno). */
+export interface CharacterEidolon {
+  id: number;
+  /** 1..6 */
+  rank: number;
+  /** Nombre con los marcadores del juego sin resolver (se resuelve al pintar, según el género). */
+  name: string;
+  /** Descripción con los marcadores del juego sin resolver. */
+  desc: string;
+  params: number[];
+  icon: string;
+}
+
 /** Lo que usa la pantalla de detalle (modelo interno). */
 export interface CharacterDetail {
   id: number;
@@ -167,10 +208,14 @@ export interface CharacterDetail {
   /** Arte recortado (preview). */
   image: string;
   icon: string;
+  /** Introducción con los marcadores del juego sin resolver (se resuelve al pintar, según el género); null si no hay. */
+  intro: string | null;
   /** Promociones 0..6 ordenadas por ascensión. */
   promotions: PromotionStats[];
   /** Habilidades del set normal (más las extra, p. ej. de mnemoduende). */
   skills: CharacterSkill[];
   /** Versión mejorada de las habilidades; null si el personaje no la tiene. */
   enhancedSkills: CharacterSkill[] | null;
+  /** Eidolones 1..6 ordenados por rango; [] si la API no los trae. */
+  eidolons: CharacterEidolon[];
 }

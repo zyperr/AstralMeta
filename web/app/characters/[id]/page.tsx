@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { CharacterEidolons } from "../../features/characters/components/CharacterEidolons";
+import { CharacterIntro } from "../../features/characters/components/CharacterIntro";
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterSkills } from "../../features/characters/components/CharacterSkills";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
@@ -80,7 +82,12 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
             >
               {character.name}
             </h1>
-            <ul className="mt-6 flex flex-wrap items-center gap-2">
+            {character.intro && (
+              <div className="mt-5">
+                <CharacterIntro intro={character.intro} />
+              </div>
+            )}
+            <ul className="mt-5 flex flex-wrap items-center gap-2">
               <li className={CHIP}>
                 <span aria-hidden="true" className="size-2.5 rounded-full bg-(--el)" />
                 {element.label}
@@ -132,6 +139,20 @@ export default async function CharacterDetailPage({ params }: CharacterPageProps
             />
           </div>
         </section>
+
+        {character.eidolons.length > 0 && (
+          <section className="mt-10" aria-labelledby="eidolons-heading">
+            <h2 id="eidolons-heading" className={H2}>
+              Eidolones
+            </h2>
+            <div className="mt-5">
+              <CharacterEidolons
+                eidolons={character.eidolons}
+                characterName={character.name}
+              />
+            </div>
+          </section>
+        )}
 
         <section className="mt-10" aria-labelledby="relics-heading">
           <h2 id="relics-heading" className={H2}>

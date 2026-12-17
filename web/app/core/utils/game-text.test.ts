@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatGameParam, gameTextToPlain, parseGameText } from "./game-text";
+import { formatGameParam, gameTextToParagraphs, gameTextToPlain, parseGameText } from "./game-text";
 
 const text = (t: string) => ({ kind: "text", text: t });
 const dyn = (t: string) => ({ kind: "value", text: t, dynamic: true });
@@ -212,5 +212,48 @@ describe("gameTextToPlain", () => {
   });
   it("quita marcadores con formato decimal", () => {
     expect(gameTextToPlain("Sube #1[f1]% y #2[f2] puntos\nfin")).toBe("Sube y puntos fin");
+  });
+});
+
+describe("gameTextToParagraphs", () => {
+  it("divide la introducción en párrafos", () => {
+    const seele =
+      "Miembro importante de Llamarada, la organización de resistencia del Bajomundo. Su nombre en clave es Babochka.\nEs muy franca y directa, pero también esconde un lado delicado en su interior.";
+    expect(gameTextToParagraphs(seele)).toEqual([
+      "Miembro importante de Llamarada, la organización de resistencia del Bajomundo. Su nombre en clave es Babochka.",
+      "Es muy franca y directa, pero también esconde un lado delicado en su interior.",
+    ]);
+  });
+
+  it("resuelve el género del Trazacaminos (male por defecto)", () => {
+    const text = "{F#Una}{M#Un} joven que embarcó en el Expreso Astral.\nDecidió viajar.";
+    expect(gameTextToParagraphs(text)[0]).toBe("Un joven que embarcó en el Expreso Astral.");
+    expect(gameTextToParagraphs(text, { gender: "male" })[0]).toBe(
+      "Un joven que embarcó en el Expreso Astral.",
+    );
+    expect(gameTextToParagraphs(text, { gender: "female" })[0]).toBe(
+      "Una joven que embarcó en el Expreso Astral.",
+    );
+  });
+
+  it("quita las etiquetas del juego", () => {
+    expect(
+      gameTextToParagraphs("Miembro n.º <unbreak>83</unbreak> del <u>Círculo</u> de <color=#f29e38ff>Genios</color>."),
+    ).toEqual(["Miembro n.º 83 del Círculo de Genios."]);
+  });
+
+  it("sustituye {NICKNAME} por Trazacaminos", () => {
+    expect(gameTextToParagraphs("Hizo que {NICKNAME} absorbiera el Estelaron.")).toEqual([
+      "Hizo que Trazacaminos absorbiera el Estelaron.",
+    ]);
+  });
+
+  it("acepta \\r\\n y la secuencia literal \\\\n, y descarta párrafos vacíos", () => {
+    expect(gameTextToParagraphs("Uno\r\n\r\n  Dos  \\nTres\n")).toEqual(["Uno", "Dos", "Tres"]);
+  });
+
+  it("vacío o solo saltos devuelve []", () => {
+    expect(gameTextToParagraphs("")).toEqual([]);
+    expect(gameTextToParagraphs("\n \r\n\n")).toEqual([]);
   });
 });

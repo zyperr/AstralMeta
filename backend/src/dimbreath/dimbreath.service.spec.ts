@@ -37,4 +37,33 @@ describe('DimbreathService', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('sin red')));
     await expect(service.fetchExcel('X.json')).resolves.toBeNull();
   });
+
+  it('fetchText devuelve el texto y arma la URL', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve('{"1":"hola"}'),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await service.fetchText('TextMap/TextMapES.json');
+
+    expect(result).toBe('{"1":"hola"}');
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${DIMBREATH_BASE_URL}/TextMap/TextMapES.json`,
+    );
+  });
+
+  it('fetchText devuelve null si la respuesta no es ok', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 500, text: vi.fn() }),
+    );
+    expect(await service.fetchText('X.json')).toBeNull();
+  });
+
+  it('fetchText devuelve null sin lanzar si fetch rechaza', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('sin red')));
+    await expect(service.fetchText('X.json')).resolves.toBeNull();
+  });
 });

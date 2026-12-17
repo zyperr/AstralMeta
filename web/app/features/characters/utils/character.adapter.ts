@@ -12,6 +12,7 @@ import type {
   CharacterCardData,
   CharacterDetail,
   CharacterDetailApi,
+  CharacterEidolon,
   CharacterFilters,
   PromotionStats,
 } from "../interfaces/character.interface";
@@ -77,6 +78,18 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
 
   const { normal, enhanced } = splitSkillSets(api.id, api.skills ?? []);
 
+  const eidolons: CharacterEidolon[] = (api.ranks ?? [])
+    .filter((r) => Number.isInteger(r.rank) && r.rank >= 1 && r.rank <= 6 && r.desc?.trim())
+    .map((r) => ({
+      id: r.id,
+      rank: r.rank,
+      name: r.name ?? "",
+      desc: r.desc,
+      params: (r.params ?? []).filter((p) => typeof p === "number" && Number.isFinite(p)),
+      icon: r.icon,
+    }))
+    .sort((a, b) => a.rank - b.rank);
+
   return {
     id: api.id,
     name: displayName(api.name),
@@ -86,9 +99,11 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     energy: api.max_sp,
     image: api.preview,
     icon: api.icon,
+    intro: api.intro?.trim() ? api.intro : null,
     promotions,
     skills: normal,
     enhancedSkills: enhanced,
+    eidolons,
   };
 }
 

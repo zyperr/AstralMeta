@@ -8,6 +8,7 @@ import { PromotionMaterial  } from '../entities/promotion-material.entity.js';
 import { SkillsModule } from '../skills/modules/skills.module.js';
 import { CharacterSkill } from '../entities/character_skills.entities.js';
 import { CharacterSkillTree } from '../entities/chatacter_skill_tree.entity.js';
+import { CharacterRank } from '../entities/character-rank.entity.js';
 import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
 
 @Module({
@@ -18,6 +19,7 @@ import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
       CharacterPromotion, 
       CharacterSkill, 
       CharacterSkillTree,
+      CharacterRank,
       PromotionMaterial
     ]),
     SkillsModule,

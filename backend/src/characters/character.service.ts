@@ -2,14 +2,19 @@ import { Injectable, Logger, HttpException, HttpStatus, NotFoundException } from
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, In, Repository } from 'typeorm';
 import { Character } from '../entities/character.entity.js';
+import { CharacterRank } from '../entities/character-rank.entity.js';
  import { ApiCharacter, 
-    ApiCharacterPromotion} from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
+    ApiCharacterPromotion,
+    ApiCharacterRank} from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
 
 import { BaseService } from '../common/base.service.js';
 import { SkillService } from '../skills/services/skills.service.js';
 import { SkillTreeService } from '../skills/services/skillTrees.service.js';
 import { DimbreathService } from '../dimbreath/dimbreath.service.js';
-import type { DimbreathSkillRow } from '../interfaces/api_interfaces/dimbreath.interfaces.js';
+import type { DimbreathItemAvatarRow, DimbreathRankRow, DimbreathSkillRow } from '../interfaces/api_interfaces/dimbreath.interfaces.js';
+import { extractTextMapEntries, parseHashesAsStrings, TEXT_MAP_ES_PATH } from '../dimbreath/text-map.js';
+import { buildIntroMap, introHashesById } from './utils/character-intro.js';
+import { buildRanksByCharacter, rankTextKeys } from './utils/character-ranks.js';
 import { buildSkillCombatMap, EMPTY_SKILL_COMBAT } from './utils/skill-combat.js';
 import { dedupeTrailblazers } from './utils/trailblazer.js';
 
@@ -23,6 +28,8 @@ type ParsedCharacter = DeepPartial<Character> & {
     icon: string;
     preview: string;
     portrait: string;
+    intro?: string | null;
+    ranks?: DeepPartial<CharacterRank>[];
 };
 
 @Injectable()
@@ -31,6 +38,7 @@ export class CharacterService  extends BaseService<Character>{
 
     private readonly STAR_RAIL_RES_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/characters.json';
     private readonly PROMOTIONS_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/character_promotions.json';
+    private readonly RANKS_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/character_ranks.json';
     private readonly START_RAIL_START_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/';
 
    constructor(
@@ -49,15 +57,28 @@ export class CharacterService  extends BaseService<Character>{
             this.logger.log('Conectando a la API de Star Rail para descargar la data completa...');
 
             // Descargamos TODO en paralelo
-            const [charsResponse, promosResponse, rawSkills, rawTrees, mainCombatRows, ldCombatRows, servantCombatRows] = await Promise.all([
+            const [charsResponse, promosResponse, rawSkills, rawTrees, mainCombatRows, ldCombatRows, servantCombatRows, itemAvatarRaw, textMapHolder, rankRows, rankIcons] = await Promise.all([
                 fetch(this.STAR_RAIL_RES_URL),
                 fetch(this.PROMOTIONS_URL),
                 this.skillService.fetchExternalSkills(), // Devuelve Record<string, ApiSkill>
                 this.skillTreeService.fetchExternalTrees(), // Devuelve Record<string, ApiSkillTree>
                 this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarSkillConfig.json'),
                 this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarSkillConfigLD.json'),
-                this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarServantSkillConfig.json')
+                this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarServantSkillConfig.json'),
+                this.dimbreathService.fetchText('ExcelOutput/ItemConfigAvatar.json'),
+                // El TextMap pesa ~65 MB: se devuelve dentro de un contenedor mutable para poder soltar
+                // el texto crudo apenas se extraen los textos (ninguna variable lo retiene después)
+                this.dimbreathService.fetchText(TEXT_MAP_ES_PATH).then((raw): { raw: string | null } => ({ raw })),
+                this.dimbreathService.fetchExcel<DimbreathRankRow[]>('AvatarRankConfig.json'),
+                // Iconos reales de los eidolones (tolerante a fallos: si no baja se usa el patrón <id>_rank<N>.png)
+                fetch(this.RANKS_URL)
+                    .then((r) => (r.ok ? (r.json() as Promise<Record<string, ApiCharacterRank>>) : null))
+                    .catch(() => null)
             ]);
+
+            if (!rankIcons) {
+                this.logger.warn('No se pudo descargar character_ranks.json de StarRailRes: los iconos de eidolones usan el patrón <id>_rank<N>.png');
+            }
 
             if (!mainCombatRows) {
                 this.logger.warn('No se pudo descargar AvatarSkillConfig.json de Dimbreath: las habilidades se guardan sin datos de combate');
@@ -75,6 +96,63 @@ export class CharacterService  extends BaseService<Character>{
             // Aplicamos las interfaces a las respuestas crudas
             const rawChars: Record<string, ApiCharacter> = await charsResponse.json();
             const rawPromos: Record<string, ApiCharacterPromotion> = await promosResponse.json();
+
+            // Introducciones: id de personaje -> hash (ItemConfigAvatar). Si falla, no se toca la intro guardada.
+            let introHashes: Map<number, string> | null = null;
+            if (itemAvatarRaw && textMapHolder.raw) {
+                try {
+                    introHashes = introHashesById(parseHashesAsStrings(itemAvatarRaw) as DimbreathItemAvatarRow[]);
+                } catch (parseError) {
+                    this.logger.warn(`No se pudo interpretar ItemConfigAvatar.json: ${parseError instanceof Error ? parseError.message : String(parseError)}`);
+                }
+            } else {
+                this.logger.warn('No se pudo descargar ItemConfigAvatar.json o TextMapES.json de Dimbreath: no se actualizan las introducciones');
+            }
+
+            // Eidolones: si falta AvatarRankConfig o el TextMap no se tocan los guardados
+            const ranksRows = Array.isArray(rankRows) && textMapHolder.raw ? rankRows : null;
+            if (!ranksRows) {
+                this.logger.warn('No se pudo descargar AvatarRankConfig.json o TextMapES.json de Dimbreath: no se actualizan los eidolones');
+            }
+
+            // Se junta el conjunto de hashes necesarios (intros y eidolones) y se extrae del TextMap una sola vez
+            const neededHashes = new Set<string>();
+            for (const hash of introHashes?.values() ?? []) neededHashes.add(hash);
+            if (ranksRows) {
+                for (const hash of rankTextKeys(ranksRows)) neededHashes.add(hash);
+            }
+
+            let textMap = new Map<string, string>();
+            if (textMapHolder.raw) {
+                textMap = extractTextMapEntries(textMapHolder.raw, neededHashes);
+            }
+            // Liberamos el texto crudo (~65 MB) para que el GC lo recoja antes de guardar
+            textMapHolder.raw = null;
+
+            let introResult: ReturnType<typeof buildIntroMap> | null = null;
+            if (introHashes) {
+                introResult = buildIntroMap(Object.keys(rawChars).map(Number), introHashes, textMap);
+                this.logger.log(`Se resolvieron ${introResult.intros.size} introducciones de personajes`);
+                if (introResult.missing.length) {
+                    this.logger.warn(`Personajes sin introducción: ${introResult.missing.join(', ')}`);
+                }
+            }
+
+            let ranksResult: ReturnType<typeof buildRanksByCharacter> | null = null;
+            if (ranksRows) {
+                ranksResult = buildRanksByCharacter(ranksRows, textMap, rawSkills, this.START_RAIL_START_URL, rankIcons);
+                const total = [...ranksResult.ranks.values()].reduce((sum, list) => sum + list.length, 0);
+                this.logger.log(`Se resolvieron ${total} eidolones de ${ranksResult.ranks.size} personajes`);
+                if (ranksResult.missingText.length) {
+                    this.logger.warn(`Eidolones sin texto en el TextMap: ${ranksResult.missingText.join(', ')}`);
+                }
+                if (rankIcons && ranksResult.iconFallback.length) {
+                    this.logger.warn(`Eidolones sin icono en character_ranks.json (se usó el patrón de respaldo): ${ranksResult.iconFallback.join(', ')}`);
+                }
+                if (ranksResult.unresolvedRefs.length) {
+                    this.logger.warn(`Eidolones con referencia a habilidad sin resolver (se limpió el texto): ${ranksResult.unresolvedRefs.join(', ')}`);
+                }
+            }
 
             const parsedCharacters: ParsedCharacter[] = [];
 
@@ -161,6 +239,8 @@ export class CharacterService  extends BaseService<Character>{
                     path: char.path,
                     element: char.element,
                     max_sp: char.max_sp,
+                    ...(introResult ? { intro: introResult.intros.get(Number(char.id)) ?? null } : {}),
+                    ...(ranksResult ? { ranks: ranksResult.ranks.get(Number(char.id)) ?? [] } : {}),
                     icon: this.START_RAIL_START_URL + char.icon,
                     preview: this.START_RAIL_START_URL + char.preview,
                     portrait: this.START_RAIL_START_URL + char.portrait,
@@ -243,7 +323,8 @@ export class CharacterService  extends BaseService<Character>{
                     materials: true 
                 }, 
                 skills: true,      
-                skill_trees: true  
+                skill_trees: true,
+                ranks: true
             },
             order: {
                 promotions: {
@@ -254,6 +335,9 @@ export class CharacterService  extends BaseService<Character>{
                 },
                 skill_trees: {
                     id: 'ASC'
+                },
+                ranks: {
+                    rank: 'ASC'
                 }
             }
         });
@@ -262,6 +346,12 @@ export class CharacterService  extends BaseService<Character>{
             throw new HttpException('Personaje no encontrado', HttpStatus.NOT_FOUND);
         }
 
-        return character;
+        // intro es select:false: se pide aparte
+        const extra = await this.repository.findOne({
+            where: { id },
+            select: { id: true, intro: true }
+        });
+
+        return { ...character, intro: extra?.intro ?? null };
     }
 }
