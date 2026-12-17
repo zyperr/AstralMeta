@@ -79,6 +79,35 @@ export interface MaterialGroups {
   skills: MaterialStack[];
 }
 
+export interface CreditsBreakdown {
+  ascension: number;
+  level: number;
+  skills: number;
+  traces: number;
+}
+
+/** El orden de las keys es el orden en que se muestran los sumandos. */
+const CREDIT_PART_LABELS: Record<keyof CreditsBreakdown, string> = {
+  ascension: "ascensión",
+  level: "nivel",
+  skills: "habilidades",
+  traces: "rastros",
+};
+
+/**
+ * Suma los créditos de los sumandos pedidos (`parts`) y devuelve el total junto con los sumandos
+ * mayores que 0, en el orden ascensión, nivel, habilidades y rastros (cada uno por separado).
+ */
+export function creditBreakdown(
+  credits: CreditsBreakdown,
+  parts: readonly (keyof CreditsBreakdown)[],
+): { total: number; parts: { label: string; value: number }[] } {
+  const included = (Object.keys(CREDIT_PART_LABELS) as (keyof CreditsBreakdown)[])
+    .filter((key) => parts.includes(key) && credits[key] > 0)
+    .map((key) => ({ label: CREDIT_PART_LABELS[key], value: credits[key] }));
+  return { total: included.reduce((sum, p) => sum + p.value, 0), parts: included };
+}
+
 export interface MaterialsResult {
   /** El plan ya normalizado, que es el que se usó para calcular. */
   plan: MaterialPlan;
@@ -86,10 +115,12 @@ export interface MaterialsResult {
   /** Suma de los tres grupos, con cada ítem una sola vez. */
   total: MaterialStack[];
   /**
-   * Desglose de los créditos de `groups.ascensionAndLevel`: los de las ascensiones y los de subir de
-   * nivel (este último es 0 si no hay tabla de EXP).
+   * Desglose de los créditos: los de las ascensiones, los de subir de nivel (0 si no hay tabla de EXP),
+   * los de las habilidades y los de los rastros (0 si no están incluidos). `ascension + level` son los
+   * de `groups.ascensionAndLevel`; `skills + traces` son los de `groups.skills`; los cuatro juntos son
+   * los del `total`.
    */
-  credits: { ascension: number; level: number };
+  credits: CreditsBreakdown;
   /** EXP de nivel necesaria, sus créditos y los libros equivalentes; null si no hay tabla de EXP. */
   exp: { total: number; credits: number; books: MaterialStack[] } | null;
   warnings: MaterialWarning[];
@@ -265,6 +296,7 @@ export function calculateMaterials(
       : null;
 
   const skillStacks: MaterialStack[] = [];
+  const traceStacks: MaterialStack[] = [];
   const warnings: MaterialWarning[] = [];
 
   for (const skill of costs.skills) {
@@ -289,7 +321,7 @@ export function calculateMaterials(
   if (plan.includeTraces) {
     for (const major of [true, false]) {
       const traces = costs.traces.filter((t) => t.major === major);
-      for (const trace of traces) skillStacks.push(...trace.materials);
+      for (const trace of traces) traceStacks.push(...trace.materials);
       if (traces.length === 0) continue;
 
       const source = major ? "Rastro mayor" : "Rastro menor";
@@ -322,17 +354,26 @@ export function calculateMaterials(
     ascension,
     level,
     ascensionAndLevel: mergeStacks([...ascension, ...level]),
-    skills: mergeStacks(skillStacks),
+    // Habilidades y rastros juntos: es lo que muestra la pestaña "Habilidades y rastros".
+    skills: mergeStacks([...skillStacks, ...traceStacks]),
   };
 
-  const creditsOf = (stacks: MaterialStack[]) =>
-    stacks.find((s) => s.itemId === CREDIT_ITEM_ID)?.quantity ?? 0;
+  // Los stacks sin mergear pueden repetir el Crédito: se suman todos.
+  const creditsOf = (stacks: readonly MaterialStack[]) =>
+    stacks
+      .filter((s) => s.itemId === CREDIT_ITEM_ID)
+      .reduce((sum, s) => sum + s.quantity, 0);
 
   return {
     plan: normalized,
     groups,
     total: mergeStacks([...groups.ascension, ...groups.level, ...groups.skills]),
-    credits: { ascension: creditsOf(groups.ascension), level: creditsOf(groups.level) },
+    credits: {
+      ascension: creditsOf(groups.ascension),
+      level: creditsOf(groups.level),
+      skills: creditsOf(skillStacks),
+      traces: creditsOf(traceStacks),
+    },
     exp,
     warnings,
     items: { ...costs.items, ...(expTable?.items ?? {}) },

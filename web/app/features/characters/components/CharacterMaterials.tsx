@@ -1,7 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type {
   CharacterMaterialCosts,
@@ -12,12 +20,14 @@ import type {
 import {
   ascensionsForLevel,
   calculateMaterials,
+  creditBreakdown,
   defaultPlan,
   MAX_CHARACTER_LEVEL,
   MIN_CHARACTER_LEVEL,
   normalizePlan,
   sortMaterials,
   type CharacterProgress,
+  type CreditsBreakdown,
   type MaterialPlan,
   type MaterialsResult,
 } from "../utils/character.materials";
@@ -209,6 +219,38 @@ function Num({ value }: { value: number }) {
 }
 
 /**
+ * "Créditos: total (ascensión X + nivel Y + habilidades Z + rastros W)". Omite los sumandos en 0 y el
+ * paréntesis si queda uno solo, salvo con `alwaysShowParts`, que lo muestra también con un solo
+ * sumando (así se ve de qué está hecho el total). No muestra nada si el total es 0.
+ */
+function CreditsLine({
+  breakdown,
+  alwaysShowParts = false,
+}: {
+  breakdown: ReturnType<typeof creditBreakdown>;
+  alwaysShowParts?: boolean;
+}) {
+  if (breakdown.total <= 0) return null;
+  return (
+    <>
+      Créditos: <Num value={breakdown.total} />
+      {(breakdown.parts.length > 1 || (alwaysShowParts && breakdown.parts.length > 0)) && (
+        <>
+          {" ("}
+          {breakdown.parts.map((part, index) => (
+            <Fragment key={part.label}>
+              {index > 0 && " + "}
+              {part.label} <Num value={part.value} />
+            </Fragment>
+          ))}
+          {")"}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * Resumen sobre la grilla: EXP necesaria (si hay), una línea de créditos que decide quien lo usa
  * y los libros equivalentes. No muestra nada si no tiene qué decir.
  */
@@ -317,33 +359,28 @@ export function CharacterMaterials({ costs, expTable, characterName }: Character
         ? result.groups.ascensionAndLevel
         : result.groups.skills;
 
-  let creditsLine: ReactNode = null;
-  if (activeTab === "total" && exp && exp.total > 0) {
-    creditsLine = (
-      <>
-        Créditos para subir de nivel: <Num value={exp.credits} />
-      </>
-    );
-  } else if (activeTab === "progression") {
-    const sum = credits.ascension + credits.level;
-    if (sum > 0) {
-      creditsLine = (
-        <>
-          Créditos: <Num value={sum} />
-          {credits.level > 0 && (
-            <>
-              {" "}
-              (ascensión <Num value={credits.ascension} /> + nivel <Num value={credits.level} />)
-            </>
-          )}
-        </>
-      );
-    }
-  }
+  // La línea de créditos suma lo mismo que la tarjeta Crédito de la grilla de la pestaña activa.
+  const creditParts: readonly (keyof CreditsBreakdown)[] =
+    activeTab === "total"
+      ? ["ascension", "level", "skills", "traces"]
+      : activeTab === "progression"
+        ? ["ascension", "level"]
+        : ["skills", "traces"];
+  const creditsBreakdown = creditBreakdown(credits, creditParts);
+  const isSkillsTab = activeTab === "skills";
+  // ExpSummary decide por `!credits`: sin créditos pasamos null, no un elemento vacío.
+  const creditsLine: ReactNode =
+    creditsBreakdown.total > 0 ? (
+      <CreditsLine breakdown={creditsBreakdown} alwaysShowParts={isSkillsTab} />
+    ) : null;
 
   const panel = (
     <>
-      {activeTab !== "skills" && <ExpSummary exp={exp} credits={creditsLine} items={items} />}
+      {isSkillsTab ? (
+        creditsLine && <p className="mb-4 text-soft">{creditsLine}</p>
+      ) : (
+        <ExpSummary exp={exp} credits={creditsLine} items={items} />
+      )}
       {stacks.length > 0 ? (
         <MaterialGrid stacks={stacks} items={items} />
       ) : (

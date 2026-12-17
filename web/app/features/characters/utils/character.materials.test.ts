@@ -9,6 +9,7 @@ import type {
 import {
   ascensionsForLevel,
   calculateMaterials,
+  creditBreakdown,
   defaultPlan,
   expToBooks,
   isValidLevelAscension,
@@ -408,6 +409,14 @@ describe("calculateMaterials: ascensión y nivel juntos", () => {
     expect(qty(r.total, 2)).toBe(3_308_000 + 579_792);
   });
 
+  it("Acheron rango completo: ascensión + nivel + habilidades + rastros es la cantidad de Crédito del total", () => {
+    const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
+    expect(r.credits.ascension + r.credits.level + r.credits.skills + r.credits.traces).toBe(
+      qty(r.total, 2),
+    );
+    expect(qty(r.total, 2)).toBe(3_308_000 + 579_792);
+  });
+
   it("sin cambio de nivel ni ascensión queda vacío y con 0 créditos", () => {
     const r = calculateMaterials(
       acheronCosts,
@@ -415,7 +424,7 @@ describe("calculateMaterials: ascensión y nivel juntos", () => {
       plan({ level: 40, ascension: 2 }, { level: 40, ascension: 2 }),
     );
     expect(r.groups.ascensionAndLevel).toEqual([]);
-    expect(r.credits).toEqual({ ascension: 0, level: 0 });
+    expect(r.credits).toEqual({ ascension: 0, level: 0, skills: 0, traces: 0 });
   });
 
   it("sin tabla de EXP muestra solo la ascensión", () => {
@@ -423,6 +432,26 @@ describe("calculateMaterials: ascensión y nivel juntos", () => {
     expect(r.groups.ascensionAndLevel).toEqual(r.groups.ascension);
     expect(r.credits.level).toBe(0);
     expect(r.credits.ascension).toBe(308_000);
+  });
+});
+
+describe("calculateMaterials: créditos de habilidades y rastros", () => {
+  const base = defaultPlan(acheronCosts);
+
+  it("sin rastros: todo el crédito es de habilidades", () => {
+    const r = calculateMaterials(acheronCosts, expTable, { ...base, includeTraces: false });
+    expect(r.credits.skills).toBe(2_197_500);
+    expect(r.credits.traces).toBe(0);
+  });
+
+  it("con rastros: se separan de las habilidades y suman el total", () => {
+    const r = calculateMaterials(acheronCosts, expTable, { ...base, includeTraces: true });
+    expect(r.credits.skills).toBe(2_197_500);
+    expect(r.credits.traces).toBe(802_500);
+    expect(qty(r.groups.skills, 2)).toBe(3_000_000);
+    expect(r.credits.ascension + r.credits.level + r.credits.skills + r.credits.traces).toBe(
+      qty(r.total, 2),
+    );
   });
 });
 
@@ -470,5 +499,54 @@ describe("calculateMaterials: avisos", () => {
   it("nivel 80 / A6 con todo no avisa", () => {
     const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
     expect(r.warnings).toEqual([]);
+  });
+});
+
+describe("creditBreakdown", () => {
+  const credits = { ascension: 308_000, level: 579_792, skills: 2_197_500, traces: 802_500 };
+
+  it("suma solo los sumandos pedidos", () => {
+    const r = creditBreakdown(credits, ["ascension", "level"]);
+    expect(r.total).toBe(887_792);
+    expect(r.parts).toEqual([
+      { label: "ascensión", value: 308_000 },
+      { label: "nivel", value: 579_792 },
+    ]);
+  });
+
+  it("con los cuatro suma el total y usa las etiquetas en español", () => {
+    const r = creditBreakdown(credits, ["ascension", "level", "skills", "traces"]);
+    expect(r.total).toBe(3_887_792);
+    expect(r.parts.map((p) => p.label)).toEqual(["ascensión", "nivel", "habilidades", "rastros"]);
+  });
+
+  it("habilidades y rastros se separan", () => {
+    const r = creditBreakdown(credits, ["skills", "traces"]);
+    expect(r.total).toBe(3_000_000);
+    expect(r.parts).toEqual([
+      { label: "habilidades", value: 2_197_500 },
+      { label: "rastros", value: 802_500 },
+    ]);
+  });
+
+  it("omite los sumandos en 0", () => {
+    const r = creditBreakdown({ ascension: 0, level: 20, skills: 0, traces: 0 }, [
+      "ascension",
+      "level",
+      "skills",
+      "traces",
+    ]);
+    expect(r.total).toBe(20);
+    expect(r.parts).toEqual([{ label: "nivel", value: 20 }]);
+  });
+
+  it("con todo en 0 el total es 0 y no hay sumandos", () => {
+    expect(creditBreakdown({ ascension: 0, level: 0, skills: 0, traces: 0 }, [
+        "ascension",
+        "level",
+        "skills",
+        "traces",
+      ]),
+    ).toEqual({ total: 0, parts: [] });
   });
 });
