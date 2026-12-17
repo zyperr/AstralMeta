@@ -52,9 +52,15 @@ const MOBILE_QUERY = "(max-width: 1199px)";
 interface LightConeBrowserProps {
   catalog: LightConeCatalog;
   initialFilters: LightConeFilters;
+  /** Cono que debe quedar seleccionado al montar (p. ej. al llegar desde el buscador global). */
+  initialSelectedId?: string | null;
 }
 
-export function LightConeBrowser({ catalog, initialFilters }: LightConeBrowserProps) {
+export function LightConeBrowser({
+  catalog,
+  initialFilters,
+  initialSelectedId = null,
+}: LightConeBrowserProps) {
   const { items, patch } = catalog;
 
   // "Más usados" solo tiene sentido si algún cono trae la tasa de uso.
@@ -68,7 +74,7 @@ export function LightConeBrowser({ catalog, initialFilters }: LightConeBrowserPr
   const set = (patch: Partial<LightConeFilters>) => setFilters((f) => ({ ...f, ...patch }));
   useSyncFiltersToUrl(filters, filtersToSearch);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId);
   const [level, setLevel] = useState<Superimposition>(1);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -159,6 +165,18 @@ export function LightConeBrowser({ catalog, initialFilters }: LightConeBrowserPr
     setSheetOpen(false);
     returnFocusRef.current?.focus();
   }, []);
+
+  // En móvil el detalle va en una hoja: si se llegó con un cono elegido, se abre sola.
+  // El componente se remonta (key) cuando cambia el cono de la URL, así que basta al montar.
+  useEffect(() => {
+    if (!initialSelectedId) return;
+    const frame = requestAnimationFrame(() => {
+      if (!window.matchMedia(MOBILE_QUERY).matches) return;
+      returnFocusRef.current = document.activeElement as HTMLElement | null;
+      setSheetOpen(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [initialSelectedId]);
 
   useEffect(() => {
     if (!sheetOpen) return;
