@@ -4,6 +4,7 @@ import type {
   LightConeCatalog,
   PaginatedResult,
 } from "../interfaces/light-cone.interface";
+import { CACHE_TAGS } from "../../../core/utils/cache-tags";
 import { toLightCone } from "../utils/light-cone.adapter";
 
 /**
@@ -11,11 +12,11 @@ import { toLightCone } from "../utils/light-cone.adapter";
  *
  * Se ejecuta en el servidor (la página es un Server Component), así que
  * `API_URL` no se expone al navegador y no hace falta configurar CORS.
- * El resultado se guarda una hora (`revalidate`) para no pedirlo en cada visita.
+ * El resultado se guarda una hora (`revalidate`) para no pedirlo en cada visita, y además se invalida al sincronizar (tag `light-cones`).
  */
 export async function getLightCones(): Promise<LightConeCatalog> {
   const res = await fetch(`${process.env.API_URL}light-cones?limit=300`, {
-    next: { revalidate: 3600 },
+    next: { revalidate: 3600, tags: [CACHE_TAGS.lightCones] },
   });
 
   if (!res.ok) {

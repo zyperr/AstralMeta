@@ -37,10 +37,19 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 El script espera al backend, corta en el primer fallo y muestra la respuesta. Si agregás un recurso,
 sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
 
+## Caché de la web
+
+- Al terminar un sync exitoso, el backend llama `POST <WEB_URL>/api/revalidate` (servicio `WebCacheService` en `backend/src/webCache/`, invocado desde los controladores) para que la web invalide al instante su caché de datos de Next (`revalidateTag` con `{ expire: 0 }`).
+- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; items y relics no invalidan nada (no salen en la web cacheada ni en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
+- Variables: `WEB_URL` (backend, por defecto `http://localhost:4000`) y `REVALIDATE_SECRET` (el mismo valor en el `.env` de la raíz y en `web/.env.local`).
+- Es tolerante a fallos: si la web está apagada o falta el secreto, el sync responde OK y queda un warn en el log; la web se actualizará igual cuando venza el `revalidate` (1 h, o 5 min el índice de búsqueda).
+- Ojo: el backend además cachea en memoria el índice de búsqueda 5 min (`INDEX_TTL_MS` en `globalSearch.service.ts`), así que el buscador puede tardar hasta 5 min en reflejar el sync.
+
 ## Si falla
 
 - Error de FK → se corrió fuera de orden; volvé a correr `sync-all.sh` completo.
 - `function unaccent does not exist` al filtrar → `CREATE EXTENSION IF NOT EXISTS unaccent;` en la base.
 - Timeout → el script ya usa `--max-time 900`; revisá la red hacia raw.githubusercontent.com.
+- La web sigue mostrando datos viejos tras el sync → revisá en el log del backend los warn `No se invalidó la caché de la web` o `No se pudo invalidar la caché de la web` (falta `REVALIDATE_SECRET`, la web no está en `WEB_URL` o los secretos no coinciden).
 - Campos nuevos en el JSON (parches nuevos, vías nuevas como Elation/Memory): agregalos a la interfaz y
   al mapeo del frontend (`PATH_FROM_API` en `light-cone.adapter.ts`).

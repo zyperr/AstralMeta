@@ -1,14 +1,20 @@
 import { Controller, Get, Post, Body, Param, Query, ParseIntPipe,DefaultValuePipe } from '@nestjs/common';
 import { CharacterService } from './character.service.js';
+import { WebCacheService } from '../webCache/web-cache.service.js';
 
 
 @Controller('characters')
 export class CharacterController {
-  constructor(private readonly characterService: CharacterService) {}
+  constructor(
+    private readonly characterService: CharacterService,
+    private readonly webCache: WebCacheService,
+  ) {}
 
   @Post('sync')
   async syncData() {
-    return this.characterService.syncCharactersFromApi();
+    const result = await this.characterService.syncCharactersFromApi();
+    await this.webCache.revalidate(['characters', 'search-index']);
+    return result;
   }
 
   @Get()
