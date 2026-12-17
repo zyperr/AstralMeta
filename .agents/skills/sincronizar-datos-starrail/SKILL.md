@@ -37,6 +37,18 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 El script espera al backend, corta en el primer fallo y muestra la respuesta. Si agregás un recurso,
 sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
 
+## API key de administración
+
+Los `POST /<recurso>/sync` exigen el header `x-api-key` con el valor de `ADMIN_API_KEY` (`.env` de la raíz;
+generala con `openssl rand -hex 32`). `sync-all.sh` la toma del entorno o, si no está, del `.env` de la raíz
+(sin hacer `source`) y corta antes de empezar si no la encuentra. Para un sync suelto:
+
+```bash
+curl -X POST -H "x-api-key: $ADMIN_API_KEY" http://localhost:3000/characters/sync
+```
+
+Los GET siguen públicos. Es una protección provisoria hasta US-08 (JWT + bcrypt).
+
 ## Caché de la web
 
 - Al terminar un sync exitoso, el backend llama `POST <WEB_URL>/api/revalidate` (servicio `WebCacheService` en `backend/src/webCache/`, invocado desde los controladores) para que la web invalide al instante su caché de datos de Next (`revalidateTag` con `{ expire: 0 }`).
@@ -47,6 +59,8 @@ sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
 
 ## Si falla
 
+- `401` en un sync → falta la key, no coincide con `ADMIN_API_KEY` del backend, o el backend no la tiene configurada
+  (sin ella rechaza todo). Reinicialo después de editar el `.env`.
 - Error de FK → se corrió fuera de orden; volvé a correr `sync-all.sh` completo.
 - `function unaccent does not exist` al filtrar → `CREATE EXTENSION IF NOT EXISTS unaccent;` en la base.
 - Timeout → el script ya usa `--max-time 900`; revisá la red hacia raw.githubusercontent.com.

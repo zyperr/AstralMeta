@@ -11,11 +11,13 @@ import {
   Query,
 } from '@nestjs/common';
 import { ItemsService } from './items.service.js';
+import { AdminOnly } from '../auth/admin-only.decorator.js';
 
 @Controller('items')
 export class ItemsController {
   constructor(private readonly itemsService: ItemsService) {}
 
+  @AdminOnly()
   @Post('sync')
   async syncData() {
     return this.itemsService.syncItemsFromApi();

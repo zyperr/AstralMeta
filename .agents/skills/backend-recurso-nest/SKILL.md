@@ -44,8 +44,10 @@ el módulo más prolijo.
 
 ## Seguridad y requisitos pendientes
 
-- Los endpoints de escritura (sync, futuro panel admin) deben quedar detrás de JWT + bcrypt (US-08).
-  Hoy `POST /sync` es público: si tocás auth, protegelos con un Guard y dejá los GET públicos.
+- Todo endpoint nuevo que escriba datos (POST/PUT/PATCH/DELETE) lleva `@AdminOnly()`
+  (`backend/src/auth/admin-only.decorator.ts`, header `x-api-key` contra `ADMIN_API_KEY`). Los GET quedan
+  públicos. No uses un guard global.
+- Es provisorio: los endpoints de escritura deben quedar detrás de JWT + bcrypt cuando se implemente US-08.
 - Lecturas repetidas (tier lists, catálogos) son candidatas a caché en Redis (TRD), que ya corre en Docker.
 - Lógica de cálculo de stats (escalado por nivel, builds) necesita tests unitarios con Vitest
   (`pnpm test`), según el TRD y US-05.

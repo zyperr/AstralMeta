@@ -10,6 +10,7 @@ import {
 
 import { LightConesService } from './lightCone.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
+import { AdminOnly } from '../auth/admin-only.decorator.js';
 
 @Controller('light-cones')
 export class LightConesController {
@@ -18,6 +19,7 @@ export class LightConesController {
     private readonly webCache: WebCacheService,
   ) {}
 
+  @AdminOnly()
   @Post('sync')
   async syncLightCones() {
     const result = await this.lightConesService.syncLightConesData();

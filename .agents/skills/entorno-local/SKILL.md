@@ -25,6 +25,9 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 - **Un solo `.env` en la raíz** (`cp .env.example .env`): `DB_HOST`, `DB_PORT` (5433), `DB_USER`,
   `DB_PASSWORD`, `DB_NAME` (`astral_meta`), `PORT`. Lo leen `docker-compose.yml` (con `${...}`) y el
   backend (`envFilePath` en `app.module.ts` busca `../.env` y, como respaldo, `backend/.env`).
+- `ADMIN_API_KEY` (en el mismo `.env`): protege los `POST /<recurso>/sync`. Generala con
+  `openssl rand -hex 32`. La usan el backend (header `x-api-key`) y `pnpm sync` (la lee del `.env`). Sin ella
+  todos los sync dan 401; reiniciá el backend tras agregarla.
 - `web/.env.local` (`cp web/.env.example web/.env.local`): `API_URL=http://localhost:3000/` (con barra final).
 - Si agregás una variable, sumala también al `.env.example` correspondiente. Nunca escribas
   contraseñas en `docker-compose.yml`, el README ni los ejemplos.

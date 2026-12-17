@@ -1,5 +1,6 @@
 import {Controller, Get, Param, ParseIntPipe, Post, Query} from '@nestjs/common';
 import {RelicService} from './relics.service.js';
+import {AdminOnly} from '../auth/admin-only.decorator.js';
 
 
 @Controller('relics')
@@ -7,6 +8,7 @@ import {RelicService} from './relics.service.js';
         constructor(private readonly relicService: RelicService){}
 
 
+        @AdminOnly()
         @Post('sync')
         async syncData(){
             return this.relicService.syncRelicsFromApi();

@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Query, ParseIntPipe,DefaultValuePipe } from '@nestjs/common';
 import { CharacterService } from './character.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
+import { AdminOnly } from '../auth/admin-only.decorator.js';
 
 
 @Controller('characters')
@@ -10,6 +11,7 @@ export class CharacterController {
     private readonly webCache: WebCacheService,
   ) {}
 
+  @AdminOnly()
   @Post('sync')
   async syncData() {
     const result = await this.characterService.syncCharactersFromApi();
