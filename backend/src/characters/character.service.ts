@@ -1,6 +1,6 @@
 import { Injectable, Logger, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Repository } from 'typeorm';
+import { ILike, In, Repository } from 'typeorm';
 import { Character } from '../entities/character.entity.js';
  import { ApiCharacter, 
     ApiCharacterPromotion} from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
@@ -8,8 +8,22 @@ import { Character } from '../entities/character.entity.js';
 import { BaseService } from '../common/base.service.js';
 import { SkillService } from '../skills/services/skills.service.js';
 import { SkillTreeService } from '../skills/services/skillTrees.service.js';
+import { DimbreathService } from '../dimbreath/dimbreath.service.js';
+import type { DimbreathSkillRow } from '../interfaces/api_interfaces/dimbreath.interfaces.js';
+import { buildSkillCombatMap, EMPTY_SKILL_COMBAT } from './utils/skill-combat.js';
+import { dedupeTrailblazers } from './utils/trailblazer.js';
 
 import { DeepPartial } from 'typeorm'; // <-- Importa DeepPartial
+
+type ParsedCharacter = DeepPartial<Character> & {
+    id: number;
+    name: string;
+    path: string;
+    element: string;
+    icon: string;
+    preview: string;
+    portrait: string;
+};
 
 @Injectable()
 export class CharacterService  extends BaseService<Character>{
@@ -23,7 +37,8 @@ export class CharacterService  extends BaseService<Character>{
         @InjectRepository(Character)
         private readonly characterRepository: Repository<Character>,
         private readonly skillService: SkillService,           
-        private readonly skillTreeService: SkillTreeService
+        private readonly skillTreeService: SkillTreeService,
+        private readonly dimbreathService: DimbreathService
     ) {
         // Inicializamos la clase padre pasándole el repositorio
         super(characterRepository);
@@ -34,12 +49,24 @@ export class CharacterService  extends BaseService<Character>{
             this.logger.log('Conectando a la API de Star Rail para descargar la data completa...');
 
             // Descargamos TODO en paralelo
-            const [charsResponse, promosResponse, rawSkills, rawTrees] = await Promise.all([
+            const [charsResponse, promosResponse, rawSkills, rawTrees, mainCombatRows, ldCombatRows, servantCombatRows] = await Promise.all([
                 fetch(this.STAR_RAIL_RES_URL),
                 fetch(this.PROMOTIONS_URL),
                 this.skillService.fetchExternalSkills(), // Devuelve Record<string, ApiSkill>
-                this.skillTreeService.fetchExternalTrees() // Devuelve Record<string, ApiSkillTree>
+                this.skillTreeService.fetchExternalTrees(), // Devuelve Record<string, ApiSkillTree>
+                this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarSkillConfig.json'),
+                this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarSkillConfigLD.json'),
+                this.dimbreathService.fetchExcel<DimbreathSkillRow[]>('AvatarServantSkillConfig.json')
             ]);
+
+            if (!mainCombatRows) {
+                this.logger.warn('No se pudo descargar AvatarSkillConfig.json de Dimbreath: las habilidades se guardan sin datos de combate');
+            }
+            if (!servantCombatRows) {
+                this.logger.warn('No se pudo descargar AvatarServantSkillConfig.json de Dimbreath: las habilidades de los mnemoduendes se guardan sin datos de combate');
+            }
+            // Prioridad: principal > colaboraciones (LD) > mnemoduendes (servant)
+            const combat = buildSkillCombatMap(mainCombatRows, ldCombatRows, servantCombatRows);
 
             if (!charsResponse.ok || !promosResponse.ok) {
                 throw new HttpException('Error al obtener los datos de la API de Star Rail', HttpStatus.BAD_GATEWAY);
@@ -49,7 +76,7 @@ export class CharacterService  extends BaseService<Character>{
             const rawChars: Record<string, ApiCharacter> = await charsResponse.json();
             const rawPromos: Record<string, ApiCharacterPromotion> = await promosResponse.json();
 
-            const parsedCharacters: DeepPartial<Character>[] = [];
+            const parsedCharacters: ParsedCharacter[] = [];
 
             for (const key in rawChars) {
                 const char = rawChars[key];
@@ -99,7 +126,8 @@ export class CharacterService  extends BaseService<Character>{
                             effect_text: s.effect_text,
                             desc: s.desc,
                             params: s.params,
-                            icon: this.START_RAIL_START_URL + s.icon
+                            icon: this.START_RAIL_START_URL + s.icon,
+                            ...(combat.get(Number(s.id)) ?? EMPTY_SKILL_COMBAT)
                         });
                     }
                 }
@@ -142,18 +170,32 @@ export class CharacterService  extends BaseService<Character>{
                 });
             }
 
+            // Unificamos los pares masculino/femenino del Trazacaminos
+            const { characters, removedIds } = dedupeTrailblazers(parsedCharacters);
+
             try {
-                await this.characterRepository.save(parsedCharacters);
+                await this.characterRepository.save(characters);
             } catch (dbError) {
                 this.logger.error('Error de TypeORM al guardar en PostgreSQL', dbError);
                 throw new HttpException('Fallo al guardar los personajes en la base de datos', HttpStatus.INTERNAL_SERVER_ERROR);
             }
 
-            this.logger.log(`Se procesaron y guardaron ${parsedCharacters.length} personajes exitosamente.`);
+            if (removedIds.length) {
+                try {
+                    await this.characterRepository.delete({ id: In(removedIds) });
+                } catch (dbError) {
+                    this.logger.error('Error de TypeORM al eliminar los duplicados del Trazacaminos', dbError);
+                    throw new HttpException('Fallo al eliminar los registros duplicados del Trazacaminos', HttpStatus.INTERNAL_SERVER_ERROR);
+                }
+                this.logger.log(`Se eliminaron ${removedIds.length} registros duplicados del Trazacaminos`);
+            }
+
+            this.logger.log(`Se procesaron y guardaron ${characters.length} personajes exitosamente.`);
 
             return {
                 message: "Sincronización y guardado en BD exitosos",
-                total: parsedCharacters.length
+                total: characters.length,
+                removed: removedIds.length
             };
 
         } catch (error) {

@@ -15,8 +15,8 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('devuelve el mensaje de bienvenida', () => {
+      expect(appController.getHello()).toBe('¡Bienvenido a la API de AstralMeta!');
     });
   });
 });

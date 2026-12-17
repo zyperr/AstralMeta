@@ -38,6 +38,14 @@ export class Character {
   @Column({type:'text'})
   portrait: string
 
+  // imágenes del par alternativo del Trazacaminos (género opuesto)
+  @Column({ type: 'text', nullable: true })
+  alt_icon: string | null;
+  @Column({ type: 'text', nullable: true })
+  alt_preview: string | null;
+  @Column({ type: 'text', nullable: true })
+  alt_portrait: string | null;
+
 
   @OneToMany(() => CharacterPromotion, (promotion) => promotion.character, { cascade: true })
 promotions: Relation<CharacterPromotion>[];
