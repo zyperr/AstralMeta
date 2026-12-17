@@ -11,6 +11,7 @@ import { ItemsModule } from './items/items.module.js';
 import { RelicModule } from './relics/relics.module.js';
 import { SearchModule } from './globalSearch/globalSearch.module.js';
 import { LightConesModule } from './lightCones/lightCone.module.js';
+import { ProgressionModule } from './progression/progression.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -25,6 +26,7 @@ import { LightConesModule } from './lightCones/lightCone.module.js';
     ItemsModule,
     SearchModule,
     LightConesModule,
+    ProgressionModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

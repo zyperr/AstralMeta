@@ -26,3 +26,16 @@ export interface DimbreathItemAvatarRow {
   ID: number;
   ItemBGDesc?: { Hash: string };
 }
+
+/** Fila de ExpType.json: Exp es el costo de pasar de `Level` al siguiente (el último nivel no lo trae). */
+export interface DimbreathExpTypeRow {
+  TypeID: number;
+  Level: number;
+  Exp?: number;
+}
+
+/** Fila de AvatarExpItemConfig.json: EXP que da cada libro de personaje. */
+export interface DimbreathAvatarExpItemRow {
+  ItemID: number;
+  Exp: number;
+}

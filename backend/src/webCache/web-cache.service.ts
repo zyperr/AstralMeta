@@ -7,7 +7,11 @@ export const DEFAULT_WEB_URL = 'http://localhost:4000';
  * Tags de caché de la web. Deben coincidir con los de
  * `web/app/core/utils/cache-tags.ts`.
  */
-export type WebCacheTag = 'characters' | 'light-cones' | 'search-index';
+export type WebCacheTag =
+  | 'characters'
+  | 'light-cones'
+  | 'search-index'
+  | 'progression';
 
 @Injectable()
 export class WebCacheService {
