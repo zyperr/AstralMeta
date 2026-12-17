@@ -3,7 +3,6 @@ import { LightConeBrowser } from "../features/light-cones/components/LightConeBr
 import { one, type SearchParams } from "../core/utils/search-params";
 import { getLightCones } from "../features/light-cones/services/light-cone.service";
 import { parseFilters } from "../features/light-cones/utils/light-cone.adapter";
-import "../features/light-cones/styles/light-cones.css";
 
 export const metadata: Metadata = {
   title: "Conos de luz | AstralMeta",
