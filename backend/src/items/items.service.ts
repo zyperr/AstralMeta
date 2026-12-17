@@ -10,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 import { Item } from '../entities/items.entity.js';
 import { BaseService } from '../common/base.service.js';
+import { toStarRailResUrl } from '../common/star-rail-res.js';
 
 @Injectable()
 export class ItemsService extends BaseService<Item> {
@@ -41,7 +42,7 @@ export class ItemsService extends BaseService<Item> {
           type: item.type,
           sub_type: item.sub_type,
           rarity: Number(item.rarity) || 0,
-          icon: item.icon || '',
+          icon: toStarRailResUrl(item.icon) ?? '',
           comeFrom: item.come_from || [],
         });
       }

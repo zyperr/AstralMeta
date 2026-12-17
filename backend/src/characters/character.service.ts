@@ -17,6 +17,9 @@ import { buildIntroMap, introHashesById } from './utils/character-intro.js';
 import { buildRanksByCharacter, rankTextKeys } from './utils/character-ranks.js';
 import { buildSkillCombatMap, EMPTY_SKILL_COMBAT } from './utils/skill-combat.js';
 import { dedupeTrailblazers } from './utils/trailblazer.js';
+import { buildMaterialsInfo, collectMaterialItemIds, type MaterialInfo } from './utils/materials-info.js';
+import { Item } from '../entities/items.entity.js';
+import { STAR_RAIL_RES_BASE_URL } from '../common/star-rail-res.js';
 
 import { DeepPartial } from 'typeorm'; // <-- Importa DeepPartial
 
@@ -39,11 +42,13 @@ export class CharacterService  extends BaseService<Character>{
     private readonly STAR_RAIL_RES_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/characters.json';
     private readonly PROMOTIONS_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/character_promotions.json';
     private readonly RANKS_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/character_ranks.json';
-    private readonly START_RAIL_START_URL = 'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/';
+    private readonly START_RAIL_START_URL = STAR_RAIL_RES_BASE_URL;
 
    constructor(
         @InjectRepository(Character)
         private readonly characterRepository: Repository<Character>,
+        @InjectRepository(Item)
+        private readonly itemsRepository: Repository<Item>,
         private readonly skillService: SkillService,           
         private readonly skillTreeService: SkillTreeService,
         private readonly dimbreathService: DimbreathService
@@ -352,6 +357,21 @@ export class CharacterService  extends BaseService<Character>{
             select: { id: true, intro: true }
         });
 
-        return { ...character, intro: extra?.intro ?? null };
+        // Datos de los ítems usados en materiales (ascensión y rastros), en una sola consulta
+        const itemIds = collectMaterialItemIds(character.promotions, character.skill_trees);
+        let materialsInfo: Record<number, MaterialInfo> = {};
+        if (itemIds.length) {
+            const items = await this.itemsRepository.find({
+                where: { id: In(itemIds) },
+                select: { id: true, name: true, rarity: true, icon: true }
+            });
+            const { info, missing } = buildMaterialsInfo(itemIds, items);
+            materialsInfo = info;
+            if (missing.length) {
+                this.logger.warn(`Personaje ${id}: ítems de materiales que no están en items: ${missing.join(', ')}`);
+            }
+        }
+
+        return { ...character, intro: extra?.intro ?? null, materials_info: materialsInfo };
     }
 }

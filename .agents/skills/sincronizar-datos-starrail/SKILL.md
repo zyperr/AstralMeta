@@ -26,8 +26,8 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 
 ## Orden
 
-`promotion_materials` tiene FK a `items`, por eso el orden es:
-**items → characters → light-cones → relics**. Con el backend levantado:
+`promotion_materials` y `exp_materials` tienen FK a `items`, por eso el orden es:
+**items → progression → characters → light-cones → relics**. Con el backend levantado:
 
 ```bash
 ./scripts/sync-all.sh            # usa http://localhost:3000
@@ -36,6 +36,23 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 
 El script espera al backend, corta en el primer fallo y muestra la respuesta. Si agregás un recurso,
 sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
+
+## Progresión (EXP por nivel y libros de EXP)
+
+- Fuente: Dimbreath (no StarRailRes), vía `DimbreathService.fetchExcel`: `ExpType.json` (costo de EXP de pasar de `Level`
+  al siguiente; el nivel 100 no trae `Exp`; los personajes usan `TypeID` 1) y `AvatarExpItemConfig.json` (EXP de cada libro).
+- Tablas: `exp_levels` (PK `type_id` + `level`, `exp` nullable) y `exp_materials` (PK `item_id` con FK a `items`, `exp`,
+  `type_id`; 1 = libros de personaje). Código en `backend/src/progression/`; parsers puros en `utils/exp-parsers.ts`.
+- Endpoints: `POST /progression/sync` (`@AdminOnly`, invalida el tag `progression`) y `GET /progression/exp?type=1` público,
+  que devuelve `{ levels: [{ level, exp }], materials: [{ item_id, exp, name, rarity, icon }] }` (404 si no hay datos del tipo).
+- Si Dimbreath no responde, el sync devuelve 502 sin tocar la base. Los libros cuyo ítem no exista en `items` se omiten con un warn.
+- El costo en créditos de subir de nivel no está en estos Excel, así que no se expone.
+
+## Iconos y materiales de personajes
+
+- Los iconos de `items` se guardan con URL completa (helper `toStarRailResUrl` en `backend/src/common/star-rail-res.ts`,
+  idempotente: no duplica el prefijo si ya es URL). Tras actualizar el código, volvé a correr el sync de items.
+- `GET /characters/:id` trae `materials_info` con los materiales de ascensión y de rastros del personaje.
 
 ## API key de administración
 
@@ -52,7 +69,7 @@ Los GET siguen públicos. Es una protección provisoria hasta US-08 (JWT + bcryp
 ## Caché de la web
 
 - Al terminar un sync exitoso, el backend llama `POST <WEB_URL>/api/revalidate` (servicio `WebCacheService` en `backend/src/webCache/`, invocado desde los controladores) para que la web invalide al instante su caché de datos de Next (`revalidateTag` con `{ expire: 0 }`).
-- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; items y relics no invalidan nada (no salen en la web cacheada ni en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
+- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y relics no invalidan nada (no salen en la web cacheada ni en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
 - Variables: `WEB_URL` (backend, por defecto `http://localhost:4000`) y `REVALIDATE_SECRET` (el mismo valor en el `.env` de la raíz y en `web/.env.local`).
 - Es tolerante a fallos: si la web está apagada o falta el secreto, el sync responde OK y queda un warn en el log; la web se actualizará igual cuando venza el `revalidate` (1 h, o 5 min el índice de búsqueda).
 - Ojo: el backend además cachea en memoria el índice de búsqueda 5 min (`INDEX_TTL_MS` en `globalSearch.service.ts`), así que el buscador puede tardar hasta 5 min en reflejar el sync.

@@ -9,6 +9,7 @@ import { SkillsModule } from '../skills/modules/skills.module.js';
 import { CharacterSkill } from '../entities/character_skills.entities.js';
 import { CharacterSkillTree } from '../entities/chatacter_skill_tree.entity.js';
 import { CharacterRank } from '../entities/character-rank.entity.js';
+import { Item } from '../entities/items.entity.js';
 import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
 import { WebCacheModule } from '../webCache/web-cache.module.js';
 
@@ -21,7 +22,8 @@ import { WebCacheModule } from '../webCache/web-cache.module.js';
       CharacterSkill, 
       CharacterSkillTree,
       CharacterRank,
-      PromotionMaterial
+      PromotionMaterial,
+      Item
     ]),
     SkillsModule,
     DimbreathModule,
