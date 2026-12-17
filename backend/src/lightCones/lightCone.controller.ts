@@ -9,14 +9,20 @@ import {
 } from '@nestjs/common';
 
 import { LightConesService } from './lightCone.service.js';
+import { WebCacheService } from '../webCache/web-cache.service.js';
 
 @Controller('light-cones')
 export class LightConesController {
-  constructor(private readonly lightConesService: LightConesService) {}
+  constructor(
+    private readonly lightConesService: LightConesService,
+    private readonly webCache: WebCacheService,
+  ) {}
 
   @Post('sync')
   async syncLightCones() {
-    return await this.lightConesService.syncLightConesData();
+    const result = await this.lightConesService.syncLightConesData();
+    await this.webCache.revalidate(['light-cones', 'search-index']);
+    return result;
   }
 
   @Get('')

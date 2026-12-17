@@ -10,6 +10,7 @@ import { CharacterSkill } from '../entities/character_skills.entities.js';
 import { CharacterSkillTree } from '../entities/chatacter_skill_tree.entity.js';
 import { CharacterRank } from '../entities/character-rank.entity.js';
 import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
+import { WebCacheModule } from '../webCache/web-cache.module.js';
 
 @Module({
  imports: [
@@ -24,6 +25,7 @@ import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
     ]),
     SkillsModule,
     DimbreathModule,
+    WebCacheModule,
   ],
   controllers: [CharacterController],
   providers: [CharacterService],
