@@ -1,0 +1,427 @@
+{
+ "levels": [
+  {
+   "level": 1,
+   "exp": 200
+  },
+  {
+   "level": 2,
+   "exp": 300
+  },
+  {
+   "level": 3,
+   "exp": 500
+  },
+  {
+   "level": 4,
+   "exp": 600
+  },
+  {
+   "level": 5,
+   "exp": 1050
+  },
+  {
+   "level": 6,
+   "exp": 1670
+  },
+  {
+   "level": 7,
+   "exp": 2320
+  },
+  {
+   "level": 8,
+   "exp": 3060
+  },
+  {
+   "level": 9,
+   "exp": 3860
+  },
+  {
+   "level": 10,
+   "exp": 4740
+  },
+  {
+   "level": 11,
+   "exp": 5710
+  },
+  {
+   "level": 12,
+   "exp": 6730
+  },
+  {
+   "level": 13,
+   "exp": 7830
+  },
+  {
+   "level": 14,
+   "exp": 9000
+  },
+  {
+   "level": 15,
+   "exp": 10240
+  },
+  {
+   "level": 16,
+   "exp": 11550
+  },
+  {
+   "level": 17,
+   "exp": 12920
+  },
+  {
+   "level": 18,
+   "exp": 14360
+  },
+  {
+   "level": 19,
+   "exp": 15870
+  },
+  {
+   "level": 20,
+   "exp": 16580
+  },
+  {
+   "level": 21,
+   "exp": 16840
+  },
+  {
+   "level": 22,
+   "exp": 17100
+  },
+  {
+   "level": 23,
+   "exp": 17370
+  },
+  {
+   "level": 24,
+   "exp": 17640
+  },
+  {
+   "level": 25,
+   "exp": 17910
+  },
+  {
+   "level": 26,
+   "exp": 18190
+  },
+  {
+   "level": 27,
+   "exp": 18480
+  },
+  {
+   "level": 28,
+   "exp": 18760
+  },
+  {
+   "level": 29,
+   "exp": 19040
+  },
+  {
+   "level": 30,
+   "exp": 19340
+  },
+  {
+   "level": 31,
+   "exp": 19630
+  },
+  {
+   "level": 32,
+   "exp": 19930
+  },
+  {
+   "level": 33,
+   "exp": 20220
+  },
+  {
+   "level": 34,
+   "exp": 20530
+  },
+  {
+   "level": 35,
+   "exp": 20840
+  },
+  {
+   "level": 36,
+   "exp": 21140
+  },
+  {
+   "level": 37,
+   "exp": 21450
+  },
+  {
+   "level": 38,
+   "exp": 21760
+  },
+  {
+   "level": 39,
+   "exp": 22080
+  },
+  {
+   "level": 40,
+   "exp": 22390
+  },
+  {
+   "level": 41,
+   "exp": 25550
+  },
+  {
+   "level": 42,
+   "exp": 29140
+  },
+  {
+   "level": 43,
+   "exp": 32830
+  },
+  {
+   "level": 44,
+   "exp": 36600
+  },
+  {
+   "level": 45,
+   "exp": 40470
+  },
+  {
+   "level": 46,
+   "exp": 44430
+  },
+  {
+   "level": 47,
+   "exp": 48480
+  },
+  {
+   "level": 48,
+   "exp": 52630
+  },
+  {
+   "level": 49,
+   "exp": 56870
+  },
+  {
+   "level": 50,
+   "exp": 61190
+  },
+  {
+   "level": 51,
+   "exp": 65620
+  },
+  {
+   "level": 52,
+   "exp": 70130
+  },
+  {
+   "level": 53,
+   "exp": 74740
+  },
+  {
+   "level": 54,
+   "exp": 79450
+  },
+  {
+   "level": 55,
+   "exp": 84240
+  },
+  {
+   "level": 56,
+   "exp": 89120
+  },
+  {
+   "level": 57,
+   "exp": 94110
+  },
+  {
+   "level": 58,
+   "exp": 99190
+  },
+  {
+   "level": 59,
+   "exp": 104350
+  },
+  {
+   "level": 60,
+   "exp": 106240
+  },
+  {
+   "level": 61,
+   "exp": 111830
+  },
+  {
+   "level": 62,
+   "exp": 117530
+  },
+  {
+   "level": 63,
+   "exp": 123320
+  },
+  {
+   "level": 64,
+   "exp": 129210
+  },
+  {
+   "level": 65,
+   "exp": 135200
+  },
+  {
+   "level": 66,
+   "exp": 141290
+  },
+  {
+   "level": 67,
+   "exp": 147480
+  },
+  {
+   "level": 68,
+   "exp": 153780
+  },
+  {
+   "level": 69,
+   "exp": 160170
+  },
+  {
+   "level": 70,
+   "exp": 179260
+  },
+  {
+   "level": 71,
+   "exp": 199920
+  },
+  {
+   "level": 72,
+   "exp": 220920
+  },
+  {
+   "level": 73,
+   "exp": 242260
+  },
+  {
+   "level": 74,
+   "exp": 263930
+  },
+  {
+   "level": 75,
+   "exp": 285950
+  },
+  {
+   "level": 76,
+   "exp": 308300
+  },
+  {
+   "level": 77,
+   "exp": 331000
+  },
+  {
+   "level": 78,
+   "exp": 354040
+  },
+  {
+   "level": 79,
+   "exp": 377420
+  },
+  {
+   "level": 80,
+   "exp": 414350
+  },
+  {
+   "level": 81,
+   "exp": 435740
+  },
+  {
+   "level": 82,
+   "exp": 457450
+  },
+  {
+   "level": 83,
+   "exp": 479460
+  },
+  {
+   "level": 84,
+   "exp": 501770
+  },
+  {
+   "level": 85,
+   "exp": 524380
+  },
+  {
+   "level": 86,
+   "exp": 547310
+  },
+  {
+   "level": 87,
+   "exp": 570550
+  },
+  {
+   "level": 88,
+   "exp": 594100
+  },
+  {
+   "level": 89,
+   "exp": 617950
+  },
+  {
+   "level": 90,
+   "exp": 642120
+  },
+  {
+   "level": 91,
+   "exp": 666600
+  },
+  {
+   "level": 92,
+   "exp": 691380
+  },
+  {
+   "level": 93,
+   "exp": 716490
+  },
+  {
+   "level": 94,
+   "exp": 741900
+  },
+  {
+   "level": 95,
+   "exp": 767620
+  },
+  {
+   "level": 96,
+   "exp": 793660
+  },
+  {
+   "level": 97,
+   "exp": 820020
+  },
+  {
+   "level": 98,
+   "exp": 846690
+  },
+  {
+   "level": 99,
+   "exp": 873660
+  },
+  {
+   "level": 100,
+   "exp": null
+  }
+ ],
+ "materials": [
+  {
+   "item_id": 211,
+   "exp": 1000,
+   "name": "Noticias del viaje",
+   "rarity": 2,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/211.png"
+  },
+  {
+   "item_id": 212,
+   "exp": 5000,
+   "name": "Registro de aventuras",
+   "rarity": 3,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/212.png"
+  },
+  {
+   "item_id": 213,
+   "exp": 20000,
+   "name": "Guía del espíritu viajero",
+   "rarity": 4,
+   "icon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/item/213.png"
+  }
+ ]
+}

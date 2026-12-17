@@ -19,6 +19,7 @@ import type {
   PromotionStats,
 } from "../interfaces/character.interface";
 import type { CharacterRarity } from "./character.meta";
+import { toMaterialCosts } from "./character.materials.adapter";
 import { splitSkillSets } from "./character.skills";
 
 /** El Trazacaminos viene con el marcador del juego en lugar de nombre. */
@@ -123,6 +124,7 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     skills: normal,
     enhancedSkills: enhanced,
     eidolons,
+    materialCosts: toMaterialCosts(api),
   };
 }
 
