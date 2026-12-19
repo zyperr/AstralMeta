@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
 import { Item } from '../entities/items.entity.js';
+import { EnemyImagesModule } from '../enemyImages/enemy-images.module.js';
 import { FandomWikiModule } from '../fandomWiki/fandom-wiki.module.js';
 import { WebCacheModule } from '../webCache/web-cache.module.js';
 import { DomainsController } from './domains.controller.js';
@@ -28,6 +29,7 @@ import { Enemy } from './entities/enemy.entity.js';
     ]),
     DimbreathModule,
     FandomWikiModule,
+    EnemyImagesModule,
     WebCacheModule,
   ],
   controllers: [DomainsController],

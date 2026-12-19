@@ -97,11 +97,12 @@ pnpm sync --desde progression               # lo mismo vía pnpm
   - `enemies.rank` sale de `MonsterTemplateConfig.json` (Minion y MinionLv2 -> NORMAL, Elite -> ELITE, LittleBoss -> BOSS,
     BigBoss -> BIG_BOSS; otro valor -> null). `weaknesses` (StanceWeakList), `resistances` (DamageTypeResistance) y `description`
     (MonsterIntroduction del TextMap) salen de la fila canónica de `MonsterConfig.json` de cada plantilla.
-- Wiki de Fandom como complemento OPCIONAL (`backend/src/fandomWiki/`, API MediaWiki
+- Wiki de Fandom como complemento OPCIONAL: fuente de las ubicaciones y respaldo de imagen de enemigos (`backend/src/fandomWiki/`, API MediaWiki
   `https://honkai-star-rail.fandom.com/api.php`, sin auth, User-Agent fijo `AstralMeta-sync/1.0`, pausa de ~300 ms entre lotes de 50):
   - Trae las ubicaciones de dominio (`Domain Infobox`: `world`, `area`; Category:Domains) y la imagen de enemigo (`Enemy Infobox`:
-    `image`; Category:Enemies, resuelta con `imageinfo` y achicada a 256 px con `scaledImageUrl`). No se prueban las imágenes contra el
-    CDN: devuelve un challenge de Cloudflare a clientes que no son navegador; se guarda la URL tal cual.
+    `image`; Category:Enemies, resuelta con `imageinfo` y achicada a 256 px con `scaledImageUrl`). Esa imagen es solo el RESPALDO (ver
+    "Imágenes de enemigos"): no se prueba contra el CDN ni se sube a Cloudinary, porque devuelve un challenge de Cloudflare a clientes
+    que no son navegador (y en la web tampoco se ve bien por CORP); se guarda la URL tal cual.
   - Emparejamiento por nombre en inglés normalizado (`normalizeName`), con `TextMap/TextMapEN.json` de Dimbreath (se descarga solo en
     `enrichFromWiki`, después de soltar el TextMapES). Para dominios se usa el nombre corto (`domainShortName`); no hay emparejamiento
     difuso.
@@ -111,8 +112,9 @@ pnpm sync --desde progression               # lo mismo vía pnpm
     exitoso de la wiki. Parsers puros en `utils/wiki-parsers.ts`.
   - Se puede apuntar a otra URL con la variable de entorno `FANDOM_API_URL` (sirve para probar el fallo). Si la wiki o el TextMapEN
     fallan, el sync NO falla: loguea `No se pudo completar con la wiki de Fandom: ...`, no toca `domain_locations`, conserva los iconos
-    guardados y responde `wiki: 'sin datos'` y `domainLocations: null`. La respuesta del sync suma `domainLocations`, `enemyIcons` y `wiki`.
-- Qué queda null o sin completar: enemigos sin emparejar por nombre -> `icon` null (~10 %); lugares sin traducción -> en inglés;
+    guardados y responde `wiki: 'sin datos'` y `domainLocations: null`. La respuesta del sync suma `domainLocations`, `enemyIcons`
+    (objeto, ver "Imágenes de enemigos") y `wiki`.
+- Qué queda null o sin completar: enemigos sin sprite en GitHub ni imagen en la wiki -> `icon` null (la web dibuja la inicial); lugares sin traducción -> en inglés;
   `domains.location` está deprecada y siempre es null (usar `locations`); Dimbreath tiene varios IDs de cáliz con el mismo nombre
   (p. ej. 1001, 1011, 1014, 1025 y 1028 = Bud of Memories) y no hay forma fiable de saber qué ID es qué ubicación, así que cada ID
   recibe todas las ubicaciones de su nombre.
@@ -122,6 +124,33 @@ pnpm sync --desde progression               # lo mismo vía pnpm
   y `description`.
 - Si Dimbreath falla el sync devuelve 502 sin tocar la base; si `items` está vacía devuelve 409 (corré primero el sync de items).
   Se guardan solo los enemigos que sueltan algún material de progresión o que aparecen en un dominio.
+
+### Imágenes de enemigos (GitHub + Cloudinary)
+
+Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`, `enemy-images.service.ts`); corre dentro de `POST /domains/sync`.
+
+- Fuente principal: repo `mixuanda/MHYwiki` (Git LFS). Se baja de
+  `https://media.githubusercontent.com/media/mixuanda/MHYwiki/master/site/images/monsterfigure/<archivo>` (figura) y
+  `.../mostericon/<archivo>` (icono). No uses `raw.githubusercontent.com`: devuelve el puntero LFS, no la imagen.
+- Emparejamiento: por el nombre de archivo de `ImagePath` (figura) y, si no está en el repo, `IconPath` (icono) de
+  `MonsterTemplateConfig.json` de Dimbreath. `Monster_Unknown.png` significa sin imagen.
+- Orden de elección de `enemies.icon`: 1) Cloudinary (figura, luego icono), 2) respaldo de la wiki de Fandom, 3) `null`.
+- Cloudinary con el SDK oficial, `public_id` `astralmeta/enemies/Monster_1002011` (figuras) y `astralmeta/enemies/icon/Monster_1002011`
+  (iconos), `overwrite: false`; el original se achica a 512 px (`crop: limit`). En la base se guarda la URL de entrega
+  `f_auto,q_auto,w_256,c_limit`.
+- Idempotente: se lista lo ya subido con la Admin API una sola vez por sync (el plan gratuito limita a 500 llamadas/h, por eso no se
+  consulta por archivo) y no se resube; si `enemies.icon` ya es una URL de Cloudinary no se hace nada. Concurrencia 4; las descargas
+  reintentan 2 veces ante 429, 5xx o error de red.
+- Cloudinary es OPCIONAL: credenciales en `CLOUDINARY_URL` (`cloudinary://API_KEY:API_SECRET@CLOUD_NAME`, el SDK la lee sola). Sin ella
+  el sync no falla, loguea un warn una vez, usa el respaldo y conserva una URL de Cloudinary ya guardada. Si Cloudinary falla (red o
+  credenciales): warn, se conservan los iconos guardados, se cortan las llamadas pendientes y el sync de Dimbreath termina igual.
+- Cobertura medida: el repo tiene sprite para 351 de 427 enemigos (~82 %). Faltan 37 archivos, casi todos de Planarcadia (ids 50xxxxx),
+  porque el repo se actualizó por última vez en feb. 2026; esos caen al respaldo de la wiki o a `null`.
+- La respuesta del sync trae `enemyIcons: { cloudinary, wiki, sinImagen, subidas, estado }`: enemigos con imagen de Cloudinary, con
+  la de la wiki, sin imagen, archivos subidos en este sync, y `estado` = `'ok'` | `'sin configurar'` | `'error'`.
+- Regla: no esquives Cloudflare (nada de imitar un navegador, cambiar el User-Agent para pasar el challenge ni usar proxies). Si una
+  fuente bloquea al servidor, se usa otra o queda `null`.
+- Costo: el uso y los créditos de Cloudinary se ven en su dashboard, sección Usage/Billing.
 
 ## Iconos y materiales de personajes
 
