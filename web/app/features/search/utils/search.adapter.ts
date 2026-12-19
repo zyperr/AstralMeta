@@ -7,6 +7,7 @@ import {
   PATH_FROM_API,
   type Rarity,
 } from "../../../core/utils/game.meta";
+import { ROUTES } from "../../../core/utils/routes";
 import type {
   SearchEntry,
   SearchIndexApi,
@@ -53,9 +54,7 @@ export function toSearchEntry(api: SearchIndexItemApi): SearchEntry | null {
   }
 
   const name = displayName(api.name);
-  const href = isCharacter
-    ? `/characters/${api.id}`
-    : `/light-cones?${new URLSearchParams({ q: name, cono: String(api.id) })}`;
+  const href = isCharacter ? ROUTES.character(api.id) : ROUTES.lightCone(api.id, name);
 
   return {
     kind: api.type,

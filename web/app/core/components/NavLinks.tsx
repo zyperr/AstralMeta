@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SITE_SECTIONS } from "../utils/routes";
 import { FOCUS_RING } from "../utils/ui";
-
-const LINKS = [
-  { href: "/characters", label: "Personajes" },
-  { href: "/light-cones", label: "Conos de luz" },
-] as const;
 
 /** Enlaces principales; el activo incluye las subrutas (p. ej. /characters/1102). */
 export function NavLinks() {
@@ -15,7 +11,7 @@ export function NavLinks() {
 
   return (
     <ul className="flex h-full items-stretch gap-4 sm:gap-6">
-      {LINKS.map(({ href, label }) => {
+      {SITE_SECTIONS.map(({ href, label }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <li key={href} className="flex">

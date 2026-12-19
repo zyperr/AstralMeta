@@ -17,6 +17,7 @@ import { Stars } from "../../core/components/Stars";
 import { SkyOrbits } from "../../core/components/SkyOrbits";
 import type { SearchParams } from "../../core/utils/search-params";
 import { ELEMENTS, PATHS, RARITY_STYLE } from "../../core/utils/game.meta";
+import { ROUTES } from "../../core/utils/routes";
 import { FOCUS_RING } from "../../core/utils/ui";
 
 interface CharacterPageProps {
@@ -81,7 +82,7 @@ export default async function CharacterDetailPage({
       <SkyOrbits />
       <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Link
-          href="/characters"
+          href={ROUTES.characters}
           className={`inline-flex h-10 items-center gap-1.5 text-sm text-mute transition-colors hover:text-ivory ${FOCUS_RING}`}
         >
           <span aria-hidden="true">←</span> Volver al directorio

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ROUTES } from "../utils/routes";
 import { FOCUS_RING } from "../utils/ui";
 import { NavLinks } from "./NavLinks";
 
@@ -14,7 +15,7 @@ export function SiteHeader({ actions }: SiteHeaderProps) {
     <header className="border-b border-line bg-void">
       <div className="mx-auto flex min-h-[60px] max-w-[1480px] items-center gap-3 px-4 sm:gap-6 md:px-6">
         <Link
-          href="/"
+          href={ROUTES.home}
           className={`flex shrink-0 items-center gap-2 font-display text-base font-semibold tracking-[-0.01em] text-ivory sm:text-lg ${FOCUS_RING}`}
         >
           <span aria-hidden="true" className="size-[9px] rotate-45 bg-brass" />

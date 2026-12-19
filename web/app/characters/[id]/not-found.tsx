@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ROUTES } from "../../core/utils/routes";
 import { FOCUS_RING } from "../../core/utils/ui";
 
 export default function CharacterNotFound() {
@@ -10,7 +11,7 @@ export default function CharacterNotFound() {
           No existe un personaje con ese identificador. Puede que el enlace esté mal escrito.
         </p>
         <Link
-          href="/characters"
+          href={ROUTES.characters}
           className={`mt-6 inline-flex h-10 items-center rounded-xs border border-brass bg-brass px-4 text-sm font-semibold text-void transition-colors hover:border-ivory hover:bg-ivory ${FOCUS_RING}`}
         >
           Ver el directorio

@@ -8,6 +8,7 @@ import { useImageLoaded } from "../../../core/hooks/useImageLoaded";
 import { PathGlyph } from "../../../core/components/PathGlyph";
 import { Stars } from "../../../core/components/Stars";
 import { ELEMENTS, PATHS, RARITY_STYLE } from "../../../core/utils/game.meta";
+import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { CharacterCardData } from "../interfaces/character.interface";
 
@@ -194,7 +195,7 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
 
   return (
     <Link
-      href={`/characters/${character.id}`}
+      href={ROUTES.character(character.id)}
       onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
