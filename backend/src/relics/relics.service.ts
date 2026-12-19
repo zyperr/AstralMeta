@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository } from 'typeorm';
 import { Relic } from '../entities/relics.entity.js';
+import { containsPattern } from '../common/like.js';
 
 @Injectable()
 export class RelicService {
@@ -127,7 +128,7 @@ export class RelicService {
   async getRelicByName(searchTerm: string) {
     const relics = await this.relicRepository.find({
       where: {
-        name: ILike(`%${searchTerm}%`), // ILike permite búsqueda insensible a mayúsculas/minúsculas
+        name: ILike(containsPattern(searchTerm)), // ILike permite búsqueda insensible a mayúsculas/minúsculas
       },
     });
 

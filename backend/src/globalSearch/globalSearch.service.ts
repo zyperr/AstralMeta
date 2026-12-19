@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, In, Repository } from 'typeorm';
 import { toStarRailResUrl } from '../common/star-rail-res.js';
+import { containsPattern } from '../common/like.js';
 import { Character } from '../entities/character.entity.js';
 import { Item } from '../entities/items.entity.js';
 import { PROGRESSION_SUBTYPES } from '../items/progression-subtypes.js';
@@ -81,9 +82,9 @@ export class SearchService {
 
     // Búsqueda simple de respaldo (ILIKE, sensible a acentos). La búsqueda
     // insensible a acentos la hace la web en el cliente con el índice de
-    // GET /search/index; la extensión `unaccent` no existe en la base.
-    // Se escapan los comodines de ILIKE para que "%" o "_" se busquen literales.
-    const nameMatch = ILike(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
+    // GET /search/index (`unaccent` está disponible desde la migración AddUnaccentExtension).
+    // containsPattern escapa los comodines de ILIKE para que "%" o "_" se busquen literales.
+    const nameMatch = ILike(containsPattern(term));
 
     const [characters, lightCones, materials] = await Promise.all([
       this.characterRepo.find({

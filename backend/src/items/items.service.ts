@@ -21,6 +21,7 @@ import { groupLocationsByDomain } from '../domains/utils/domain-locations.js';
 import { toStageView } from '../domains/utils/domain-stages.js';
 import { BaseService } from '../common/base.service.js';
 import { toStarRailResUrl } from '../common/star-rail-res.js';
+import { containsPattern } from '../common/like.js';
 import { PROGRESSION_SUBTYPES } from './progression-subtypes.js';
 import {
   SIMULATED_UNIVERSE_SQL_PATTERN,
@@ -108,7 +109,7 @@ export class ItemsService extends BaseService<Item> {
 
     const where: any = {};
 
-    if(name) where.name = ILike(`%${name}%`);
+    if(name) where.name = ILike(containsPattern(name));
 
     if(type) where.type = type;
 
@@ -146,7 +147,7 @@ export class ItemsService extends BaseService<Item> {
       where: {
         subType: In(subTypes),
         ...(rarity !== undefined ? { rarity } : {}),
-        ...(term ? { name: ILike(`%${term.replace(/[\\%_]/g, '\\$&')}%`) } : {}),
+        ...(term ? { name: ILike(containsPattern(term)) } : {}),
       },
       order: { subType: 'ASC', rarity: 'ASC', id: 'ASC' },
       take: limit,

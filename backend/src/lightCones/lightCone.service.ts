@@ -10,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, Repository, Raw } from 'typeorm';
 
 import { BaseService } from '../common/base.service.js';
+import { containsPattern } from '../common/like.js';
 
 import { LightCones } from './lightCone.entity.js';
 
@@ -117,12 +118,12 @@ export class LightConesService extends BaseService<LightCones> {
   ) {
     const where: any = {};
 
-    if (name) where.name = ILike(`%${name}%`);
-    if (desc) where.desc = ILike(`%${desc}%`);
+    if (name) where.name = ILike(containsPattern(name));
+    if (desc) where.desc = ILike(containsPattern(desc));
     if (path)
       where.path = Raw(
         (alias) => `unaccent(${alias}) ILIKE unaccent(:pathPattern)`,
-        { pathPattern: `%${path}%` },
+        { pathPattern: containsPattern(path) },
       );
 
     return this.paginate(page, limit, where);
