@@ -6,24 +6,29 @@ import { searchEntries, suggestions } from "./search.ranking";
 let nextId = 1;
 function entry(
   name: string,
-  rarity: 3 | 4 | 5 = 5,
+  rarity: 1 | 2 | 3 | 4 | 5 = 5,
   kind: SearchKind = "character",
   id = nextId++,
   keywords = "",
 ): SearchEntry {
-  return {
-    kind,
+  const base = {
     id,
     name,
-    rarity,
-    path: "hunt",
-    ...(kind === "character" ? { element: "quantum" as const } : {}),
     icon: "",
     href: `/x/${id}`,
     normalized: normalize(name),
     keywords: normalize(keywords),
   };
+  if (kind === "material") {
+    return { ...base, kind, rarity, group: "CommonMonsterDrop" };
+  }
+  if (kind === "character") {
+    return { ...base, kind, rarity: rarity as 3 | 4 | 5, path: "hunt", element: "quantum" };
+  }
+  return { ...base, kind, rarity: rarity as 3 | 4 | 5, path: "hunt" };
 }
+
+const EMPTY = { characters: [], lightCones: [], materials: [] };
 
 const names = (hits: { entry: SearchEntry }[]) => hits.map((h) => h.entry.name);
 
@@ -37,8 +42,8 @@ describe("searchEntries", () => {
 
   it("consulta vacía o de espacios devuelve grupos vacíos", () => {
     const entries = [entry("Seele")];
-    expect(searchEntries(entries, "")).toEqual({ characters: [], lightCones: [] });
-    expect(searchEntries(entries, "   ")).toEqual({ characters: [], lightCones: [] });
+    expect(searchEntries(entries, "")).toEqual(EMPTY);
+    expect(searchEntries(entries, "   ")).toEqual(EMPTY);
   });
 
   it("colapsa espacios múltiples en la consulta", () => {
@@ -88,8 +93,43 @@ describe("searchEntries", () => {
     expect(searchEntries(entries, "sol").characters).toHaveLength(6);
   });
 
+  describe("materiales", () => {
+    const entries = [
+      entry("Seele", 5, "character", 1),
+      entry("Sol Eterno", 5, "lightCone", 2),
+      entry("Núcleo de Bestia", 3, "material", 3, "Drop de enemigos"),
+      entry("Sol Cristalizado", 4, "material", 4, "Sintetizable"),
+    ];
+
+    it("un material aparece solo en groups.materials", () => {
+      const groups = searchEntries(entries, "nucleo");
+      expect(names(groups.materials)).toEqual(["Núcleo de Bestia"]);
+      expect(groups.characters).toEqual([]);
+      expect(groups.lightCones).toEqual([]);
+    });
+
+    it("personajes, conos y materiales con el mismo texto se agrupan por separado", () => {
+      const groups = searchEntries(entries, "sol");
+      expect(names(groups.characters)).toEqual([]);
+      expect(names(groups.lightCones)).toEqual(["Sol Eterno"]);
+      expect(names(groups.materials)).toEqual(["Sol Cristalizado"]);
+    });
+
+    it("la categoría encuentra el material con matchedOn \"meta\"", () => {
+      const { materials } = searchEntries(entries, "drop");
+      expect(names(materials)).toEqual(["Núcleo de Bestia"]);
+      expect(materials[0].matchedOn).toBe("meta");
+      expect(materials[0].ranges).toEqual([]);
+    });
+
+    it("corta el grupo de materiales al límite", () => {
+      const many = Array.from({ length: 10 }, (_, i) => entry(`Polvo ${i}`, 2, "material"));
+      expect(searchEntries(many, "polvo", 4).materials).toHaveLength(4);
+    });
+  });
+
   it("no incluye entradas que no coinciden", () => {
-    expect(searchEntries([entry("Seele")], "xyz")).toEqual({ characters: [], lightCones: [] });
+    expect(searchEntries([entry("Seele")], "xyz")).toEqual(EMPTY);
   });
 
   describe("coincidencia por elemento o vía", () => {
@@ -134,8 +174,8 @@ describe("searchEntries", () => {
     });
 
     it("\"uant\" (contiene en medio) no entra por elemento o vía", () => {
-      expect(searchEntries(entries, "uant")).toEqual({ characters: [], lightCones: [] });
-      expect(searchEntries(entries, "aceria")).toEqual({ characters: [], lightCones: [] });
+      expect(searchEntries(entries, "uant")).toEqual(EMPTY);
+      expect(searchEntries(entries, "aceria")).toEqual(EMPTY);
     });
 
     it("las coincidencias por nombre marcan matchedOn \"name\"", () => {
@@ -195,6 +235,16 @@ describe("suggestions", () => {
     expect(names(groups.lightCones)).toEqual(["Antes del amanecer", "En la noche"]);
     expect(
       [...groups.characters, ...groups.lightCones].every((h) => h.entry.rarity === 5 && h.ranges.length === 0),
+    ).toBe(true);
+  });
+
+  it("no sugiere materiales", () => {
+    const withMaterials = [...entries, entry("Núcleo de Bestia", 5, "material", 99)];
+    expect(suggestions(withMaterials).materials).toEqual([]);
+    expect(
+      [...suggestions(withMaterials).characters, ...suggestions(withMaterials).lightCones].every(
+        (h) => h.entry.kind !== "material",
+      ),
     ).toBe(true);
   });
 

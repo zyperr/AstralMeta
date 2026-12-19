@@ -18,8 +18,12 @@ import {
   PATHS,
   RARITY_STYLE,
 } from "../../../core/utils/game.meta";
+import {
+  MATERIAL_GROUP_LABEL,
+  MATERIAL_RARITY_TEXT,
+} from "../../../core/utils/material.meta";
 import { FOCUS_RING } from "../../../core/utils/ui";
-import type { SearchHit } from "../interfaces/search.interface";
+import type { SearchEntry, SearchHit } from "../interfaces/search.interface";
 import { searchEntries, suggestions } from "../utils/search.ranking";
 import { useSearch } from "./SearchContext";
 
@@ -51,9 +55,40 @@ function highlight(name: string, ranges: SearchHit["ranges"]): ReactNode {
   return parts;
 }
 
-function EntryIcon({ hit }: { hit: SearchHit }) {
-  const { entry } = hit;
+function EntryIcon({ entry }: { entry: SearchEntry }) {
   const [failed, setFailed] = useState(false);
+
+  if (entry.kind === "material") {
+    if (!entry.icon || failed) {
+      return (
+        <span
+          aria-hidden="true"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-hull-2 text-mute"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            strokeLinejoin="round"
+            className="size-5 fill-none stroke-current stroke-[1.6]"
+          >
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+            <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+          </svg>
+        </span>
+      );
+    }
+    return (
+      <Image
+        src={entry.icon}
+        alt=""
+        width={40}
+        height={40}
+        sizes="40px"
+        onError={() => setFailed(true)}
+        className="size-10 shrink-0 rounded-xs bg-hull-2 object-contain"
+      />
+    );
+  }
+
   const shape =
     entry.kind === "character" ? "rounded-full" : "chamfer [--cut:8px]";
 
@@ -79,6 +114,60 @@ function EntryIcon({ hit }: { hit: SearchHit }) {
       onError={() => setFailed(true)}
       className={`size-10 shrink-0 bg-hull-2 object-cover ${shape}`}
     />
+  );
+}
+
+/** Línea de meta bajo el nombre: rareza más vía y elemento, o rareza y categoría en los materiales. */
+function EntryMeta({ entry }: { entry: SearchEntry }) {
+  if (entry.kind === "material") {
+    return (
+      <>
+        <span className="inline-flex items-center gap-1.5">
+          <Stars
+            count={entry.rarity}
+            size={11}
+            decorative
+            className={MATERIAL_RARITY_TEXT[entry.rarity]}
+          />
+          <span className="sr-only">{entry.rarity} estrellas</span>
+        </span>
+        <span>{MATERIAL_GROUP_LABEL[entry.group]}</span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <span className="inline-flex items-center gap-1.5">
+        <Stars
+          count={entry.rarity}
+          size={11}
+          decorative
+          className={RARITY_STYLE[entry.rarity].star}
+        />
+        <span className="sr-only">{entry.rarity} estrellas</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className="inline-flex"
+          style={{ color: PATHS[entry.path].color }}
+        >
+          <PathGlyph path={entry.path} className="size-3.5" />
+        </span>
+        {PATHS[entry.path].label}
+      </span>
+      {entry.kind === "character" && (
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full"
+            style={{ background: ELEMENTS[entry.element].color }}
+          />
+          {ELEMENTS[entry.element].label}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -124,7 +213,7 @@ function SearchPanel() {
     [entries, query, hasQuery],
   );
   const flat = useMemo(
-    () => [...groups.characters, ...groups.lightCones],
+    () => [...groups.characters, ...groups.lightCones, ...groups.materials],
     [groups],
   );
 
@@ -275,41 +364,13 @@ function SearchPanel() {
                   onClick={close}
                   className="flex items-center gap-3 px-3 py-2"
                 >
-                  <EntryIcon hit={hit} />
+                  <EntryIcon entry={entry} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-body font-semibold text-ivory">
                       {highlight(entry.name, hit.ranges)}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-mute">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Stars
-                          count={entry.rarity}
-                          size={11}
-                          decorative
-                          className={RARITY_STYLE[entry.rarity].star}
-                        />
-                        <span className="sr-only">{entry.rarity} estrellas</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className="inline-flex"
-                          style={{ color: PATHS[entry.path].color }}
-                        >
-                          <PathGlyph path={entry.path} className="size-3.5" />
-                        </span>
-                        {PATHS[entry.path].label}
-                      </span>
-                      {entry.element && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            aria-hidden="true"
-                            className="size-2 rounded-full"
-                            style={{ background: ELEMENTS[entry.element].color }}
-                          />
-                          {ELEMENTS[entry.element].label}
-                        </span>
-                      )}
+                      <EntryMeta entry={entry} />
                     </span>
                   </span>
                 </Link>
@@ -360,10 +421,10 @@ function SearchPanel() {
               aria-controls={showList ? LISTBOX_ID : undefined}
               aria-autocomplete="list"
               aria-activedescendant={showList ? activeId : undefined}
-              aria-label="Buscar personajes y conos de luz"
+              aria-label="Buscar personajes, conos de luz y materiales"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Busca personajes o conos de luz"
+              placeholder="Busca personajes, conos de luz o materiales"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -402,6 +463,12 @@ function SearchPanel() {
                   conesLabel,
                   groups.lightCones,
                   groups.characters.length,
+                )}
+                {renderGroup(
+                  "search-group-materials",
+                  "Materiales",
+                  groups.materials,
+                  groups.characters.length + groups.lightCones.length,
                 )}
               </ul>
             )}

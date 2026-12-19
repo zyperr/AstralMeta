@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Repository } from 'typeorm';
+import { ILike, In, Repository } from 'typeorm';
+import { toStarRailResUrl } from '../common/star-rail-res.js';
 import { Character } from '../entities/character.entity.js';
+import { Item } from '../entities/items.entity.js';
+import { PROGRESSION_SUBTYPES } from '../items/progression-subtypes.js';
 import { LightCones } from '../lightCones/lightCone.entity.js';
 import type {
   SearchIndexItem,
@@ -27,10 +30,13 @@ export class SearchService {
     private readonly characterRepo: Repository<Character>,
     @InjectRepository(LightCones)
     private readonly lightConeRepo: Repository<LightCones>,
+    @InjectRepository(Item)
+    private readonly itemRepo: Repository<Item>,
   ) {}
 
   /**
-   * Índice compacto de personajes y conos de luz para filtrar en el cliente.
+   * Índice compacto de personajes, conos de luz y materiales de progresión
+   * para filtrar en el cliente.
    *
    * Se cachea en memoria con un TTL de `INDEX_TTL_MS`. Ese TTL es lo que
    * garantiza que los datos de un `/sync` se vean a más tardar 5 minutos
@@ -70,7 +76,7 @@ export class SearchService {
   async globalSearch(query: string) {
     const term = query?.trim();
     if (!term || term.length < MIN_QUERY_LENGTH) {
-      return { characters: [], lightCones: [] };
+      return { characters: [], lightCones: [], materials: [] };
     }
 
     // Búsqueda simple de respaldo (ILIKE, sensible a acentos). La búsqueda
@@ -79,7 +85,7 @@ export class SearchService {
     // Se escapan los comodines de ILIKE para que "%" o "_" se busquen literales.
     const nameMatch = ILike(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
 
-    const [characters, lightCones] = await Promise.all([
+    const [characters, lightCones, materials] = await Promise.all([
       this.characterRepo.find({
         where: { name: nameMatch },
         take: RESULTS_PER_TYPE,
@@ -103,14 +109,32 @@ export class SearchService {
           path: true,
         },
       }),
+      this.itemRepo.find({
+        where: { name: nameMatch, subType: In([...PROGRESSION_SUBTYPES]) },
+        take: RESULTS_PER_TYPE,
+        select: {
+          id: true,
+          name: true,
+          icon: true,
+          rarity: true,
+          subType: true,
+        },
+      }),
     ]);
 
-    return { characters, lightCones };
+    return {
+      characters,
+      lightCones,
+      materials: materials.map((m) => ({
+        ...m,
+        icon: toStarRailResUrl(m.icon) ?? '',
+      })),
+    };
   }
 
   private async buildIndex(): Promise<SearchIndexResponse> {
     try {
-      const [characters, lightCones] = await Promise.all([
+      const [characters, lightCones, materials] = await Promise.all([
         this.characterRepo.find({
           select: {
             id: true,
@@ -129,6 +153,17 @@ export class SearchService {
             rarity: true,
             icon: true,
             path: true,
+          },
+          order: { id: 'ASC' },
+        }),
+        this.itemRepo.find({
+          where: { subType: In([...PROGRESSION_SUBTYPES]) },
+          select: {
+            id: true,
+            name: true,
+            rarity: true,
+            icon: true,
+            subType: true,
           },
           order: { id: 'ASC' },
         }),
@@ -151,6 +186,14 @@ export class SearchService {
           rarity: lc.rarity,
           icon: lc.icon,
           path: lc.path,
+        })),
+        ...materials.map((i): SearchIndexItem => ({
+          type: 'material',
+          id: i.id,
+          name: i.name,
+          rarity: i.rarity,
+          icon: toStarRailResUrl(i.icon) ?? '',
+          subType: i.subType ?? undefined,
         })),
       ];
 
