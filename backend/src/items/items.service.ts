@@ -12,6 +12,10 @@ import { ILike, In, Repository } from 'typeorm';
 import { Item } from '../entities/items.entity.js';
 import { DomainItem } from '../domains/entities/domain-item.entity.js';
 import { EnemyItem } from '../domains/entities/enemy-item.entity.js';
+import { DomainStage } from '../domains/entities/domain-stage.entity.js';
+import { DomainLocation } from '../domains/entities/domain-location.entity.js';
+import { groupLocationsByDomain } from '../domains/utils/domain-locations.js';
+import { toStageView } from '../domains/utils/domain-stages.js';
 import { BaseService } from '../common/base.service.js';
 import { toStarRailResUrl } from '../common/star-rail-res.js';
 import { PROGRESSION_SUBTYPES } from './progression-subtypes.js';
@@ -29,6 +33,10 @@ export class ItemsService extends BaseService<Item> {
     private readonly domainItemRepository: Repository<DomainItem>,
     @InjectRepository(EnemyItem)
     private readonly enemyItemRepository: Repository<EnemyItem>,
+    @InjectRepository(DomainStage)
+    private readonly domainStageRepository: Repository<DomainStage>,
+    @InjectRepository(DomainLocation)
+    private readonly domainLocationRepository: Repository<DomainLocation>,
   ) {
     super(itemsRepository);
   }
@@ -158,6 +166,22 @@ export class ItemsService extends BaseService<Item> {
       }),
     ]);
 
+    // Una sola consulta para las dificultades y otra para las ubicaciones de todos los dominios.
+    const domainIds = domainRows.map((row) => row.domain_id);
+    const [stageRows, locationRows] =
+      domainIds.length > 0
+        ? await Promise.all([
+            this.domainStageRepository.find({
+              where: { domain_id: In(domainIds) },
+              order: { domain_id: 'ASC', difficulty: 'ASC' },
+            }),
+            this.domainLocationRepository.find({
+              where: { domain_id: In(domainIds) },
+            }),
+          ])
+        : [[], []];
+    const locationsByDomain = groupLocationsByDomain(locationRows);
+
     return {
       id: item.id,
       name: item.name,
@@ -172,11 +196,23 @@ export class ItemsService extends BaseService<Item> {
         name: row.domain.name,
         type: row.domain.type,
         location: row.domain.location,
+        locations: locationsByDomain.get(row.domain_id) ?? [],
         minWorldLevel: row.min_world_level,
         maxWorldLevel: row.max_world_level,
+        stages: stageRows
+          .filter((stage) => stage.domain_id === row.domain_id)
+          .map(toStageView),
       })),
       enemies: enemyRows
-        .map((row) => ({ id: row.enemy.id, name: row.enemy.name }))
+        .map((row) => ({
+          id: row.enemy.id,
+          name: row.enemy.name,
+          icon: row.enemy.icon,
+          rank: row.enemy.rank,
+          weaknesses: row.enemy.weaknesses ?? [],
+          resistances: row.enemy.resistances,
+          description: row.enemy.description,
+        }))
         .sort((a, b) => a.name.localeCompare(b.name, 'es')),
     };
   }

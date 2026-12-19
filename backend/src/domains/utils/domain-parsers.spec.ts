@@ -1,4 +1,5 @@
 import {
+  buildEnemyRanks,
   buildMonsterIndex,
   collapseWorldLevels,
   collectEnemyDrops,
@@ -177,6 +178,103 @@ describe('buildMonsterIndex', () => {
 
   it('tolera una entrada inválida', () => {
     expect(buildMonsterIndex(null).templateByMonsterId.size).toBe(0);
+  });
+});
+
+describe('buildMonsterIndex: debilidades, resistencias y descripción', () => {
+  const res = (type: string, value: number) => ({
+    DamageType: type,
+    Value: { Value: value },
+  });
+  const rows = [
+    {
+      MonsterID: 7001001,
+      MonsterTemplateID: 700100,
+      MonsterIntroduction: { Hash: 'x' },
+      StanceWeakList: ['Wind'],
+      DamageTypeResistance: [res('Wind', 0.5)],
+    },
+    {
+      MonsterID: 700100,
+      MonsterTemplateID: 700100,
+      MonsterIntroduction: { Hash: 'canon' },
+      StanceWeakList: ['Fire', 'Thunder', 'Fire', 'Desconocido'],
+      DamageTypeResistance: [
+        res('Ice', 0.2),
+        res('Physical', 0.3),
+        res('Raro', 0.9),
+        { DamageType: 'Fire', Value: {} },
+      ],
+    },
+    {
+      MonsterID: 7002001,
+      MonsterTemplateID: 700200,
+      StanceWeakList: ['Quantum'],
+      DamageTypeResistance: [],
+    },
+    { MonsterID: 7002002, MonsterTemplateID: 700200, MonsterIntroduction: { Hash: 'y' } },
+    { MonsterID: 7003001, MonsterTemplateID: 700300 },
+  ];
+
+  it('toma debilidades y resistencias de la fila canónica, filtrando desconocidos y duplicados', () => {
+    const index = buildMonsterIndex(rows);
+    expect(index.weaknessesByTemplate.get(700100)).toEqual(['Fire', 'Thunder']);
+    expect(index.resistancesByTemplate.get(700100)).toEqual({
+      Ice: 0.2,
+      Physical: 0.3,
+    });
+    expect(index.introHashByTemplate.get(700100)).toBe('canon');
+  });
+
+  it('sin fila canónica usa la primera; una lista vacía da un objeto vacío', () => {
+    const index = buildMonsterIndex(rows);
+    expect(index.weaknessesByTemplate.get(700200)).toEqual(['Quantum']);
+    expect(index.resistancesByTemplate.get(700200)).toEqual({});
+  });
+
+  it('la descripción cae a la primera fila que la tenga', () => {
+    expect(buildMonsterIndex(rows).introHashByTemplate.get(700200)).toBe('y');
+  });
+
+  it('una plantilla sin datos no aparece en los mapas', () => {
+    const index = buildMonsterIndex(rows);
+    expect(index.weaknessesByTemplate.has(700300)).toBe(false);
+    expect(index.resistancesByTemplate.has(700300)).toBe(false);
+    expect(index.introHashByTemplate.has(700300)).toBe(false);
+  });
+});
+
+describe('buildEnemyRanks', () => {
+  it('normaliza el rango del juego', () => {
+    const ranks = buildEnemyRanks([
+      { MonsterTemplateID: 1, Rank: 'Minion' },
+      { MonsterTemplateID: 2, Rank: 'MinionLv2' },
+      { MonsterTemplateID: 3, Rank: 'Elite' },
+      { MonsterTemplateID: 4, Rank: 'LittleBoss' },
+      { MonsterTemplateID: 5, Rank: 'BigBoss' },
+    ]);
+    expect([...ranks]).toEqual([
+      [1, 'NORMAL'],
+      [2, 'NORMAL'],
+      [3, 'ELITE'],
+      [4, 'BOSS'],
+      [5, 'BIG_BOSS'],
+    ]);
+  });
+
+  it('ignora rangos desconocidos, ausentes o claves del prototipo', () => {
+    const ranks = buildEnemyRanks([
+      { MonsterTemplateID: 1, Rank: 'Otro' },
+      { MonsterTemplateID: 2 },
+      { MonsterTemplateID: 3, Rank: 'toString' },
+      { Rank: 'Elite' },
+      null,
+    ]);
+    expect(ranks.size).toBe(0);
+  });
+
+  it('devuelve un mapa vacío si la entrada no es un array', () => {
+    expect(buildEnemyRanks({}).size).toBe(0);
   });
 });
 

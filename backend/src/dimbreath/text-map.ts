@@ -1,3 +1,4 @@
+export const TEXT_MAP_EN_PATH = 'TextMap/TextMapEN.json';
 export const TEXT_MAP_ES_PATH = 'TextMap/TextMapES.json';
 
 /**
