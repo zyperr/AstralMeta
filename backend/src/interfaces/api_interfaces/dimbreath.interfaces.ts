@@ -124,3 +124,18 @@ export interface DimbreathWorldRow {
 export interface DimbreathPlaneRow {
   PlaneName?: DimbreathHashText;
 }
+
+/**
+ * Fila de RogueAreaConfig.json (mundos del Universo Simulado, una fila por dificultad).
+ * Los hashes se leen como string (parseHashesAsStrings).
+ */
+export interface DimbreathRogueAreaRow {
+  RogueAreaID: number;
+  AreaProgress?: number;
+  Difficulty: number;
+  AreaNameID?: { Hash: string };
+  /** Jefes del mundo: MonsterTemplateID -> valor. */
+  DisplayMonsterMap?: Record<string, number>;
+  /** Enemigos destacados del mundo: MonsterTemplateID -> valor. */
+  DisplayMonsterMap2?: Record<string, number>;
+}

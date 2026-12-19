@@ -50,6 +50,13 @@ import {
   descriptionHashesById,
 } from './utils/item-descriptions.js';
 import {
+  SIMULATED_UNIVERSE_TYPE,
+  linkSimulatedUniverseItems,
+  parseRogueAreas,
+  parseWorldImages,
+  simulatedWorldName,
+} from './utils/simulated-universe.js';
+import {
   buildDomainLocationIndex,
   buildEnemyImageIndex,
   buildTranslationMap,
@@ -74,6 +81,7 @@ const FARM_ELEMENT_FILE = 'FarmElementConfig.json';
 const STAGE_CONFIG_FILE = 'StageConfig.json';
 const WORLD_DATA_FILE = 'WorldDataConfig.json';
 const MAZE_PLANE_FILE = 'MazePlane.json';
+const ROGUE_AREA_FILE = 'RogueAreaConfig.json';
 const INSERT_CHUNK_SIZE = 1000;
 
 /** Datos de la wiki de Fandom que completan los dominios y los enemigos. */
@@ -166,21 +174,23 @@ export class DomainsService extends BaseService<Domain> {
       stageConfigRaw,
       worldDataRaw,
       mazePlaneRaw,
+      rogueAreaRaw,
       textMapHolder,
     ] = await Promise.all([
-        this.dimbreath.fetchText(`ExcelOutput/${MAPPING_INFO_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${MONSTER_CONFIG_FILE}`),
-        this.dimbreath.fetchExcel<DimbreathMonsterDropRow[]>(MONSTER_DROP_FILE),
-        this.dimbreath.fetchText(`ExcelOutput/${ITEM_CONFIG_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${MONSTER_TEMPLATE_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${COCOON_CONFIG_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${FARM_ELEMENT_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${STAGE_CONFIG_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${WORLD_DATA_FILE}`),
-        this.dimbreath.fetchText(`ExcelOutput/${MAZE_PLANE_FILE}`),
-        this.dimbreath
-          .fetchText(TEXT_MAP_ES_PATH)
-          .then((raw): { raw: string | null } => ({ raw })),
+      this.dimbreath.fetchText(`ExcelOutput/${MAPPING_INFO_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${MONSTER_CONFIG_FILE}`),
+      this.dimbreath.fetchExcel<DimbreathMonsterDropRow[]>(MONSTER_DROP_FILE),
+      this.dimbreath.fetchText(`ExcelOutput/${ITEM_CONFIG_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${MONSTER_TEMPLATE_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${COCOON_CONFIG_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${FARM_ELEMENT_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${STAGE_CONFIG_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${WORLD_DATA_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${MAZE_PLANE_FILE}`),
+      this.dimbreath.fetchText(`ExcelOutput/${ROGUE_AREA_FILE}`),
+      this.dimbreath
+        .fetchText(TEXT_MAP_ES_PATH)
+        .then((raw): { raw: string | null } => ({ raw })),
     ]);
 
     const mappingRows = parseOrNull(mappingRaw);
@@ -190,6 +200,7 @@ export class DomainsService extends BaseService<Domain> {
     const cocoonConfigRows = parsePlainOrNull(cocoonConfigRaw);
     const farmElementRows = parsePlainOrNull(farmElementRaw);
     const stageConfigRows = parsePlainOrNull(stageConfigRaw);
+    const rogueAreaRows = parseOrNull(rogueAreaRaw);
     // ItemConfig es opcional: sin él solo se conservan las descripciones guardadas.
     const itemConfigRows = parseOrNull(itemConfigRaw);
     if (!itemConfigRows) {
@@ -216,6 +227,7 @@ export class DomainsService extends BaseService<Domain> {
       !cocoonConfigRows ? COCOON_CONFIG_FILE : null,
       !farmElementRows ? FARM_ELEMENT_FILE : null,
       !stageConfigRows ? STAGE_CONFIG_FILE : null,
+      !rogueAreaRows ? ROGUE_AREA_FILE : null,
       !textMapHolder.raw ? TEXT_MAP_ES_PATH : null,
     ].filter((name): name is string => name !== null);
     if (
@@ -226,7 +238,8 @@ export class DomainsService extends BaseService<Domain> {
       !monsterTemplateRows ||
       !cocoonConfigRows ||
       !farmElementRows ||
-      !stageConfigRows
+      !stageConfigRows ||
+      !rogueAreaRows
     ) {
       textMapHolder.raw = null;
       const files = failed.join(', ');
@@ -241,7 +254,7 @@ export class DomainsService extends BaseService<Domain> {
 
     // 2. Ítems existentes y de progresión (evita romper las FK).
     const storedItems = await this.itemRepo.find({
-      select: { id: true, subType: true },
+      select: { id: true, subType: true, comeFrom: true },
     });
     if (storedItems.length === 0) {
       textMapHolder.raw = null;
@@ -277,7 +290,10 @@ export class DomainsService extends BaseService<Domain> {
 
     const unknownItems = new Set<number>();
     const unknownMonsters = new Set<number>();
-    const domainEnemyPairs = new Map<string, { domainId: number; templateId: number }>();
+    const domainEnemyPairs = new Map<
+      string,
+      { domainId: number; templateId: number }
+    >();
     for (const domain of farmDomains) {
       for (const monsterId of domain.monsterIds) {
         const templateId = templateByMonsterId.get(monsterId);
@@ -291,6 +307,40 @@ export class DomainsService extends BaseService<Domain> {
         });
       }
     }
+
+    // Mundos del Universo Simulado: también son dominios y sus jefes y destacados se guardan como enemigos.
+    const farmDomainIds = new Set(farmDomains.map((domain) => domain.id));
+    const worlds = parseRogueAreas(rogueAreaRows).filter((world) => {
+      if (!farmDomainIds.has(world.areaId)) return true;
+      this.logger.warn(
+        `Se descartó el mundo ${world.world} del Universo Simulado: su id ${world.areaId} choca con el de un dominio`,
+      );
+      return false;
+    });
+    const unknownWorldMonsters = new Set<number>();
+    const worldEnemyIds = new Map<number, number[]>();
+    for (const world of worlds) {
+      const resolved: number[] = [];
+      for (const monsterId of [...world.bossIds, ...world.featuredIds]) {
+        const templateId = templateByMonsterId.get(monsterId);
+        if (templateId === undefined) {
+          unknownWorldMonsters.add(monsterId);
+          continue;
+        }
+        if (!resolved.includes(templateId)) resolved.push(templateId);
+        domainEnemyPairs.set(`${world.areaId}:${templateId}`, {
+          domainId: world.areaId,
+          templateId,
+        });
+      }
+      worldEnemyIds.set(world.areaId, resolved);
+    }
+    if (unknownWorldMonsters.size > 0) {
+      this.logger.warn(
+        `Se omitieron ${unknownWorldMonsters.size} enemigos del Universo Simulado que no existen en MonsterConfig (ej. ${[...unknownWorldMonsters].slice(0, 5).join(', ')})`,
+      );
+    }
+
     if (unknownMonsters.size > 0) {
       this.logger.warn(
         `Se omitieron ${unknownMonsters.size} enemigos de dominios que no existen en MonsterConfig (ej. ${[...unknownMonsters].slice(0, 5).join(', ')})`,
@@ -338,6 +388,9 @@ export class DomainsService extends BaseService<Domain> {
     for (const hash of placeHashes) {
       wantedKeys.add(textMapKey(hash));
     }
+    for (const world of worlds) {
+      if (world.nameHash) wantedKeys.add(textMapKey(world.nameHash));
+    }
     const textMap = extractTextMapEntries(textMapHolder.raw ?? '', wantedKeys);
     // Se suelta el texto crudo (~65 MB) para que el GC lo recoja antes de guardar.
     textMapHolder.raw = null;
@@ -368,6 +421,7 @@ export class DomainsService extends BaseService<Domain> {
         type: domainTypeFor(domain.farmType, name),
         description: firstResolved(domain.descHashes),
         location: null,
+        icon: null,
       } as Domain);
 
       for (const stage of buildDomainStages(domain, configIndex, stageLevels)) {
@@ -393,6 +447,48 @@ export class DomainsService extends BaseService<Domain> {
         } as DomainItem);
       }
     }
+
+    // Mundos del Universo Simulado: dominios sin dificultades ni ubicaciones.
+    const worldDomains = new Map<number, Domain>();
+    for (const { world, areaId, nameHash } of worlds) {
+      const gameName = nameHash
+        ? (textMap.get(textMapKey(nameHash)) ?? null)
+        : null;
+      const domain = {
+        id: areaId,
+        name: simulatedWorldName(world, gameName),
+        type: SIMULATED_UNIVERSE_TYPE,
+        description: null,
+        location: null,
+        icon: null,
+      } as Domain;
+      domains.push(domain);
+      worldDomains.set(areaId, domain);
+    }
+    const linked = linkSimulatedUniverseItems({
+      worlds: worlds.map(({ world, areaId }) => ({
+        world,
+        domainId: areaId,
+        enemyIds: worldEnemyIds.get(areaId) ?? [],
+      })),
+      items: storedItems.map((item) => ({
+        id: item.id,
+        comeFrom: item.comeFrom ?? null,
+      })),
+      enemyDrops,
+    });
+    let worldItemCount = 0;
+    for (const { domainId, itemId } of linked.links) {
+      if (!worldDomains.has(domainId) || !existingIds.has(itemId)) continue;
+      worldItemCount++;
+      domainItems.push({
+        domain_id: domainId,
+        item_id: itemId,
+        min_world_level: 0,
+        max_world_level: null,
+      } as DomainItem);
+    }
+
     if (unnamedDomains.length > 0) {
       this.logger.warn(
         `Se omitieron dominios sin nombre en el TextMap: ${unnamedDomains.join(', ')}`,
@@ -450,7 +546,10 @@ export class DomainsService extends BaseService<Domain> {
     for (const templateId of keptEnemyIds) {
       for (const itemId of enemyDrops.get(templateId) ?? []) {
         if (existingIds.has(itemId)) {
-          enemyItems.push({ enemy_id: templateId, item_id: itemId } as EnemyItem);
+          enemyItems.push({
+            enemy_id: templateId,
+            item_id: itemId,
+          } as EnemyItem);
         }
       }
     }
@@ -458,7 +557,8 @@ export class DomainsService extends BaseService<Domain> {
     // 6b. Complemento opcional de la wiki de Fandom (ubicaciones e imágenes). Nunca hace fallar el sync.
     const domainNameHashes = new Map<number, string[]>();
     for (const domain of farmDomains) {
-      if (keptDomainIds.has(domain.id)) domainNameHashes.set(domain.id, domain.nameHashes);
+      if (keptDomainIds.has(domain.id))
+        domainNameHashes.set(domain.id, domain.nameHashes);
     }
     const enemyNameHashes = new Map<number, string>();
     for (const templateId of keptEnemyIds) {
@@ -482,7 +582,9 @@ export class DomainsService extends BaseService<Domain> {
     for (const enemy of enemies) {
       fallbackIcons.set(
         enemy.id,
-        wiki ? (wiki.icons.get(enemy.id) ?? null) : (storedIcons.get(enemy.id) ?? null),
+        wiki
+          ? (wiki.icons.get(enemy.id) ?? null)
+          : (storedIcons.get(enemy.id) ?? null),
       );
     }
     const { icons: enemyIcons, stats: enemyIconStats } =
@@ -494,12 +596,40 @@ export class DomainsService extends BaseService<Domain> {
       });
     for (const enemy of enemies) enemy.icon = enemyIcons.get(enemy.id) ?? null;
 
+    // Imágenes de los mundos del Universo Simulado (independiente de enrichFromWiki).
+    const worldNumberByAreaId = new Map(
+      worlds.map(({ world, areaId }) => [areaId, world] as const),
+    );
+    const worldWikiUrls = await this.fetchWorldImageUrls();
+    const storedWorldIcons = new Map<number, string | null>();
+    for (const stored of await this.domainRepo.find({
+      where: { type: SIMULATED_UNIVERSE_TYPE },
+      select: { id: true, icon: true },
+    })) {
+      const world = worldNumberByAreaId.get(stored.id);
+      if (world !== undefined) storedWorldIcons.set(world, stored.icon);
+    }
+    const { icons: worldIcons, stats: worldIconStats } =
+      await this.enemyImages.resolveWorldImages({
+        worlds: [...worldNumberByAreaId.values()],
+        wikiUrls: worldWikiUrls ?? new Map(),
+        storedIcons: storedWorldIcons,
+      });
+    for (const { world, areaId } of worlds) {
+      const domain = worldDomains.get(areaId);
+      if (domain) domain.icon = worldIcons.get(world) ?? null;
+    }
+
     const domainLocations: DomainLocation[] = [];
     if (wiki) {
       for (const [domainId, locations] of wiki.locations) {
         if (!keptDomainIds.has(domainId)) continue;
         for (const { world, area } of locations) {
-          domainLocations.push({ domain_id: domainId, world, area } as DomainLocation);
+          domainLocations.push({
+            domain_id: domainId,
+            world,
+            area,
+          } as DomainLocation);
         }
       }
     }
@@ -511,7 +641,11 @@ export class DomainsService extends BaseService<Domain> {
         await manager.createQueryBuilder().delete().from(DomainStage).execute();
         // Sin datos de la wiki no se toca domain_locations: se conservan las ubicaciones guardadas.
         if (wiki) {
-          await manager.createQueryBuilder().delete().from(DomainLocation).execute();
+          await manager
+            .createQueryBuilder()
+            .delete()
+            .from(DomainLocation)
+            .execute();
         }
         await manager.createQueryBuilder().delete().from(DomainEnemy).execute();
         await manager.createQueryBuilder().delete().from(EnemyItem).execute();
@@ -545,12 +679,16 @@ export class DomainsService extends BaseService<Domain> {
 
         // Fuera del nuevo conjunto: dominios y enemigos que ya no existen en el juego.
         if (domains.length > 0) {
-          await manager.delete(Domain, { id: Not(In(domains.map((d) => d.id))) });
+          await manager.delete(Domain, {
+            id: Not(In(domains.map((d) => d.id))),
+          });
         } else {
           await manager.createQueryBuilder().delete().from(Domain).execute();
         }
         if (enemies.length > 0) {
-          await manager.delete(Enemy, { id: Not(In(enemies.map((e) => e.id))) });
+          await manager.delete(Enemy, {
+            id: Not(In(enemies.map((e) => e.id))),
+          });
         } else {
           await manager.createQueryBuilder().delete().from(Enemy).execute();
         }
@@ -575,12 +713,56 @@ export class DomainsService extends BaseService<Domain> {
       descriptions: descriptions.size,
       domainLocations: wiki ? domainLocations.length : null,
       enemyIcons: enemyIconStats,
+      simulatedUniverse: {
+        worlds: worldDomains.size,
+        enemies: domainEnemies.filter(({ domain_id }) =>
+          worldDomains.has(domain_id),
+        ).length,
+        items: worldItemCount,
+        itemsPorMundo: linked.byWorldText,
+        itemsPorEnemigos: linked.byEnemies,
+        icons: worldIconStats,
+      },
       wiki: wiki ? ('ok' as const) : ('sin datos' as const),
     };
     this.logger.log(
-      `Fuentes de obtención sincronizadas: ${result.domains} dominios, ${result.domainItems} ítems de dominio, ${result.domainStages} dificultades de dominio, ${result.enemies} enemigos, ${result.enemyItems} ítems de enemigo, ${result.domainEnemies} enemigos de dominio, ${result.descriptions} descripciones de ítems, ${result.domainLocations ?? 'sin cambios en las'} ubicaciones de dominio, imágenes de enemigos (Cloudinary ${result.enemyIcons.cloudinary}, wiki ${result.enemyIcons.wiki}, sin imagen ${result.enemyIcons.sinImagen}, subidas ${result.enemyIcons.subidas}, estado ${result.enemyIcons.estado}), wiki: ${result.wiki}`,
+      `Fuentes de obtención sincronizadas: ${result.domains} dominios, ${result.domainItems} ítems de dominio, ${result.domainStages} dificultades de dominio, ${result.enemies} enemigos, ${result.enemyItems} ítems de enemigo, ${result.domainEnemies} enemigos de dominio, ${result.descriptions} descripciones de ítems, ${result.domainLocations ?? 'sin cambios en las'} ubicaciones de dominio, imágenes de enemigos (Cloudinary ${result.enemyIcons.cloudinary}, manuales ${result.enemyIcons.manual}, wiki ${result.enemyIcons.wiki}, sin imagen ${result.enemyIcons.sinImagen}, subidas ${result.enemyIcons.subidas}, estado ${result.enemyIcons.estado}), Universo Simulado (${result.simulatedUniverse.worlds} mundos, ${result.simulatedUniverse.enemies} enemigos, ${result.simulatedUniverse.items} ítems: ${result.simulatedUniverse.itemsPorMundo} por mundo y ${result.simulatedUniverse.itemsPorEnemigos} por enemigos; imágenes Cloudinary ${worldIconStats.cloudinary}, wiki ${worldIconStats.wiki}, sin imagen ${worldIconStats.sinImagen}, subidas ${worldIconStats.subidas}, estado ${worldIconStats.estado}), wiki: ${result.wiki}`,
     );
     return result;
+  }
+
+  /**
+   * URL original de la imagen de cada mundo del Universo Simulado según la wiki de Fandom
+   * (categoría "Simulated Universe World"). Nunca lanza: ante cualquier fallo devuelve null.
+   */
+  private async fetchWorldImageUrls(): Promise<Map<number, string> | null> {
+    const fail = (motivo: string): null => {
+      this.logger.warn(
+        `No se pudieron leer las imágenes de los mundos del Universo Simulado en la wiki: ${motivo}`,
+      );
+      return null;
+    };
+    try {
+      const titles = await this.fandomWiki.categoryMembers(
+        'Simulated Universe World',
+      );
+      if (!titles) return fail('falló la lista de mundos');
+      const pages = await this.fandomWiki.pageContents(titles);
+      if (!pages) return fail('fallaron las páginas de los mundos');
+      const fileByWorld = parseWorldImages(pages);
+      const urls = await this.fandomWiki.imageUrls([
+        ...new Set(fileByWorld.values()),
+      ]);
+      if (!urls) return fail('fallaron las URLs de las imágenes');
+      const byWorld = new Map<number, string>();
+      for (const [world, file] of fileByWorld) {
+        const url = urls.get(file);
+        if (url) byWorld.set(world, url);
+      }
+      return byWorld;
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : String(error));
+    }
   }
 
   /**
@@ -607,10 +789,12 @@ export class DomainsService extends BaseService<Domain> {
       for (const hashes of input.domainNameHashes.values()) {
         for (const hash of hashes) wanted.add(textMapKey(hash));
       }
-      for (const hash of input.enemyNameHashes.values()) wanted.add(textMapKey(hash));
+      for (const hash of input.enemyNameHashes.values())
+        wanted.add(textMapKey(hash));
       for (const hash of input.placeHashes) wanted.add(textMapKey(hash));
 
-      let englishRaw: string | null = await this.dimbreath.fetchText(TEXT_MAP_EN_PATH);
+      let englishRaw: string | null =
+        await this.dimbreath.fetchText(TEXT_MAP_EN_PATH);
       if (!englishRaw) return fail(`no se pudo descargar ${TEXT_MAP_EN_PATH}`);
       const english = extractTextMapEntries(englishRaw, wanted);
       englishRaw = null;
@@ -621,7 +805,8 @@ export class DomainsService extends BaseService<Domain> {
         const key = textMapKey(hash);
         const en = english.get(key);
         const es = input.spanishTexts.get(key);
-        if (en && es) pairs.push({ en: cleanGameText(en), es: cleanGameText(es) });
+        if (en && es)
+          pairs.push({ en: cleanGameText(en), es: cleanGameText(es) });
       }
       const translations = buildTranslationMap(pairs);
 
@@ -631,7 +816,10 @@ export class DomainsService extends BaseService<Domain> {
         for (const hash of hashes) {
           const en = english.get(textMapKey(hash));
           if (en) {
-            domainKeys.set(domainId, normalizeName(domainShortName(cleanGameText(en))));
+            domainKeys.set(
+              domainId,
+              normalizeName(domainShortName(cleanGameText(en))),
+            );
             break;
           }
         }
@@ -660,7 +848,9 @@ export class DomainsService extends BaseService<Domain> {
         const file = imageIndex.get(key);
         if (file) fileByEnemy.set(enemyId, wikiFileKey(file));
       }
-      const imageUrls = await this.fandomWiki.imageUrls([...new Set(fileByEnemy.values())]);
+      const imageUrls = await this.fandomWiki.imageUrls([
+        ...new Set(fileByEnemy.values()),
+      ]);
       if (!imageUrls) return fail('fallaron las URLs de las imágenes');
 
       const locations = new Map<number, WikiLocation[]>();
@@ -669,7 +859,9 @@ export class DomainsService extends BaseService<Domain> {
         const key = domainKeys.get(domainId);
         const found = key ? locationIndex.get(key) : undefined;
         if (!found || found.length === 0) {
-          unmatchedDomains.push(`${domainId} (${key ?? 'sin nombre en inglés'})`);
+          unmatchedDomains.push(
+            `${domainId} (${key ?? 'sin nombre en inglés'})`,
+          );
           continue;
         }
         const unique = new Map<string, WikiLocation>();
@@ -687,7 +879,10 @@ export class DomainsService extends BaseService<Domain> {
         const file = fileByEnemy.get(enemyId);
         const url = file ? imageUrls.get(file) : undefined;
         if (url) icons.set(enemyId, scaledImageUrl(url));
-        else unmatchedEnemies.push(`${enemyId} (${enemyKeys.get(enemyId) ?? 'sin nombre en inglés'})`);
+        else
+          unmatchedEnemies.push(
+            `${enemyId} (${enemyKeys.get(enemyId) ?? 'sin nombre en inglés'})`,
+          );
       }
 
       if (unmatchedDomains.length > 0) {
@@ -713,7 +908,9 @@ export class DomainsService extends BaseService<Domain> {
       take: limit,
       skip: (page - 1) * limit,
     });
-    const locationsByDomain = await this.locationsFor(data.map((domain) => domain.id));
+    const locationsByDomain = await this.locationsFor(
+      data.map((domain) => domain.id),
+    );
     return {
       data: data.map((domain) => ({
         ...domain,
@@ -725,7 +922,8 @@ export class DomainsService extends BaseService<Domain> {
 
   /** Ubicaciones de varios dominios con una sola consulta, ordenadas por mundo y zona. */
   private async locationsFor(domainIds: number[]) {
-    if (domainIds.length === 0) return new Map<number, { world: string; area: string }[]>();
+    if (domainIds.length === 0)
+      return new Map<number, { world: string; area: string }[]>();
     const rows = await this.domainLocationRepo.find({
       where: { domain_id: In(domainIds) },
     });
@@ -740,21 +938,22 @@ export class DomainsService extends BaseService<Domain> {
       );
     }
 
-    const [itemRows, enemyRows, stageRows, locationsByDomain] = await Promise.all([
-      this.domainItemRepo.find({
-        where: { domain_id: id },
-        relations: { item: true },
-      }),
-      this.domainEnemyRepo.find({
-        where: { domain_id: id },
-        relations: { enemy: true },
-      }),
-      this.domainStageRepo.find({
-        where: { domain_id: id },
-        order: { difficulty: 'ASC' },
-      }),
-      this.locationsFor([id]),
-    ]);
+    const [itemRows, enemyRows, stageRows, locationsByDomain] =
+      await Promise.all([
+        this.domainItemRepo.find({
+          where: { domain_id: id },
+          relations: { item: true },
+        }),
+        this.domainEnemyRepo.find({
+          where: { domain_id: id },
+          relations: { enemy: true },
+        }),
+        this.domainStageRepo.find({
+          where: { domain_id: id },
+          order: { difficulty: 'ASC' },
+        }),
+        this.locationsFor([id]),
+      ]);
 
     const items = itemRows
       .map((row) => ({
@@ -785,6 +984,7 @@ export class DomainsService extends BaseService<Domain> {
       name: domain.name,
       type: domain.type,
       description: domain.description,
+      icon: domain.icon,
       location: domain.location,
       locations: locationsByDomain.get(id) ?? [],
       stages: stageRows.map(toStageView),

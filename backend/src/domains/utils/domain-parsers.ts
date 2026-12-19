@@ -11,6 +11,7 @@ export const DOMAIN_TYPES = [
   'ECHO_OF_WAR',
   'STAGNANT_SHADOW',
   'CAVERN',
+  'SIMULATED_UNIVERSE',
 ] as const;
 export type DomainType = (typeof DOMAIN_TYPES)[number];
 

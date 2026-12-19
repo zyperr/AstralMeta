@@ -14,11 +14,26 @@ import { DomainItem } from '../domains/entities/domain-item.entity.js';
 import { EnemyItem } from '../domains/entities/enemy-item.entity.js';
 import { DomainStage } from '../domains/entities/domain-stage.entity.js';
 import { DomainLocation } from '../domains/entities/domain-location.entity.js';
+import { DomainEnemy } from '../domains/entities/domain-enemy.entity.js';
+import type { Enemy } from '../domains/entities/enemy.entity.js';
 import { groupLocationsByDomain } from '../domains/utils/domain-locations.js';
 import { toStageView } from '../domains/utils/domain-stages.js';
 import { BaseService } from '../common/base.service.js';
 import { toStarRailResUrl } from '../common/star-rail-res.js';
 import { PROGRESSION_SUBTYPES } from './progression-subtypes.js';
+
+/** Forma pública de un enemigo en las respuestas de /items/:id. */
+function toEnemyView(enemy: Enemy) {
+  return {
+    id: enemy.id,
+    name: enemy.name,
+    icon: enemy.icon,
+    rank: enemy.rank,
+    weaknesses: enemy.weaknesses ?? [],
+    resistances: enemy.resistances,
+    description: enemy.description,
+  };
+}
 
 @Injectable()
 export class ItemsService extends BaseService<Item> {
@@ -37,6 +52,8 @@ export class ItemsService extends BaseService<Item> {
     private readonly domainStageRepository: Repository<DomainStage>,
     @InjectRepository(DomainLocation)
     private readonly domainLocationRepository: Repository<DomainLocation>,
+    @InjectRepository(DomainEnemy)
+    private readonly domainEnemyRepository: Repository<DomainEnemy>,
   ) {
     super(itemsRepository);
   }
@@ -166,9 +183,9 @@ export class ItemsService extends BaseService<Item> {
       }),
     ]);
 
-    // Una sola consulta para las dificultades y otra para las ubicaciones de todos los dominios.
+    // Una sola consulta para las dificultades, otra para las ubicaciones y otra para los enemigos de todos los dominios.
     const domainIds = domainRows.map((row) => row.domain_id);
-    const [stageRows, locationRows] =
+    const [stageRows, locationRows, domainEnemyRows] =
       domainIds.length > 0
         ? await Promise.all([
             this.domainStageRepository.find({
@@ -178,8 +195,12 @@ export class ItemsService extends BaseService<Item> {
             this.domainLocationRepository.find({
               where: { domain_id: In(domainIds) },
             }),
+            this.domainEnemyRepository.find({
+              where: { domain_id: In(domainIds) },
+              relations: { enemy: true },
+            }),
           ])
-        : [[], []];
+        : [[], [], []];
     const locationsByDomain = groupLocationsByDomain(locationRows);
 
     return {
@@ -195,6 +216,7 @@ export class ItemsService extends BaseService<Item> {
         id: row.domain.id,
         name: row.domain.name,
         type: row.domain.type,
+        icon: row.domain.icon,
         location: row.domain.location,
         locations: locationsByDomain.get(row.domain_id) ?? [],
         minWorldLevel: row.min_world_level,
@@ -202,17 +224,13 @@ export class ItemsService extends BaseService<Item> {
         stages: stageRows
           .filter((stage) => stage.domain_id === row.domain_id)
           .map(toStageView),
+        enemies: domainEnemyRows
+          .filter((enemyRow) => enemyRow.domain_id === row.domain_id)
+          .map((enemyRow) => toEnemyView(enemyRow.enemy))
+          .sort((a, b) => a.name.localeCompare(b.name, 'es')),
       })),
       enemies: enemyRows
-        .map((row) => ({
-          id: row.enemy.id,
-          name: row.enemy.name,
-          icon: row.enemy.icon,
-          rank: row.enemy.rank,
-          weaknesses: row.enemy.weaknesses ?? [],
-          resistances: row.enemy.resistances,
-          description: row.enemy.description,
-        }))
+        .map((row) => toEnemyView(row.enemy))
         .sort((a, b) => a.name.localeCompare(b.name, 'es')),
     };
   }
