@@ -1,3 +1,4 @@
+import { apiUrl } from "../../core/utils/api";
 import { CACHE_TAGS } from "../../core/utils/cache-tags";
 
 /**
@@ -8,7 +9,7 @@ import { CACHE_TAGS } from "../../core/utils/cache-tags";
  */
 export async function GET() {
   try {
-    const res = await fetch(`${process.env.API_URL}search/index`, {
+    const res = await fetch(apiUrl("search/index"), {
       next: { revalidate: 300, tags: [CACHE_TAGS.searchIndex] },
     });
     if (!res.ok) throw new Error(`El backend respondió ${res.status}`);
