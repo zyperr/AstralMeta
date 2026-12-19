@@ -1,5 +1,11 @@
 import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn, type Relation } from 'typeorm';
-import { Character } from './character.entity.js'; 
+import { Character } from './character.entity.js';
+import type { ApiSkillTreeLevel } from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
+
+/** Nivel de un rastro tal como se guarda: los materiales ya vienen convertidos a { item_id, quantity }. */
+export type SkillTreeLevel = Omit<ApiSkillTreeLevel, 'materials'> & {
+  materials: { item_id: number; quantity: number }[];
+};
 
 @Entity('character_skill_trees')
 export class CharacterSkillTree {
@@ -17,10 +23,10 @@ export class CharacterSkillTree {
   pre_points: number[]; 
 
   @Column({ type: 'jsonb', default: [] })
-  levels: any[]; // Aquí va la información de materiales y requisitos por nivel
+  levels: SkillTreeLevel[]; // Aquí va la información de materiales y requisitos por nivel
 
   @Column({ type: 'varchar', nullable: true })
-  icon: string;
+  icon: string | null;
 
   @ManyToOne(() => Character, (character) => character.skill_trees, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'character_id' })

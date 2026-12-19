@@ -60,11 +60,17 @@ export interface ApiSkill {
 }
 
 // --- ÁRBOL DE HABILIDADES (US-04) ---
+/** Nivel de un rastro: se conservan las claves extra de la API para guardarlas tal cual como JSONB. */
+export interface ApiSkillTreeLevel {
+  materials: ApiMaterial[];
+  [key: string]: unknown;
+}
+
 export interface ApiSkillTree {
   id: number;
   max_level: number;
   anchor: string;
   pre_points: string[];
-  levels: any[]; // Lo dejamos como any[] para que PostgreSQL lo guarde directo como JSONB
+  levels: ApiSkillTreeLevel[];
   icon: string;
 }
