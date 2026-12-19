@@ -1,166 +1,126 @@
-import type { CSSProperties, ReactNode } from "react";
-import { ELEMENTS } from "../../../core/utils/game.meta";
-import { FOCUS_RING } from "../../../core/utils/ui";
 import type {
-  EnemyResistance,
+  DomainType,
   MaterialDetail,
   MaterialDomain,
-  MaterialEnemy,
 } from "../interfaces/material.interface";
-import { DOMAIN_LABEL, ENEMY_RANK_LABEL, worldLevelLabel } from "../utils/material.utils";
+import { H2, PANEL } from "../utils/material.styles";
+import {
+  DOMAIN_LABEL,
+  DOMAINS_WITHOUT_WORLD_LEVEL,
+  domainShortName,
+  worldLevelLabel,
+} from "../utils/material.utils";
 import { DifficultyPicker } from "./DifficultyPicker";
+import { DomainEnemies } from "./DomainEnemies";
 import { EnemyPortrait } from "./EnemyPortrait";
+import { Card } from "./SectionCard";
+import { TreeDisclosure } from "./TreeDisclosure";
 
-/** Línea de latón con rombo bajo los títulos (igual que PageHeader). */
-const HEADING_RULE =
-  "relative before:absolute before:bottom-[-4px] before:left-0 before:size-[9px] before:rotate-45 before:bg-brass after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-linear-to-r after:from-brass after:via-line after:via-35% after:to-transparent";
-const H2 = `font-display text-2xl font-semibold pb-3 ${HEADING_RULE}`;
-
-const PANEL = "border border-line bg-hull px-4 py-3";
-
-/** Tarjeta con esquinas cortadas y borde de 1 px (el borde real se recortaría en las esquinas). */
-function Card({ children }: { children: ReactNode }) {
+function LocationText({ location }: { location: MaterialDomain["locations"][number] }) {
   return (
-    <div className="relative">
-      <span aria-hidden="true" className="chamfer absolute inset-0 block bg-line-strong" />
-      <div className="chamfer relative m-px min-w-0 bg-hull p-4">{children}</div>
-    </div>
+    <>
+      <span className="text-mute">{location.world}</span>
+      <span aria-hidden="true" className="text-faint">
+        {" · "}
+      </span>
+      <span className="sr-only">, </span>
+      <span className="text-soft">{location.area}</span>
+    </>
   );
 }
 
-function percent(value: number): string {
-  return `${Math.round(value * 100)} %`;
-}
+function DomainCard({ type, domain }: { type: DomainType; domain: MaterialDomain }) {
+  const { name, icon, enemies, locations, stages, varies, staminaPerWave, droppingEnemies } = domain;
+  const isSimulatedUniverse = type === "SIMULATED_UNIVERSE";
+  const hideWorldLevel = DOMAINS_WITHOUT_WORLD_LEVEL.includes(type);
+  const showFooter = stages.length > 0 || !hideWorldLevel;
+  const single = locations.length === 1 ? locations[0] : null;
 
-function resistancesLabel(resistances: EnemyResistance[]): string {
-  return resistances
-    .map(({ element, value }) => `${ELEMENTS[element].label} ${percent(value)}`)
-    .join(", ");
-}
-
-function DomainCard({ domain }: { domain: MaterialDomain }) {
-  const { name, locations, stages, varies, staminaPerWave } = domain;
   return (
     <Card>
-      <p className="font-body font-semibold break-words text-ivory">{name}</p>
+      <div className="flex items-center gap-3">
+        {icon && <EnemyPortrait icon={icon} name={name} size={48} />}
+        <p
+          className="min-w-0 flex-1 min-h-[2lh] font-body font-semibold break-words text-ivory line-clamp-2"
+          title={name}
+        >
+          {domainShortName(name)}
+        </p>
+      </div>
 
-      {locations.length > 0 && (
-        <div className="mt-2">
-          <p className="text-xs tracking-wide text-mute uppercase">Ubicaciones</p>
-          <ul className="mt-1 grid gap-0.5 text-sm">
+      <div className="mt-3 grid gap-2">
+        {single && (
+          <div className="min-w-0">
+            <p className="text-xs tracking-wide text-mute uppercase">Ubicación</p>
+            <p
+              className="mt-0.5 truncate text-sm"
+              title={`${single.world} · ${single.area}`}
+            >
+              <LocationText location={single} />
+            </p>
+          </div>
+        )}
+        {locations.length > 1 && (
+          <TreeDisclosure label="Ubicaciones" count={locations.length}>
             {locations.map((location) => (
-              <li key={`${location.world}-${location.area}`} className="min-w-0 break-words">
-                <span className="text-mute">{location.world}</span>
-                <span aria-hidden="true" className="text-faint">
-                  {" · "}
-                </span>
-                <span className="sr-only">, </span>
-                <span className="text-soft">{location.area}</span>
+              <li
+                key={`${location.world}-${location.area}`}
+                className="min-w-0 text-sm break-words"
+              >
+                <LocationText location={location} />
               </li>
             ))}
-          </ul>
-        </div>
-      )}
+          </TreeDisclosure>
+        )}
 
-      {varies && (
-        <p className="mt-2 text-xs text-mute">
-          Las dificultades pueden variar según la ubicación.
-        </p>
-      )}
+        {varies && (
+          <p className="text-xs text-mute">Las dificultades pueden variar según la ubicación.</p>
+        )}
 
-      <div className="mt-4 border-t border-line pt-4">
-        {stages.length > 0 ? (
-          <DifficultyPicker stages={stages} staminaPerWave={staminaPerWave} domainName={name} />
+        {isSimulatedUniverse ? (
+          droppingEnemies > 0 && (
+            <p className="text-xs text-mute">
+              {droppingEnemies === 1
+                ? "1 enemigo lo suelta aquí"
+                : `${droppingEnemies} enemigos lo sueltan aquí`}
+            </p>
+          )
         ) : (
-          <p className="font-mono text-sm text-brass">
-            {worldLevelLabel(domain.minWorldLevel, domain.maxWorldLevel)}
-          </p>
+          <DomainEnemies enemies={enemies} />
         )}
       </div>
+
+      {showFooter && (
+        <div className="mt-auto pt-4">
+          <div className="border-t border-line pt-4">
+            {stages.length > 0 ? (
+              <DifficultyPicker
+                stages={stages}
+                staminaPerWave={staminaPerWave}
+                domainName={name}
+              />
+            ) : (
+              <p className="font-mono text-sm text-brass">
+                {worldLevelLabel(domain.minWorldLevel, domain.maxWorldLevel)}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
 
-function EnemyItem({ enemy }: { enemy: MaterialEnemy }) {
-  const rankLabel = ENEMY_RANK_LABEL[enemy.rank];
-  const hasDetails = enemy.description.length > 0 || enemy.resistances.length > 0;
-
-  return (
-    <li className={PANEL}>
-      <div className="flex min-w-0 items-start gap-3">
-        <EnemyPortrait icon={enemy.icon} name={enemy.name} size={56} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="min-w-0 font-body font-semibold break-words text-ivory">{enemy.name}</p>
-            {rankLabel && (
-              <span className="slant bg-brass px-3 py-0.5 text-xs font-semibold text-void">
-                {rankLabel}
-              </span>
-            )}
-          </div>
-
-          {enemy.weaknesses.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-mute">
-                {enemy.weaknesses.length > 1 ? "Debilidades:" : "Debilidad:"}
-              </span>
-              <ul className="contents">
-                {enemy.weaknesses.map((id) => (
-                  <li
-                    key={id}
-                    style={{ "--el": ELEMENTS[id].color } as CSSProperties}
-                    className="inline-flex items-center gap-1.5 rounded-xs border border-line px-2 py-0.5 text-xs"
-                  >
-                    <span aria-hidden="true" className="size-2 rotate-45 bg-(--el)" />
-                    <span style={{ color: ELEMENTS[id].text }}>{ELEMENTS[id].label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {hasDetails && (
-        <details className="group mt-3 border-t border-line pt-2">
-          <summary
-            className={`flex min-h-9 cursor-pointer items-center gap-1.5 text-sm text-mute select-none hover:text-ivory ${FOCUS_RING}`}
-          >
-            <span
-              aria-hidden="true"
-              className="inline-block transition-transform group-open:rotate-90"
-            >
-              ▸
-            </span>
-            Detalles
-          </summary>
-          <div className="mt-2 grid gap-2 text-sm">
-            {enemy.description.map((paragraph, i) => (
-              <p key={i} className="break-words text-soft">
-                {paragraph}
-              </p>
-            ))}
-            {enemy.resistances.length > 0 && (
-              <p className="break-words text-mute">
-                Resistencias: {resistancesLabel(enemy.resistances)}
-              </p>
-            )}
-          </div>
-        </details>
-      )}
-    </li>
-  );
-}
-
 /**
- * Fuentes del material: dominios (por tipo), enemigos y, si no hay ninguno de los dos,
- * el texto "comeFrom" que trae el juego. Cada sección se oculta si no tiene datos.
+ * Fuentes del material: dominios (por tipo) y, si no hay dominios ni enemigos, el texto
+ * "comeFrom" que trae el juego. Los enemigos van en MaterialEnemies. Cada sección se oculta
+ * si no tiene datos.
  */
 export function MaterialSources({ material }: { material: MaterialDetail }) {
   const { domainGroups, enemies, comeFrom } = material;
   const hasDomains = domainGroups.length > 0;
-  const hasEnemies = enemies.length > 0;
-  const showComeFrom = !hasDomains && !hasEnemies && comeFrom.length > 0;
+  const totalDomains = domainGroups.reduce((sum, group) => sum + group.domains.length, 0);
+  const showComeFrom = !hasDomains && enemies.length === 0 && comeFrom.length > 0;
 
   return (
     <>
@@ -168,36 +128,29 @@ export function MaterialSources({ material }: { material: MaterialDetail }) {
         <section aria-labelledby="domains-heading">
           <h2 id="domains-heading" className={H2}>
             Dónde conseguirlo
+            <span className="ml-2 align-middle font-mono text-base font-medium text-mute">
+              {totalDomains}
+            </span>
           </h2>
           <div className="mt-5 grid gap-5">
             {domainGroups.map(({ type, domains }) => (
               <div key={type}>
                 <h3 className="font-body text-lg font-semibold text-ivory">
                   {DOMAIN_LABEL[type]}
+                  <span className="ml-2 align-middle font-mono text-sm font-medium text-mute">
+                    {domains.length}
+                  </span>
                 </h3>
-                <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3">
+                <ul className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {domains.map((domain) => (
                     <li key={domain.key} className="min-w-0">
-                      <DomainCard domain={domain} />
+                      <DomainCard type={type} domain={domain} />
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
-        </section>
-      )}
-
-      {hasEnemies && (
-        <section aria-labelledby="enemies-heading" className={hasDomains ? "mt-10" : ""}>
-          <h2 id="enemies-heading" className={H2}>
-            Enemigos que lo sueltan
-          </h2>
-          <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-2">
-            {enemies.map((enemy) => (
-              <EnemyItem key={enemy.id} enemy={enemy} />
-            ))}
-          </ul>
         </section>
       )}
 

@@ -117,7 +117,12 @@ describe("toMaterialDetail", () => {
       domains: [{ id: 1, name: "Cáliz", type: "CALYX_GOLDEN", minWorldLevel: 0, maxWorldLevel: null }],
       enemies: [{ id: 5, name: "Enemigo" }],
     });
-    expect(result?.domainGroups[0].domains[0]).toMatchObject({ locations: [], stages: [] });
+    expect(result?.domainGroups[0].domains[0]).toMatchObject({
+      locations: [],
+      stages: [],
+      icon: null,
+      enemies: [],
+    });
     expect(result?.enemies[0]).toMatchObject({
       icon: null,
       rank: "NORMAL",
@@ -188,6 +193,150 @@ describe("dominios agrupados por nombre", () => {
       (result?.domainGroups ?? []).map((g) => [g.type, g.domains[0].staminaPerWave]),
     );
     expect(flags).toEqual({ CALYX_GOLDEN: true, CALYX_CRIMSON: true, STAGNANT_SHADOW: false });
+  });
+});
+
+describe("Universo Simulado y datos de dominio", () => {
+  const world = (over: Partial<MaterialDomainApi> & { id: number }) =>
+    domain({
+      name: "Universo Simulado: Mundo 3",
+      type: "SIMULATED_UNIVERSE",
+      stages: [],
+      ...over,
+    });
+  const domainsOf = (domains: MaterialDomainApi[]) =>
+    toMaterialDetail(detailOf(domains))?.domainGroups ?? [];
+
+  it("SIMULATED_UNIVERSE queda último tras CAVERN, sin aviso; un tipo desconocido se omite", () => {
+    const groups = domainsOf([
+      world({ id: 130 }),
+      domain({ id: 2, name: "Caverna", type: "CAVERN" }),
+      domain({ id: 3, name: "Cáliz" }),
+    ]);
+    expect(groups.map((g) => g.type)).toEqual(["CALYX_GOLDEN", "CAVERN", "SIMULATED_UNIVERSE"]);
+    expect(console.warn).not.toHaveBeenCalled();
+
+    const withUnknown = domainsOf([world({ id: 130 }), domain({ id: 9, type: "OTRO" })]);
+    expect(withUnknown.map((g) => g.type)).toEqual(["SIMULATED_UNIVERSE"]);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("icon se toma del dominio, el primer no nulo por id, y null si falta", () => {
+    const single = domainsOf([world({ id: 130, icon: "https://res.cloudinary.com/w3.png" })]);
+    expect(single[0].domains[0].icon).toBe("https://res.cloudinary.com/w3.png");
+
+    const grouped = domainsOf([
+      domain({ id: 30, icon: "https://x/30.png" }),
+      domain({ id: 20, icon: "https://x/20.png" }),
+      domain({ id: 10, icon: null }),
+    ]);
+    expect(grouped[0].domains[0].icon).toBe("https://x/20.png");
+
+    expect(domainsOf([domain({ id: 1 })])[0].domains[0].icon).toBeNull();
+    expect(domainsOf([domain({ id: 1, icon: null })])[0].domains[0].icon).toBeNull();
+  });
+
+  it("enemies del dominio: mapea rango y debilidades, agrupa formas y ordena por rango", () => {
+    const [group] = domainsOf([
+      world({
+        id: 130,
+        enemies: [
+          enemy({ id: 5, name: "Mara (error)", weaknesses: ["Fire"] }),
+          enemy({ id: 4, name: "Mara", weaknesses: ["Fire"] }),
+          enemy({ id: 8, name: "Zeta" }),
+          enemy({ id: 9, name: "Jefe", rank: "BOSS", weaknesses: ["Ice", "Physical"] }),
+        ],
+      }),
+    ]);
+    const enemies = group.domains[0].enemies;
+    expect(enemies.map((e) => e.name)).toEqual(["Jefe", "Mara", "Zeta"]);
+    expect(enemies[0]).toMatchObject({ rank: "BOSS", weaknesses: ["physical", "ice"] });
+    expect(enemies[1]).toMatchObject({ id: 4, ids: [4, 5] });
+  });
+
+  it("enemies no repite ids entre dominios agrupados", () => {
+    const [group] = domainsOf([
+      domain({ id: 1, enemies: [enemy({ id: 7, name: "Lanza" })] }),
+      domain({ id: 2, enemies: [enemy({ id: 7, name: "Lanza" }), enemy({ id: 8, name: "Arco" })] }),
+    ]);
+    const enemies = group.domains[0].enemies;
+    expect(enemies.map((e) => e.id)).toEqual([8, 7]);
+    expect(enemies.find((e) => e.id === 7)?.ids).toEqual([7]);
+  });
+
+  it("enemies ausente da lista vacía", () => {
+    expect(domainsOf([domain({ id: 1 })])[0].domains[0].enemies).toEqual([]);
+  });
+
+  it("icon y enemies no cuentan para varies", () => {
+    const [group] = domainsOf([
+      domain({ id: 1, icon: "https://x/1.png", enemies: [enemy({ id: 1 })] }),
+      domain({ id: 2, icon: null, enemies: [] }),
+    ]);
+    expect(group.domains[0].varies).toBe(false);
+  });
+});
+
+describe("mundos del Universo Simulado", () => {
+  const COMPANIA = "de la Compañía Teatral de Terrores";
+  const mundo = (id: number, n: number, enemies: MaterialEnemyApi[]) =>
+    domain({
+      id,
+      name: `Universo Simulado: Mundo ${n}`,
+      type: "SIMULATED_UNIVERSE",
+      stages: [],
+      enemies,
+    });
+  const result = () =>
+    toMaterialDetail(
+      detailOf(
+        [
+          mundo(130, 9, [
+            enemy({ id: 3003010, name: `Achicharrado ${COMPANIA}` }),
+            enemy({ id: 3003022, name: `Gorila Dulce ${COMPANIA} (error)` }),
+            enemy({ id: 8003010, name: "Hielo del Espacio Exterior" }),
+          ]),
+          mundo(120, 3, [enemy({ id: 3003012, name: `Achicharrado ${COMPANIA} (error)` })]),
+          domain({ id: 1, enemies: [enemy({ id: 3003010, name: `Achicharrado ${COMPANIA}` })] }),
+        ],
+        [
+          enemy({ id: 3003010, name: `Achicharrado ${COMPANIA}` }),
+          enemy({ id: 3003012, name: `Achicharrado ${COMPANIA} (error)` }),
+          enemy({ id: 3003020, name: `Gorila Dulce ${COMPANIA}` }),
+          enemy({ id: 3001010, name: `Crupier ${COMPANIA}` }),
+        ],
+      ),
+    );
+
+  it("marca en cada enemigo los mundos donde aparece, sin repetir y ascendentes", () => {
+    const byName = Object.fromEntries((result()?.enemies ?? []).map((e) => [e.name.split(" ")[0], e]));
+    expect(byName.Achicharrado.worlds).toEqual([3, 9]);
+    expect(byName.Gorila.worlds).toEqual([9]);
+    expect(byName.Crupier.worlds).toEqual([]);
+  });
+
+  it("no agrega al ítem los enemigos que solo están en el mundo", () => {
+    const enemies = result()?.enemies ?? [];
+    expect(enemies).toHaveLength(3);
+    expect(enemies.some((e) => e.name.startsWith("Hielo"))).toBe(false);
+  });
+
+  it("calcula world y droppingEnemies de cada mundo, y deja null/0 en otros tipos", () => {
+    const groups = result()?.domainGroups ?? [];
+    const worlds = groups.find((g) => g.type === "SIMULATED_UNIVERSE")?.domains ?? [];
+    expect(worlds.map((d) => [d.world, d.droppingEnemies])).toEqual([
+      [3, 1],
+      [9, 2],
+    ]);
+    const calyx = groups.find((g) => g.type === "CALYX_GOLDEN")?.domains[0];
+    expect(calyx).toMatchObject({ world: null, droppingEnemies: 0 });
+  });
+
+  it("world es null si el nombre no trae número", () => {
+    const [group] = toMaterialDetail(
+      detailOf([domain({ id: 5, name: "Universo Simulado: Raro", type: "SIMULATED_UNIVERSE", stages: [] })]),
+    )?.domainGroups ?? [];
+    expect(group.domains[0].world).toBeNull();
   });
 });
 
@@ -264,18 +413,40 @@ describe("enemigos", () => {
     });
   });
 
-  it("deja separados los enemigos con distintas debilidades o resistencias", () => {
+  it("une las formas del mismo enemigo aunque difieran en debilidades o resistencias", () => {
     const result = toMaterialDetail(
       detailOf(
         [],
         [
           enemy({ id: 1, name: "Lanza", weaknesses: ["Fire"] }),
-          enemy({ id: 2, name: "Lanza", weaknesses: ["Ice"] }),
-          enemy({ id: 3, name: "Lanza", weaknesses: ["Fire"], resistances: { Ice: 0.2 } }),
+          enemy({ id: 2, name: "Lanza (error)", weaknesses: ["Fire", "Ice"] }),
+          enemy({ id: 3, name: "Lanza: Final", weaknesses: ["Fire"], resistances: { Ice: 0.2 } }),
         ],
       ),
     );
-    expect(result?.enemies.map((e) => e.ids)).toEqual([[1], [2], [3]]);
+    expect(result?.enemies).toHaveLength(1);
+    expect(result?.enemies[0]).toMatchObject({
+      name: "Lanza",
+      ids: [1, 2, 3],
+      weaknesses: ["fire"],
+      weaknessesVary: true,
+      resistances: [{ element: "ice", value: 0.2 }],
+      resistancesVary: false,
+    });
+    expect(result?.enemies[0].formSets).toHaveLength(2);
+  });
+
+  it("deja separadas las variantes con distinto icono y las ordena de forma estable", () => {
+    const result = toMaterialDetail(
+      detailOf(
+        [],
+        [
+          enemy({ id: 7, name: "Lanza", icon: "https://x/b.png" }),
+          enemy({ id: 4, name: "Lanza (error)", icon: "https://x/a.png" }),
+        ],
+      ),
+    );
+    expect(result?.enemies.map((e) => e.id)).toEqual([4, 7]);
   });
 });
 

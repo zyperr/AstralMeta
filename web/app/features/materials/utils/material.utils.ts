@@ -33,7 +33,14 @@ export const DOMAIN_ORDER: readonly DomainType[] = [
   "ECHO_OF_WAR",
   "STAGNANT_SHADOW",
   "CAVERN",
+  "SIMULATED_UNIVERSE",
 ];
+
+/**
+ * Tipos de dominio cuyo rango de Nivel de Equilibrio no es un dato real (el backend manda
+ * 0 / null), así que la tarjeta no lo muestra.
+ */
+export const DOMAINS_WITHOUT_WORLD_LEVEL: readonly DomainType[] = ["SIMULATED_UNIVERSE"];
 
 export const DOMAIN_LABEL: Record<DomainType, string> = {
   CALYX_GOLDEN: "Cáliz (oro)",
@@ -41,7 +48,19 @@ export const DOMAIN_LABEL: Record<DomainType, string> = {
   ECHO_OF_WAR: "Eco de la guerra",
   STAGNANT_SHADOW: "Sombra estancada",
   CAVERN: "Caverna de la corrosión",
+  SIMULATED_UNIVERSE: "Universo Simulado",
 };
+
+/**
+ * Nombre del dominio sin el prefijo del tipo ("Cáliz (oro): Flor de éter" -> "Flor de éter"),
+ * porque el grupo ya lo dice. Sin prefijo (o si no queda nada después) devuelve el nombre tal cual.
+ */
+export function domainShortName(name: string): string {
+  const index = name.indexOf(": ");
+  if (index === -1) return name;
+  const short = name.slice(index + 2).trim();
+  return short === "" ? name : short;
+}
 
 /** Rarezas de mayor a menor, para los filtros. */
 export const RARITY_ORDER: readonly MaterialRarity[] = [5, 4, 3, 2, 1];
@@ -96,4 +115,25 @@ export function availabilityLabel(stages: DomainStage[]): string | null {
   if (first === 0) return `Disponible hasta la dificultad ${to}`;
   if (last === stages.length - 1) return `Disponible desde la dificultad ${from}`;
   return `Disponible en las dificultades ${from}–${to}`;
+}
+
+/**
+ * Texto de los mundos del Universo Simulado ("Mundo 9", "Mundos 3, 9", "Mundos 1–3, 6, 8").
+ * Los tramos de 3 o más mundos consecutivos se abrevian con guion largo; de dos van con coma.
+ * Sin mundos devuelve "".
+ */
+export function worldsLabel(worlds: number[]): string {
+  const sorted = [...new Set(worlds)].sort((a, b) => a - b);
+  if (sorted.length === 0) return "";
+  if (sorted.length === 1) return `Mundo ${sorted[0]}`;
+
+  const parts: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let end = i;
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end++;
+    if (end - i >= 2) parts.push(`${sorted[i]}–${sorted[end]}`);
+    else for (let k = i; k <= end; k++) parts.push(String(sorted[k]));
+    i = end + 1;
+  }
+  return `Mundos ${parts.join(", ")}`;
 }

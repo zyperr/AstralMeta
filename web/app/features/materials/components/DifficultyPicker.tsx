@@ -12,11 +12,13 @@ interface DifficultyPickerProps {
   domainName: string;
 }
 
-const MARK = "relative grid size-10 flex-none place-items-center font-display text-sm font-semibold";
+const MARK =
+  "relative grid h-10 min-w-0 flex-1 place-items-center font-display text-sm font-semibold";
 
 /**
- * Selector de dificultad de un dominio. Riel vertical de marcas con números romanos
- * (como en el juego) y, al lado, los datos de la dificultad elegida.
+ * Selector de dificultad de un dominio. Una fila de marcas con números romanos (como en el
+ * juego), tipo control segmentado, y debajo los datos de la dificultad elegida y una línea de
+ * estado con alto reservado para que las tarjetas queden del mismo tamaño.
  */
 export function DifficultyPicker({ stages, staminaPerWave, domainName }: DifficultyPickerProps) {
   const [selected, setSelected] = useState(() => defaultStageIndex(stages));
@@ -27,6 +29,7 @@ export function DifficultyPicker({ stages, staminaPerWave, domainName }: Difficu
 
   const stage = stages[Math.min(selected, stages.length - 1)];
   const availability = availabilityLabel(stages);
+  const hasMissingStages = stages.some((s) => !s.dropsMaterial);
 
   function select(index: number) {
     setSelected(index);
@@ -59,18 +62,14 @@ export function DifficultyPicker({ stages, staminaPerWave, domainName }: Difficu
   }
 
   return (
-    <div className="flex min-w-0 gap-3">
+    <div className="min-w-0">
       <div
         role="radiogroup"
         aria-label={`Dificultad de ${domainName}`}
         aria-controls={panelId}
         onKeyDown={onKeyDown}
-        className="relative flex w-11 flex-none flex-col items-center gap-2"
+        className="flex gap-1.5"
       >
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-5 left-1/2 w-px -translate-x-1/2 bg-line"
-        />
         {stages.map((item, index) => {
           const checked = index === selected;
           const roman = toRoman(item.difficulty);
@@ -89,18 +88,6 @@ export function DifficultyPicker({ stages, staminaPerWave, domainName }: Difficu
               onClick={() => setSelected(index)}
               className={`${MARK} ${FOCUS_RING}`}
             >
-              {checked && (
-                <span
-                  aria-hidden="true"
-                  style={{ "--cut": "11px" } as CSSProperties}
-                  className="chamfer absolute -inset-[3px] bg-brass"
-                >
-                  <span
-                    style={{ "--cut": "9px" } as CSSProperties}
-                    className="chamfer absolute inset-px bg-void"
-                  />
-                </span>
-              )}
               <span
                 aria-hidden="true"
                 style={{ "--cut": "8px" } as CSSProperties}
@@ -130,19 +117,19 @@ export function DifficultyPicker({ stages, staminaPerWave, domainName }: Difficu
         })}
       </div>
 
-      <div id={panelId} aria-live="polite" className="min-w-0 flex-1 py-1">
+      <div id={panelId} aria-live="polite" className="mt-3 min-w-0">
         <dl className="grid gap-1.5 text-sm">
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-mute">Nivel de Equilibrio</dt>
-            <dd className="font-mono font-medium text-brass">{stage.worldLevel}</dd>
+            <dd className="font-mono font-medium text-brass tabular-nums">{stage.worldLevel}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-mute">Nivel de enemigos</dt>
-            <dd className="font-mono font-medium text-brass">{stage.enemyLevel}</dd>
+            <dd className="font-mono font-medium text-brass tabular-nums">{stage.enemyLevel}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-mute">Poder trazacaminos</dt>
-            <dd className="font-mono font-medium whitespace-nowrap text-brass">
+            <dd className="font-mono font-medium whitespace-nowrap text-brass tabular-nums">
               {stage.staminaCost}
               {staminaPerWave && (
                 <span className="font-body text-xs font-normal text-mute"> por oleada</span>
@@ -151,24 +138,19 @@ export function DifficultyPicker({ stages, staminaPerWave, domainName }: Difficu
           </div>
         </dl>
 
-        <p
-          className={`mt-3 flex items-start gap-2 text-sm ${
-            stage.dropsMaterial ? "text-ivory" : "text-faint"
-          }`}
-        >
-          {stage.dropsMaterial && (
-            <span
-              aria-hidden="true"
-              className="mt-[7px] size-2 flex-none rotate-45 bg-brass"
-            />
-          )}
-          <span>
-            {stage.dropsMaterial
-              ? "Suelta este material"
-              : "No suelta este material en esta dificultad"}
-          </span>
-        </p>
-        {availability && <p className="mt-1 text-xs text-mute">{availability}</p>}
+        {hasMissingStages && (
+          <p className="mt-3 min-h-[2lh] text-xs">
+            {stage.dropsMaterial ? (
+              availability && <span className="text-mute">{availability}.</span>
+            ) : (
+              <span className="text-faint">
+                <span aria-hidden="true">— </span>
+                No lo suelta en esta dificultad.
+                {availability && ` ${availability}.`}
+              </span>
+            )}
+          </p>
+        )}
       </div>
     </div>
   );

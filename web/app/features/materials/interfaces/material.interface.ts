@@ -9,7 +9,8 @@ export type DomainType =
   | "CALYX_CRIMSON"
   | "ECHO_OF_WAR"
   | "STAGNANT_SHADOW"
-  | "CAVERN";
+  | "CAVERN"
+  | "SIMULATED_UNIVERSE";
 
 /**
  * Un material tal como lo devuelve GET /items/materials y GET /items/:id.
@@ -47,7 +48,9 @@ export interface DomainStageApi {
  * Mantener sincronizado con backend/src/items/items.service.ts.
  * `minWorldLevel` / `maxWorldLevel` son el rango de Nivel de Equilibrio en que ESTE material
  * cae en el dominio (no el del dominio). El campo `location` está deprecado (siempre null): no se usa.
- * `locations` y `stages` pueden faltar en respuestas viejas.
+ * `locations`, `stages`, `icon` y `enemies` pueden faltar en respuestas viejas.
+ * Los mundos del Universo Simulado (SIMULATED_UNIVERSE) no tienen `stages` ni `locations`, y su
+ * rango de Equilibrio (0 / null) no es un dato real.
  */
 export interface MaterialDomainApi {
   id: number;
@@ -57,6 +60,10 @@ export interface MaterialDomainApi {
   minWorldLevel: number;
   maxWorldLevel: number | null;
   stages?: DomainStageApi[];
+  /** URL absoluta (Cloudinary); hoy solo la tienen los mundos del Universo Simulado. */
+  icon?: string | null;
+  /** Enemigos del dominio, con el mismo formato que los del material. */
+  enemies?: MaterialEnemyApi[];
 }
 
 /**
@@ -135,6 +142,20 @@ export interface MaterialDomain {
   varies: boolean;
   /** Cálices: el costo de Poder trazacaminos es por oleada. */
   staminaPerWave: boolean;
+  /** Primer icono no nulo del grupo (por id ascendente); null si ninguno lo trae. */
+  icon: string | null;
+  /** Enemigos de todos los ids agrupados, sin repetir id y con las formas agrupadas. */
+  enemies: MaterialEnemy[];
+  /**
+   * Número de mundo del Universo Simulado ("Universo Simulado: Mundo 9" -> 9). null en los demás
+   * tipos de dominio o si el nombre no trae el número.
+   */
+  world: number | null;
+  /**
+   * Cuántas tarjetas de `MaterialDetail.enemies` (los que sueltan el material) coinciden con algún
+   * enemigo de este dominio. Solo se calcula para SIMULATED_UNIVERSE; 0 en el resto.
+   */
+  droppingEnemies: number;
 }
 
 /** Dominios del mismo tipo (Cáliz, Eco de la guerra…), en el orden de DOMAIN_ORDER. */
@@ -151,11 +172,10 @@ export interface EnemyResistance {
   value: number;
 }
 
-export interface MaterialEnemy {
-  /** El id más bajo de las variantes idénticas que se agrupan. */
+/** Una forma tal como viene de la API, ya adaptada (antes de agrupar). */
+export interface MaterialEnemyForm {
   id: number;
-  /** Ids de Dimbreath agrupados (ordenados); varias variantes del mismo enemigo comparten ficha. */
-  ids: number[];
+  /** Nombre original, con sufijos como "(error)" o ": Final". */
   name: string;
   /** URL de la imagen; si falta, se dibuja un marcador. */
   icon: string | null;
@@ -164,6 +184,45 @@ export interface MaterialEnemy {
   resistances: EnemyResistance[];
   /** Párrafos ya limpios de etiquetas del juego. */
   description: string[];
+}
+
+/** Conjunto distinto de debilidades/resistencias dentro de un grupo, con las formas que lo tienen. */
+export interface EnemyFormSet {
+  /** Nombres originales sin repetir, por id ascendente. */
+  forms: string[];
+  weaknesses: ElementId[];
+  resistances: EnemyResistance[];
+}
+
+/** Enemigo de la pantalla: agrupa las formas (error, intacto, inicio/final…) de un mismo enemigo. */
+export interface MaterialEnemy {
+  /** El id más bajo de las formas agrupadas. */
+  id: number;
+  /** Ids de Dimbreath agrupados, ordenados. */
+  ids: number[];
+  /** Nombre base, sin sufijos de forma. */
+  name: string;
+  /** Nombres originales distintos, por id ascendente. */
+  forms: string[];
+  /** URL de la imagen; si falta, se dibuja un marcador. */
+  icon: string | null;
+  /** El más alto del grupo. */
+  rank: EnemyRank;
+  /** Si no varían: las de todas las formas; si varían: las comunes a las formas con datos. */
+  weaknesses: ElementId[];
+  weaknessesVary: boolean;
+  /** Si no varían: las de todas las formas con datos; si varían: []. */
+  resistances: EnemyResistance[];
+  resistancesVary: boolean;
+  /** Solo con algo si weaknessesVary || resistancesVary; si no, []. */
+  formSets: EnemyFormSet[];
+  /** Párrafos ya limpios de etiquetas del juego. */
+  description: string[];
+  /**
+   * Mundos del Universo Simulado donde aparece este enemigo, ascendentes y sin repetir.
+   * [] si no aparece en ninguno.
+   */
+  worlds: number[];
 }
 
 export interface MaterialDetail extends Material {

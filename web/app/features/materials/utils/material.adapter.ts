@@ -20,10 +20,12 @@ import type {
   MaterialDomainGroup,
   MaterialEnemy,
   MaterialEnemyApi,
+  MaterialEnemyForm,
   MaterialFilters,
   MaterialGroup,
   MaterialRarity,
 } from "../interfaces/material.interface";
+import { groupEnemyForms, sameEnemy } from "./enemy-forms";
 import { DOMAIN_ORDER, ENEMY_RANK_ORDER, GROUP_ORDER, GROUP_SLUG } from "./material.utils";
 
 const isGroup = (value: string | null): value is MaterialGroup =>
@@ -100,6 +102,23 @@ function mergeLocations(apis: MaterialDomainApi[]): DomainLocation[] {
   );
 }
 
+/** Enemigos de todos los ids agrupados: sin repetir id (queda el primero), agrupados y ordenados. */
+function toDomainEnemies(apis: MaterialDomainApi[]): MaterialEnemy[] {
+  const byId = new Map<number, MaterialEnemyApi>();
+  for (const api of apis) {
+    for (const enemy of api.enemies ?? []) {
+      if (!byId.has(enemy.id)) byId.set(enemy.id, enemy);
+    }
+  }
+  return sortEnemies(groupEnemyForms([...byId.values()].map(toEnemy)));
+}
+
+/** Número de mundo de "Universo Simulado: Mundo 9"; null si el nombre no lo trae. */
+function parseWorld(name: string): number | null {
+  const match = /Mundo\s+(\d+)/i.exec(name);
+  return match ? parseInt(match[1], 10) : null;
+}
+
 /** Une los IDs de Dimbreath que comparten nombre (un mismo cáliz aparece con varios IDs). */
 function toDomain(type: DomainType, apis: MaterialDomainApi[]): MaterialDomain {
   const sorted = [...apis].sort((a, b) => a.id - b.id);
@@ -119,6 +138,10 @@ function toDomain(type: DomainType, apis: MaterialDomainApi[]): MaterialDomain {
     stages,
     varies: sorted.some((api) => signature(api) !== reference),
     staminaPerWave: STAMINA_PER_WAVE.includes(type),
+    icon: sorted.find((api) => api.icon)?.icon ?? null,
+    enemies: toDomainEnemies(sorted),
+    world: type === "SIMULATED_UNIVERSE" ? parseWorld(lowest.name) : null,
+    droppingEnemies: 0,
   };
 }
 
@@ -143,7 +166,7 @@ function toDomainGroups(domains: MaterialDomainApi[]): MaterialDomainGroup[] {
   }).filter((group) => group.domains.length > 0);
 }
 
-function toEnemy(api: MaterialEnemyApi): MaterialEnemy {
+function toEnemy(api: MaterialEnemyApi): MaterialEnemyForm {
   let rank: EnemyRank = "NORMAL";
   if (isEnemyRank(api.rank)) rank = api.rank;
   else if (api.rank !== undefined) {
@@ -165,7 +188,6 @@ function toEnemy(api: MaterialEnemyApi): MaterialEnemy {
 
   return {
     id: api.id,
-    ids: [api.id],
     name: api.name,
     icon: api.icon ?? null,
     rank,
@@ -175,25 +197,56 @@ function toEnemy(api: MaterialEnemyApi): MaterialEnemy {
   };
 }
 
+/** Mayor rango primero, luego nombre (es) y, por último, id. */
+function sortEnemies(enemies: MaterialEnemy[]): MaterialEnemy[] {
+  return [...enemies].sort(
+    (a, b) =>
+      ENEMY_RANK_ORDER.indexOf(a.rank) - ENEMY_RANK_ORDER.indexOf(b.rank) ||
+      a.name.localeCompare(b.name, "es") ||
+      a.id - b.id,
+  );
+}
+
 /**
- * Dimbreath trae variantes del mismo enemigo con ids distintos. Une las idénticas
- * (mismo nombre, rango, debilidades y resistencias); las de debilidades distintas quedan separadas.
- * Conserva el id más bajo, el primer icono y la primera descripción no vacíos.
+ * Cruza los enemigos que sueltan el material con los de cada mundo del Universo Simulado: marca en
+ * cada enemigo los mundos donde aparece y cuenta cuántos coinciden en cada mundo. No agrega
+ * enemigos que solo están en el mundo.
  */
-function groupEnemies(enemies: MaterialEnemy[]): MaterialEnemy[] {
-  const signature = (e: MaterialEnemy) =>
-    JSON.stringify([e.name, e.rank, e.weaknesses, e.resistances]);
-  const groups = new Map<string, MaterialEnemy[]>();
-  for (const enemy of [...enemies].sort((a, b) => a.id - b.id)) {
-    const key = signature(enemy);
-    groups.set(key, [...(groups.get(key) ?? []), enemy]);
-  }
-  return [...groups.values()].map(([first, ...rest]) => ({
-    ...first,
-    ids: [first, ...rest].map((e) => e.id),
-    icon: [first, ...rest].find((e) => e.icon)?.icon ?? null,
-    description: [first, ...rest].find((e) => e.description.length > 0)?.description ?? [],
-  }));
+function linkSimulatedWorlds(
+  domainGroups: MaterialDomainGroup[],
+  enemies: MaterialEnemy[],
+): { domainGroups: MaterialDomainGroup[]; enemies: MaterialEnemy[] } {
+  const linked = domainGroups.map((group) =>
+    group.type !== "SIMULATED_UNIVERSE"
+      ? group
+      : {
+          ...group,
+          domains: group.domains.map((domain) =>
+            domain.world === null
+              ? domain
+              : {
+                  ...domain,
+                  droppingEnemies: enemies.filter((e) =>
+                    domain.enemies.some((d) => sameEnemy(e, d)),
+                  ).length,
+                },
+          ),
+        },
+  );
+
+  const worldDomains = linked
+    .flatMap((group) => (group.type === "SIMULATED_UNIVERSE" ? group.domains : []))
+    .filter((domain) => domain.world !== null);
+
+  return {
+    domainGroups: linked,
+    enemies: enemies.map((enemy) => {
+      const worlds = worldDomains
+        .filter((domain) => domain.enemies.some((d) => sameEnemy(enemy, d)))
+        .map((domain) => domain.world as number);
+      return { ...enemy, worlds: [...new Set(worlds)].sort((a, b) => a - b) };
+    }),
+  };
 }
 
 /** Igual que toMaterial, más los dominios (agrupados por tipo y por nombre) y los enemigos. */
@@ -203,12 +256,10 @@ export function toMaterialDetail(api: MaterialDetailApi): MaterialDetail | null 
 
   return {
     ...material,
-    domainGroups: toDomainGroups(api.domains ?? []),
-    enemies: groupEnemies((api.enemies ?? []).map(toEnemy)).sort(
-        (a, b) =>
-          ENEMY_RANK_ORDER.indexOf(a.rank) - ENEMY_RANK_ORDER.indexOf(b.rank) ||
-          a.name.localeCompare(b.name, "es"),
-      ),
+    ...linkSimulatedWorlds(
+      toDomainGroups(api.domains ?? []),
+      sortEnemies(groupEnemyForms((api.enemies ?? []).map(toEnemy))),
+    ),
   };
 }
 

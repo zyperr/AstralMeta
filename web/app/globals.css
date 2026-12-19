@@ -179,3 +179,8 @@
     background-position: -50% 0;
   }
 }
+
+/* Bloquea el scroll de la página de fondo mientras haya un diálogo modal abierto. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
