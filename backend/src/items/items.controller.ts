@@ -1,15 +1,10 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Param,
-  ParseIntPipe,
-  DefaultValuePipe,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Post, Param, Query } from '@nestjs/common';
 import { ItemsService } from './items.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
+import { IdParamDto } from '../common/dto/id-param.dto.js';
+import { ItemsQueryDto } from './dto/items-query.dto.js';
+import { MaterialsQueryDto } from './dto/materials-query.dto.js';
 
 @Controller('items')
 export class ItemsController {
@@ -27,26 +22,19 @@ export class ItemsController {
   }
 
   @Get()
-  async getAllItems(  @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-        @Query('limit' , new DefaultValuePipe(10), ParseIntPipe)limit: number,
-        @Query('name') name?: string,
-        @Query('type') type?: string,){
+  async getAllItems(@Query() { page, limit, name, type }: ItemsQueryDto) {
     return this.itemsService.getAllItems(page,limit,name,type);
   }
 
   @Get('materials')
   async getMaterials(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-    @Query('subType') subType?: string,
-    @Query('rarity', new ParseIntPipe({ optional: true })) rarity?: number,
-    @Query('name') name?: string,
+    @Query() { page, limit, subType, rarity, name }: MaterialsQueryDto,
   ) {
     return this.itemsService.getMaterials(page, limit, subType, rarity, name);
   }
 
   @Get(':id')
-  async getItemById(@Param('id', ParseIntPipe) id: number) {
+  async getItemById(@Param() { id }: IdParamDto) {
     return this.itemsService.getItemById(id);
   }
 }

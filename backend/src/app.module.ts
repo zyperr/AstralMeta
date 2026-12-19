@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { join } from 'path';
@@ -13,6 +14,7 @@ import { LightConesModule } from './lightCones/lightCone.module.js';
 import { ProgressionModule } from './progression/progression.module.js';
 import { DomainsModule } from './domains/domains.module.js';
 import { dbOptions } from './database/data-options.js';
+import { createValidationPipe } from './common/validation.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -39,6 +41,9 @@ import { dbOptions } from './database/data-options.js';
     }),
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_PIPE, useValue: createValidationPipe() },
+  ],
 })
 export class AppModule {}

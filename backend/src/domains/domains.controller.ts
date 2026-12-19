@@ -1,14 +1,8 @@
-import {
-  Controller,
-  DefaultValuePipe,
-  Get,
-  Param,
-  ParseIntPipe,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
+import { IdParamDto } from '../common/dto/id-param.dto.js';
+import { DomainQueryDto } from './dto/domain-query.dto.js';
 import { DomainsService } from './domains.service.js';
 
 @Controller('domains')
@@ -27,16 +21,12 @@ export class DomainsController {
   }
 
   @Get()
-  getDomains(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-    @Query('type') type?: string,
-  ) {
+  getDomains(@Query() { page, limit, type }: DomainQueryDto) {
     return this.domainsService.getDomains(page, limit, type);
   }
 
   @Get(':id')
-  getDomainById(@Param('id', ParseIntPipe) id: number) {
+  getDomainById(@Param() { id }: IdParamDto) {
     return this.domainsService.getDomainById(id);
   }
 }

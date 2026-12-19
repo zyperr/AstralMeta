@@ -1,16 +1,10 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Query,
-  Param,
-  ParseIntPipe,
-  DefaultValuePipe,
-} from '@nestjs/common';
+import { Controller, Get, Post, Query, Param } from '@nestjs/common';
 
 import { LightConesService } from './lightCone.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { IdParamDto } from '../common/dto/id-param.dto.js';
+import { LightConeQueryDto } from './dto/light-cone-query.dto.js';
 
 @Controller('light-cones')
 export class LightConesController {
@@ -28,20 +22,12 @@ export class LightConesController {
   }
 
   @Get('')
-  async findAll(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page:number,
-    @Query('limit', new DefaultValuePipe(10),ParseIntPipe) limit:number,
-    @Query('name') name?: string,
-    @Query('desc') desc?: string,
-    @Query('path') path?: string,
-  ) {
-
-
+  async findAll(@Query() { page, limit, name, desc, path }: LightConeQueryDto) {
     return this.lightConesService.getLightCones(page,limit,name,desc,path);
   }
 
   @Get('by-id/:id')
-  async getLightConeById(@Param('id', ParseIntPipe) id:number){
+  async getLightConeById(@Param() { id }: IdParamDto){
     return this.lightConesService.getLightConeById(id);
   }
 }

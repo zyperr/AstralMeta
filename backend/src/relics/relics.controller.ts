@@ -1,6 +1,9 @@
-import {Controller, Get, Param, ParseIntPipe, Post, Query} from '@nestjs/common';
+import {Controller, Get, Param, Post, Query} from '@nestjs/common';
 import {RelicService} from './relics.service.js';
 import {AdminOnly} from '../auth/admin-only.decorator.js';
+import {IdParamDto} from '../common/dto/id-param.dto.js';
+import {RelicQueryDto} from './dto/relic-query.dto.js';
+import {RelicSetParamDto} from './dto/relic-set-param.dto.js';
 
 
 @Controller('relics')
@@ -16,19 +19,19 @@ import {AdminOnly} from '../auth/admin-only.decorator.js';
 
 
         @Get()
-        async getAllRelics(@Query('name') name?: string){
+        async getAllRelics(@Query() { name }: RelicQueryDto){
             if(name){
                 return this.relicService.getRelicByName(name);
             }
             return this.relicService.getAllRelics();
         }
         @Get('by-set/:setId')
-        async getRelicBySet(@Param('setId') setId: number){
+        async getRelicBySet(@Param() { setId }: RelicSetParamDto){
             return this.relicService.getRelicBySet(setId);
         }
         @Get('by-id/:id')
-        //ParseIntPipe es usado para convertir el parámetro de ruta 'id' a un número entero antes de pasarlo al método getRelicById. Esto asegura que el valor recibido sea del tipo correcto y evita errores de tipo en tiempo de ejecución.
-        async getRelicById(@Param('id', ParseIntPipe) id: number){
+        // El ValidationPipe global convierte 'id' a entero (IdParamDto) antes de llegar acá.
+        async getRelicById(@Param() { id }: IdParamDto){
             return this.relicService.getRelicById(id);
         }
     }

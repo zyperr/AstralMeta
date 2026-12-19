@@ -1,4 +1,5 @@
 import { Controller, Get, Header, Query } from '@nestjs/common';
+import { SearchQueryDto } from './dto/search-query.dto.js';
 import { SearchService } from './globalSearch.service.js';
 
 @Controller('search')
@@ -13,7 +14,7 @@ export class SearchController {
   }
 
   @Get()
-  async handleSearch(@Query('q') q: string) {
-    return await this.searchService.globalSearch(q);
+  async handleSearch(@Query() { q }: SearchQueryDto) {
+    return await this.searchService.globalSearch(q ?? '');
   }
 }

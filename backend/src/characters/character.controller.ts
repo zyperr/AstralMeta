@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Param, Query, ParseIntPipe,DefaultValuePipe } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query } from '@nestjs/common';
 import { CharacterService } from './character.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { IdParamDto } from '../common/dto/id-param.dto.js';
+import { CharacterQueryDto } from './dto/character-query.dto.js';
 
 
 @Controller('characters')
@@ -21,16 +23,12 @@ export class CharacterController {
 
   @Get()
   async getAll(
-    @Query("limit", new DefaultValuePipe(10), ParseIntPipe) limit:number,
-    @Query("page", new DefaultValuePipe(1), ParseIntPipe) page:number,
-    @Query('name') name?: string,
-    @Query('element') element?: string,
-    @Query('path') path?: string,
+    @Query() { page, limit, name, element, path }: CharacterQueryDto,
   ){
     return this.characterService.getFilteredAndPaginated(page,limit,name,element,path);
   }
   @Get(":id")
-  async getById(@Param("id",ParseIntPipe) id : number){
+  async getById(@Param() { id }: IdParamDto){
     return this.characterService.getById(id);
   }
 }

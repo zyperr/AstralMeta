@@ -1,13 +1,7 @@
-import {
-  Controller,
-  DefaultValuePipe,
-  Get,
-  ParseIntPipe,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, Post, Query } from '@nestjs/common';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
+import { ExpQueryDto } from './dto/exp-query.dto.js';
 import { ProgressionService } from './progression.service.js';
 
 @Controller('progression')
@@ -26,7 +20,7 @@ export class ProgressionController {
   }
 
   @Get('exp')
-  getExp(@Query('type', new DefaultValuePipe(1), ParseIntPipe) type: number) {
+  getExp(@Query() { type }: ExpQueryDto) {
     return this.progressionService.getExp(type);
   }
 }
