@@ -16,7 +16,7 @@ export function SiteHeader({ actions }: SiteHeaderProps) {
       <div className="mx-auto flex min-h-[60px] max-w-[1480px] flex-wrap items-center gap-x-3 px-4 sm:flex-nowrap sm:gap-6 md:px-6">
         <Link
           href={ROUTES.home}
-          className={`flex shrink-0 items-center gap-2 font-display text-base font-semibold tracking-[-0.01em] text-ivory sm:text-lg ${FOCUS_RING}`}
+          className={`flex min-h-14 shrink-0 items-center sm:min-h-0 gap-2 font-display text-base font-semibold tracking-[-0.01em] text-ivory sm:text-lg ${FOCUS_RING}`}
         >
           <span aria-hidden="true" className="size-[9px] rotate-45 bg-brass" />
           AstralMeta

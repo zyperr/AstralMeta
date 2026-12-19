@@ -30,7 +30,7 @@ export function SearchTrigger() {
       aria-label="Buscar personajes y conos de luz"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
-      className={`flex h-10 w-10 shrink-0 items-center justify-center gap-2.5 rounded-xs border border-line bg-hull/85 text-sm text-mute hover:border-line-strong hover:text-ivory sm:w-64 sm:justify-start sm:px-3 lg:w-72 ${FOCUS_RING}`}
+      className={`flex size-11 shrink-0 sm:h-10 items-center justify-center gap-2.5 rounded-xs border border-line bg-hull/85 text-sm text-mute hover:border-line-strong hover:text-ivory sm:w-64 sm:justify-start sm:px-3 lg:w-72 ${FOCUS_RING}`}
     >
       <svg
         viewBox="0 0 24 24"
