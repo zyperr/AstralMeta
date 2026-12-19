@@ -1,13 +1,6 @@
-/** Subtipos de ítem que forman el catálogo de progresión (los que devuelve GET /items/materials). */
-export type MaterialGroup =
-  | "AvatarRank"
-  | "CommonMonsterDrop"
-  | "TracePath"
-  | "WeeklyMonsterDrop"
-  | "ComposeMaterial"
-  | "AvatarExp"
-  | "EquipmentExp"
-  | "RelicExp";
+import type { MaterialGroup, MaterialRarity } from "../../../core/utils/material.meta";
+
+export type { MaterialGroup, MaterialRarity };
 
 /** Tipos de dominio donde se consiguen los materiales. */
 export type DomainType =
@@ -16,9 +9,6 @@ export type DomainType =
   | "ECHO_OF_WAR"
   | "STAGNANT_SHADOW"
   | "CAVERN";
-
-/** Los materiales tienen rareza de 1 a 5 (`Rarity` de core solo cubre 3 a 5). */
-export type MaterialRarity = 1 | 2 | 3 | 4 | 5;
 
 /**
  * Un material tal como lo devuelve GET /items/materials y GET /items/:id.

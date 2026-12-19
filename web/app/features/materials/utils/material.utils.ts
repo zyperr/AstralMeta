@@ -1,30 +1,17 @@
+import {
+  MATERIAL_GROUPS,
+  MATERIAL_GROUP_LABEL,
+  MATERIAL_RARITY_TEXT,
+} from "../../../core/utils/material.meta";
 import type {
   DomainType,
   MaterialGroup,
   MaterialRarity,
 } from "../interfaces/material.interface";
 
-export const GROUP_ORDER: readonly MaterialGroup[] = [
-  "AvatarRank",
-  "CommonMonsterDrop",
-  "TracePath",
-  "WeeklyMonsterDrop",
-  "ComposeMaterial",
-  "AvatarExp",
-  "EquipmentExp",
-  "RelicExp",
-];
+export const GROUP_ORDER = MATERIAL_GROUPS;
 
-export const GROUP_LABEL: Record<MaterialGroup, string> = {
-  AvatarRank: "Material de jefe (ascensión)",
-  CommonMonsterDrop: "Drop de enemigos",
-  TracePath: "Material de rastros",
-  WeeklyMonsterDrop: "Jefe semanal",
-  ComposeMaterial: "Sintetizable",
-  AvatarExp: "EXP de personaje",
-  EquipmentExp: "EXP de cono de luz",
-  RelicExp: "EXP de reliquia",
-};
+export const GROUP_LABEL = MATERIAL_GROUP_LABEL;
 
 /** Valor del parámetro ?grupo= de la URL. */
 export const GROUP_SLUG: Record<MaterialGroup, string> = {
@@ -57,14 +44,8 @@ export const DOMAIN_LABEL: Record<DomainType, string> = {
 /** Rarezas de mayor a menor, para los filtros. */
 export const RARITY_ORDER: readonly MaterialRarity[] = [5, 4, 3, 2, 1];
 
-/** Color del texto por rareza. 2★ y 1★ usan `mute`: la paleta no tiene token para verde ni gris. */
-export const RARITY_TEXT: Record<MaterialRarity, string> = {
-  5: "text-gold",
-  4: "text-amethyst",
-  3: "text-azure",
-  2: "text-mute",
-  1: "text-mute",
-};
+/** Color del texto por rareza. */
+export const RARITY_TEXT = MATERIAL_RARITY_TEXT;
 
 /** Texto del rango de Nivel de Equilibrio en que está disponible un dominio. */
 export function worldLevelLabel(min: number, max: number | null): string {
