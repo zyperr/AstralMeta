@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
+import { manualEnemyId } from './enemy-sprites.js';
 
 /** Error del almacén de imágenes. El mensaje nunca incluye credenciales ni datos del SDK. */
 export class EnemyImageStoreError extends Error {
@@ -15,6 +16,10 @@ export interface EnemyImageStore {
   /** public_id de todo lo subido bajo el prefijo. */
   listPublicIds(prefix: string): Promise<Set<string>>;
   upload(data: Buffer, publicId: string): Promise<void>;
+  /** Imágenes subidas a mano a una carpeta: id de enemigo -> public_id del asset. */
+  listManual(folder: string): Promise<Map<number, string>>;
+  /** Todos los assets de una carpeta: public_id y nombre (display_name o último segmento del public_id). */
+  listFolder(folder: string): Promise<{ publicId: string; name: string }[]>;
   /** URL pública de entrega (determinista, sin llamar a la API). */
   deliveryUrl(publicId: string): string;
 }
@@ -39,6 +44,15 @@ export function httpCodeOf(error: unknown): number | undefined {
     if (typeof nested === 'number') return nested;
   }
   return undefined;
+}
+
+/**
+ * Carpeta (asset_folder) que le corresponde a un public_id: todo lo anterior al último `/`.
+ * La cuenta usa dynamic folders, donde el public_id no crea carpeta en la Media Library.
+ */
+export function assetFolderOf(publicId: string): string | undefined {
+  const index = publicId.lastIndexOf('/');
+  return index > 0 ? publicId.slice(0, index) : undefined;
 }
 
 /** Arma el error con un texto propio: nunca se usa el mensaje del SDK. */
@@ -79,12 +93,77 @@ class CloudinaryEnemyImageStore implements EnemyImageStore {
     return ids;
   }
 
+  async listManual(folder: string): Promise<Map<number, string>> {
+    const found = new Map<number, string>();
+    let nextCursor: string | undefined;
+    try {
+      do {
+        const page = (await cloudinary.api.resources_by_asset_folder(folder, {
+          max_results: LIST_PAGE_SIZE,
+          ...(nextCursor ? { next_cursor: nextCursor } : {}),
+        })) as {
+          resources?: { public_id?: string; display_name?: string }[];
+          next_cursor?: string;
+        };
+        for (const resource of page.resources ?? []) {
+          if (typeof resource.public_id !== 'string') continue;
+          const lastSegment = resource.public_id.split('/').pop() ?? '';
+          const id =
+            typeof resource.display_name === 'string'
+              ? (manualEnemyId(resource.display_name) ??
+                manualEnemyId(lastSegment))
+              : manualEnemyId(lastSegment);
+          if (id !== null && !found.has(id)) found.set(id, resource.public_id);
+        }
+        nextCursor = page.next_cursor;
+      } while (nextCursor);
+    } catch (error) {
+      throw toStoreError(
+        'No se pudo listar las imágenes manuales de Cloudinary',
+        error,
+      );
+    }
+    return found;
+  }
+
+  async listFolder(
+    folder: string,
+  ): Promise<{ publicId: string; name: string }[]> {
+    const found: { publicId: string; name: string }[] = [];
+    let nextCursor: string | undefined;
+    try {
+      do {
+        const page = (await cloudinary.api.resources_by_asset_folder(folder, {
+          max_results: LIST_PAGE_SIZE,
+          ...(nextCursor ? { next_cursor: nextCursor } : {}),
+        })) as {
+          resources?: { public_id?: string; display_name?: string }[];
+          next_cursor?: string;
+        };
+        for (const resource of page.resources ?? []) {
+          if (typeof resource.public_id !== 'string') continue;
+          const name =
+            typeof resource.display_name === 'string'
+              ? resource.display_name
+              : (resource.public_id.split('/').pop() ?? '');
+          found.push({ publicId: resource.public_id, name });
+        }
+        nextCursor = page.next_cursor;
+      } while (nextCursor);
+    } catch (error) {
+      throw toStoreError('No se pudo listar una carpeta de Cloudinary', error);
+    }
+    return found;
+  }
+
   async upload(data: Buffer, publicId: string): Promise<void> {
+    const assetFolder = assetFolderOf(publicId);
     try {
       await cloudinary.uploader.upload(
         `data:image/png;base64,${data.toString('base64')}`,
         {
           public_id: publicId,
+          ...(assetFolder ? { asset_folder: assetFolder } : {}),
           overwrite: false,
           resource_type: 'image',
           transformation: [

@@ -7,6 +7,9 @@ export const SPRITE_BASE_URL =
 /** Carpeta de Cloudinary donde se guardan los sprites de enemigos. */
 export const ENEMY_PUBLIC_ID_PREFIX = 'astralmeta/enemies/';
 
+/** Carpeta de la Media Library donde se suben a mano imágenes cuyo nombre es el id del enemigo. */
+export const ENEMY_MANUAL_FOLDER = 'astralmeta/enemies/manual';
+
 const CLOUDINARY_HOST = 'res.cloudinary.com';
 const UNKNOWN_SPRITE = 'monster_unknown.png';
 const SAFE_FILE_NAME = /^[A-Za-z0-9_.-]+$/;
@@ -67,4 +70,15 @@ export function isCloudinaryUrl(url: string | null | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Id de enemigo a partir del nombre de un archivo subido a mano: los dígitos iniciales
+ * (`5022020`, `5022020_abc123` o `5022020.png` dan 5022020). Null si no empieza con dígitos.
+ */
+export function manualEnemyId(name: string): number | null {
+  const digits = /^\d+/.exec(name.trim())?.[0];
+  if (!digits) return null;
+  const id = parseInt(digits, 10);
+  return Number.isSafeInteger(id) ? id : null;
 }

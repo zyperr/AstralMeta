@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   EnemyImageStoreError,
   type EnemyImageStore,
@@ -22,6 +23,10 @@ function fakeStore(
     listed?: string[];
     list?: () => Promise<Set<string>>;
     upload?: () => Promise<void>;
+    manual?: Record<number, string>;
+    listManual?: () => Promise<Map<number, string>>;
+    folder?: { publicId: string; name: string }[];
+    listFolder?: () => Promise<{ publicId: string; name: string }[]>;
   } = {},
 ) {
   const store = {
@@ -29,6 +34,20 @@ function fakeStore(
       options.list ?? (() => Promise.resolve(new Set(options.listed ?? []))),
     ),
     upload: vi.fn(options.upload ?? (() => Promise.resolve())),
+    listManual: vi.fn(
+      options.listManual ??
+        (() =>
+          Promise.resolve(
+            new Map(
+              Object.entries(options.manual ?? {}).map(
+                ([id, publicId]) => [Number(id), publicId] as const,
+              ),
+            ),
+          )),
+    ),
+    listFolder: vi.fn(
+      options.listFolder ?? (() => Promise.resolve(options.folder ?? [])),
+    ),
     deliveryUrl: vi.fn((publicId: string) => cdn(publicId)),
   };
   return store satisfies EnemyImageStore;
@@ -99,6 +118,7 @@ describe('EnemyImagesService', () => {
     expect(store.upload.mock.calls[0][1]).toBe('astralmeta/enemies/Monster_1');
     expect(stats).toEqual({
       cloudinary: 1,
+      manual: 0,
       wiki: 0,
       sinImagen: 0,
       subidas: 1,
@@ -204,7 +224,9 @@ describe('EnemyImagesService', () => {
       setup(store, fetchMock),
       { 5012010: [figure(5012010), icon(5012010)] },
       {
-        stored: { 5012010: 'https://static.wikia.nocookie.net/hsr/guardado.png' },
+        stored: {
+          5012010: 'https://static.wikia.nocookie.net/hsr/guardado.png',
+        },
         fallback: { 5012010: WIKI },
       },
     );
@@ -248,6 +270,7 @@ describe('EnemyImagesService', () => {
     expect(icons.get(3)).toBeNull();
     expect(stats).toEqual({
       cloudinary: 1,
+      manual: 0,
       wiki: 1,
       sinImagen: 1,
       subidas: 0,
@@ -326,5 +349,214 @@ describe('EnemyImagesService', () => {
     expect(icons.get(1)).toBe(WIKI);
     expect(store.upload).not.toHaveBeenCalled();
     expect(stats.estado).toBe('error');
+  });
+});
+
+describe('imágenes subidas a mano', () => {
+  const MANUAL_ID = 'astralmeta/enemies/manual/5022020_xyz';
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('una imagen manual gana sobre el sprite de GitHub y la wiki, sin descargar ni subir', async () => {
+    const store = fakeStore({ manual: { 5022020: MANUAL_ID } });
+    const fetchMock = fakeFetch();
+    const { icons, stats } = await run(
+      setup(store, fetchMock),
+      { 5022020: [figure(5022020), icon(5022020)] },
+      { fallback: { 5022020: WIKI } },
+    );
+
+    expect(icons.get(5022020)).toBe(cdn(MANUAL_ID));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.upload).not.toHaveBeenCalled();
+    expect(store.listPublicIds).not.toHaveBeenCalled();
+    expect(stats.manual).toBe(1);
+    expect(stats.cloudinary).toBe(1);
+    expect(stats.estado).toBe('ok');
+  });
+
+  it('lista las manuales una vez por sync aunque no haya sprites pendientes', async () => {
+    const store = fakeStore();
+    const stored = cdn('astralmeta/enemies/Monster_1');
+    await run(setup(store), { 1: [figure(1)] }, { stored: { 1: stored } });
+
+    expect(store.listManual).toHaveBeenCalledTimes(1);
+    expect(store.listManual).toHaveBeenCalledWith('astralmeta/enemies/manual');
+    expect(store.listPublicIds).not.toHaveBeenCalled();
+  });
+
+  it('lista las manuales una vez aunque ningún enemigo tenga sprites', async () => {
+    const store = fakeStore();
+    await run(setup(store), { 1: [], 2: [] }, { fallback: { 1: WIKI } });
+
+    expect(store.listManual).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['con código HTTP', () => new EnemyImageStoreError('x (HTTP 500)', 500)],
+    ['con texto secreto', () => new Error('api_secret=shh')],
+  ])(
+    'si falla el listado manual (%s) sigue sin ellas, sin cortar ni filtrar secretos',
+    async (_name, makeError) => {
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => {});
+      const store = fakeStore({
+        listManual: () => Promise.reject(makeError()),
+      });
+      const { icons, stats } = await run(
+        setup(store),
+        { 1: [figure(1)], 2: [] },
+        { fallback: { 2: WIKI } },
+      );
+
+      expect(icons.get(1)).toBe(cdn('astralmeta/enemies/Monster_1'));
+      expect(icons.get(2)).toBe(WIKI);
+      expect(store.upload).toHaveBeenCalledTimes(1);
+      expect(stats.estado).toBe('ok');
+      expect(stats.manual).toBe(0);
+      expect(warn).toHaveBeenCalled();
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('shh');
+    },
+  );
+});
+
+describe('resolveWorldImages', () => {
+  const WORLD_WIKI = (n: number) =>
+    `https://static.wikia.nocookie.net/hsr/images/5/50/Simulated_Universe_World_${n}.png/revision/latest?cb=2024`;
+  const scaled = (n: number) =>
+    `https://static.wikia.nocookie.net/hsr/images/5/50/Simulated_Universe_World_${n}.png/revision/latest/scale-to-width-down/256?cb=2024`;
+
+  const runWorlds = (
+    service: EnemyImagesService,
+    worlds: number[],
+    extra: {
+      wiki?: number[];
+      stored?: Record<number, string | null>;
+    } = {},
+  ) =>
+    service.resolveWorldImages({
+      worlds,
+      wikiUrls: new Map((extra.wiki ?? []).map((n) => [n, WORLD_WIKI(n)])),
+      storedIcons: new Map(
+        worlds.map((n) => [n, extra.stored?.[n] ?? null] as const),
+      ),
+    });
+
+  beforeEach(() => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('usa la imagen que ya está en la carpeta (aunque tenga sufijo) sin descargar', async () => {
+    const store = fakeStore({
+      folder: [{ publicId: 'world-3_ab12', name: 'world-3_ab12' }],
+    });
+    const fetchMock = fakeFetch();
+
+    const { icons, stats } = await runWorlds(setup(store, fetchMock), [3], {
+      wiki: [3],
+    });
+
+    expect(icons.get(3)).toBe(cdn('world-3_ab12'));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.upload).not.toHaveBeenCalled();
+    expect(store.listFolder).toHaveBeenCalledWith(
+      'astralmeta/simulated-universe',
+    );
+    expect(stats).toEqual({
+      cloudinary: 1,
+      wiki: 0,
+      sinImagen: 0,
+      subidas: 0,
+      estado: 'ok',
+    });
+  });
+
+  it('descarga el mundo que falta y lo sube con el public_id de la carpeta', async () => {
+    const store = fakeStore();
+    const fetchMock = fakeFetch();
+
+    const { icons, stats } = await runWorlds(setup(store, fetchMock), [4], {
+      wiki: [4],
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(WORLD_WIKI(4));
+    expect(store.upload).toHaveBeenCalledTimes(1);
+    expect(store.upload.mock.calls[0][1]).toBe(
+      'astralmeta/simulated-universe/world-4',
+    );
+    expect(icons.get(4)).toBe(cdn('astralmeta/simulated-universe/world-4'));
+    expect(stats.subidas).toBe(1);
+    expect(stats.cloudinary).toBe(1);
+    expect(stats.estado).toBe('ok');
+  });
+
+  it('si la wiki bloquea la descarga (403) usa la URL de la wiki escalada', async () => {
+    const store = fakeStore();
+    const fetchMock = vi.fn(() => Promise.resolve(statusResponse(403)));
+
+    const { icons, stats } = await runWorlds(setup(store, fetchMock), [5], {
+      wiki: [5],
+    });
+
+    expect(icons.get(5)).toBe(scaled(5));
+    expect(store.upload).not.toHaveBeenCalled();
+    expect(stats).toEqual({
+      cloudinary: 0,
+      wiki: 1,
+      sinImagen: 0,
+      subidas: 0,
+      estado: 'ok',
+    });
+    expect(Logger.prototype.warn).toHaveBeenCalledWith(
+      expect.stringContaining('1 imágenes de mundos no se pudieron descargar'),
+    );
+  });
+
+  it('sin URL de la wiki ni imagen guardada queda en null', async () => {
+    const { icons, stats } = await runWorlds(setup(fakeStore()), [6]);
+
+    expect(icons.get(6)).toBeNull();
+    expect(stats.sinImagen).toBe(1);
+  });
+
+  it('sin Cloudinary usa la wiki y conserva una imagen de Cloudinary guardada', async () => {
+    const stored = cdn('astralmeta/simulated-universe/world-1');
+    const { icons, stats } = await runWorlds(setup(null), [1, 2], {
+      wiki: [1, 2],
+      stored: { 1: stored, 2: 'https://otro.example/viejo.png' },
+    });
+
+    expect(icons.get(1)).toBe(stored);
+    expect(icons.get(2)).toBe(scaled(2));
+    expect(stats.estado).toBe('sin configurar');
+    expect(stats.cloudinary).toBe(1);
+    expect(stats.wiki).toBe(1);
+  });
+
+  it('si falla el listado de la carpeta marca error y conserva lo guardado', async () => {
+    const stored = cdn('astralmeta/simulated-universe/world-7');
+    const store = fakeStore({
+      listFolder: () =>
+        Promise.reject(
+          new EnemyImageStoreError('No se pudo listar una carpeta (HTTP 401)'),
+        ),
+    });
+    const fetchMock = fakeFetch();
+
+    const { icons, stats } = await runWorlds(setup(store, fetchMock), [7, 8], {
+      wiki: [7, 8],
+      stored: { 7: stored },
+    });
+
+    expect(icons.get(7)).toBe(stored);
+    expect(icons.get(8)).toBe(scaled(8));
+    expect(stats.estado).toBe('error');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.upload).not.toHaveBeenCalled();
   });
 });

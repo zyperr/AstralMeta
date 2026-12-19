@@ -1,6 +1,7 @@
 import {
   buildEnemySpriteIndex,
   isCloudinaryUrl,
+  manualEnemyId,
   spriteDownloadUrl,
   spritePublicId,
   SPRITE_BASE_URL,
@@ -87,5 +88,19 @@ describe('isCloudinaryUrl', () => {
     );
     expect(isCloudinaryUrl('no es url')).toBe(false);
     expect(isCloudinaryUrl(null)).toBe(false);
+  });
+});
+
+describe('manualEnemyId', () => {
+  it('toma los dígitos iniciales del nombre', () => {
+    expect(manualEnemyId('5022020')).toBe(5022020);
+    expect(manualEnemyId('5022020_xyz')).toBe(5022020);
+    expect(manualEnemyId('5022020.png')).toBe(5022020);
+  });
+
+  it('devuelve null si el nombre no empieza con dígitos', () => {
+    expect(manualEnemyId('abc')).toBeNull();
+    expect(manualEnemyId('portada_5022020')).toBeNull();
+    expect(manualEnemyId('')).toBeNull();
   });
 });
