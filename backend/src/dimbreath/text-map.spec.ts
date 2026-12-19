@@ -1,4 +1,8 @@
-import { extractTextMapEntries, parseHashesAsStrings } from './text-map.js';
+import {
+  extractTextMapEntries,
+  parseHashesAsStrings,
+  textMapKey,
+} from './text-map.js';
 
 describe('extractTextMapEntries', () => {
   it('encuentra claves de 64 bits exactas', () => {
@@ -41,5 +45,24 @@ describe('parseHashesAsStrings', () => {
     }[];
     expect(rows[0].ItemBGDesc.Hash).toBe('13926276512027878662');
     expect(rows[0].ID).toBe(1102);
+  });
+});
+
+describe('parseHashesAsStrings con signo', () => {
+  it('conserva un hash negativo como string', () => {
+    const raw = '[{"Name":{"Hash": -4611686018427387904}}]';
+    const rows = parseHashesAsStrings(raw) as { Name: { Hash: string } }[];
+    expect(rows[0].Name.Hash).toBe('-4611686018427387904');
+  });
+});
+
+describe('textMapKey', () => {
+  it('deja igual un hash positivo', () => {
+    expect(textMapKey('13926276512027878662')).toBe('13926276512027878662');
+  });
+
+  it('convierte un hash negativo a su equivalente sin signo', () => {
+    expect(textMapKey('-1')).toBe('18446744073709551615');
+    expect(textMapKey('-4611686018427387904')).toBe('13835058055282163712');
   });
 });

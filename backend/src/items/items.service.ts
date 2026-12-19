@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   HttpException,
@@ -7,10 +8,13 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { ILike, Repository } from 'typeorm';
+import { ILike, In, Repository } from 'typeorm';
 import { Item } from '../entities/items.entity.js';
+import { DomainItem } from '../domains/entities/domain-item.entity.js';
+import { EnemyItem } from '../domains/entities/enemy-item.entity.js';
 import { BaseService } from '../common/base.service.js';
 import { toStarRailResUrl } from '../common/star-rail-res.js';
+import { PROGRESSION_SUBTYPES } from './progression-subtypes.js';
 
 @Injectable()
 export class ItemsService extends BaseService<Item> {
@@ -21,6 +25,10 @@ export class ItemsService extends BaseService<Item> {
   constructor(
     @InjectRepository(Item)
     private readonly itemsRepository: Repository<Item>,
+    @InjectRepository(DomainItem)
+    private readonly domainItemRepository: Repository<DomainItem>,
+    @InjectRepository(EnemyItem)
+    private readonly enemyItemRepository: Repository<EnemyItem>,
   ) {
     super(itemsRepository);
   }
@@ -40,7 +48,7 @@ export class ItemsService extends BaseService<Item> {
           id: parseInt(item.id) || 0,
           name: item.name,
           type: item.type,
-          sub_type: item.sub_type,
+          subType: item.sub_type ?? null,
           rarity: Number(item.rarity) || 0,
           icon: toStarRailResUrl(item.icon) ?? '',
           comeFrom: item.come_from || [],
@@ -76,5 +84,100 @@ export class ItemsService extends BaseService<Item> {
 
 
     return this.paginate(page, limit, where);
+  }
+
+  /** Catálogo de materiales de progresión, paginado y con filtros opcionales. */
+  async getMaterials(
+    page: number,
+    limit: number,
+    subType?: string,
+    rarity?: number,
+    name?: string,
+  ) {
+    let subTypes: string[] = [...PROGRESSION_SUBTYPES];
+    if (subType) {
+      const requested = subType
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value !== '');
+      const invalid = requested.filter(
+        (value) => !(PROGRESSION_SUBTYPES as readonly string[]).includes(value),
+      );
+      if (invalid.length > 0) {
+        throw new BadRequestException(
+          `Subtipo no válido: ${invalid.join(', ')}. Valores válidos: ${PROGRESSION_SUBTYPES.join(', ')}`,
+        );
+      }
+      if (requested.length > 0) subTypes = requested;
+    }
+
+    const term = name?.trim();
+    const [rows, total] = await this.itemsRepository.findAndCount({
+      where: {
+        subType: In(subTypes),
+        ...(rarity !== undefined ? { rarity } : {}),
+        ...(term ? { name: ILike(`%${term.replace(/[\\%_]/g, '\\$&')}%`) } : {}),
+      },
+      order: { subType: 'ASC', rarity: 'ASC', id: 'ASC' },
+      take: limit,
+      skip: (page - 1) * limit,
+    });
+
+    return {
+      data: rows.map((item) => ({
+        id: item.id,
+        name: item.name,
+        type: item.type,
+        subType: item.subType,
+        rarity: item.rarity,
+        icon: toStarRailResUrl(item.icon),
+        comeFrom: item.comeFrom,
+        description: item.description,
+      })),
+      meta: { total, page, last_page: Math.ceil(total / limit) || 1 },
+    };
+  }
+
+  async getItemById(id: number) {
+    const item = await this.itemsRepository.findOne({ where: { id } });
+    if (!item) {
+      throw new NotFoundException(
+        `No se encontró ningún ítem con el ID ${id}`,
+      );
+    }
+
+    const [domainRows, enemyRows] = await Promise.all([
+      this.domainItemRepository.find({
+        where: { item_id: id },
+        relations: { domain: true },
+        order: { domain_id: 'ASC' },
+      }),
+      this.enemyItemRepository.find({
+        where: { item_id: id },
+        relations: { enemy: true },
+      }),
+    ]);
+
+    return {
+      id: item.id,
+      name: item.name,
+      type: item.type,
+      subType: item.subType,
+      rarity: item.rarity,
+      icon: toStarRailResUrl(item.icon),
+      comeFrom: item.comeFrom,
+      description: item.description,
+      domains: domainRows.map((row) => ({
+        id: row.domain.id,
+        name: row.domain.name,
+        type: row.domain.type,
+        location: row.domain.location,
+        minWorldLevel: row.min_world_level,
+        maxWorldLevel: row.max_world_level,
+      })),
+      enemies: enemyRows
+        .map((row) => ({ id: row.enemy.id, name: row.enemy.name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es')),
+    };
   }
 }

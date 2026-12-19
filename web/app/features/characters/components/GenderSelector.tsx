@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Gender } from "../../../core/utils/game-text";
+import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { genderToSearch } from "../utils/character.adapter";
 
@@ -27,7 +28,7 @@ export function GenderSelector({ characterId, gender }: GenderSelectorProps) {
       {OPTIONS.map((option) => (
         <Link
           key={option.value}
-          href={`/characters/${characterId}${genderToSearch(option.value)}`}
+          href={`${ROUTES.character(characterId)}${genderToSearch(option.value)}`}
           replace
           scroll={false}
           aria-current={gender === option.value ? "true" : undefined}

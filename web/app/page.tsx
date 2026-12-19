@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SkyOrbits } from "./core/components/SkyOrbits";
+import { SITE_SECTIONS } from "./core/utils/routes";
 import { FOCUS_RING } from "./core/utils/ui";
 
 export const metadata: Metadata = {
@@ -8,19 +9,6 @@ export const metadata: Metadata = {
   description:
     "Consulta personajes y conos de luz de Honkai: Star Rail con sus estadísticas base y efectos. Busca cualquiera con Ctrl K.",
 };
-
-const SECTIONS = [
-  {
-    href: "/characters",
-    title: "Personajes",
-    description: "Explora el directorio y filtra por elemento, vía y rareza.",
-  },
-  {
-    href: "/light-cones",
-    title: "Conos de luz",
-    description: "Compara el efecto pasivo por superposición y las estadísticas base.",
-  },
-] as const;
 
 const KBD =
   "rounded-xs border border-line px-1.5 py-0.5 font-mono text-[0.8em] leading-none text-ivory";
@@ -44,16 +32,16 @@ export default function Home() {
           </p>
         </div>
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 md:gap-5">
-          {SECTIONS.map(({ href, title, description }) => (
+        <ul className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
+          {SITE_SECTIONS.map(({ href, label, description }) => (
             <li key={href}>
               <Link
                 href={href}
-                className={`group chamfer block bg-line-strong p-px [--cut:18px] hover:bg-brass ${FOCUS_RING}`}
+                className={`group chamfer block h-full bg-line-strong p-px [--cut:18px] hover:bg-brass ${FOCUS_RING}`}
               >
-                <span className="chamfer block bg-hull p-6 [--cut:17.4px] group-hover:bg-hull-2">
+                <span className="chamfer block h-full bg-hull p-6 [--cut:17.4px] group-hover:bg-hull-2">
                   <span className="block font-display text-2xl font-semibold">
-                    {title}
+                    {label}
                   </span>
                   <span className="mt-2 block text-mute">{description}</span>
                 </span>

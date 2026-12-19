@@ -11,6 +11,9 @@ export class Item {
   @Column({ type: 'varchar', length: 100 })
   type: string;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  subType: string | null;
+
   @Column({ type: 'int' })
   rarity: number;
 
@@ -19,4 +22,7 @@ export class Item {
 
   @Column({ type: 'text', array: true, default: [] })
   comeFrom: string[];
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
 }

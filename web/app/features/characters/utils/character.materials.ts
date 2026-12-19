@@ -15,7 +15,7 @@ export const MIN_CHARACTER_LEVEL = 1;
 export const MAX_CHARACTER_LEVEL = 80;
 
 /** Id del ítem "Crédito" en el juego. */
-const CREDIT_ITEM_ID = 2;
+export const CREDIT_ITEM_ID = 2;
 
 /** EXP que se compra con 1 crédito al subir de nivel. Es una regla del juego que la API no trae. */
 export const EXP_PER_CREDIT = 10;

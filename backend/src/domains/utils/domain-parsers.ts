@@ -1,0 +1,200 @@
+import type {
+  DimbreathMappingInfoRow,
+  DimbreathMonsterConfigRow,
+  DimbreathMonsterDropRow,
+} from '../../interfaces/api_interfaces/dimbreath.interfaces.js';
+
+export const DOMAIN_TYPES = [
+  'CALYX_GOLDEN',
+  'CALYX_CRIMSON',
+  'ECHO_OF_WAR',
+  'STAGNANT_SHADOW',
+  'CAVERN',
+] as const;
+export type DomainType = (typeof DOMAIN_TYPES)[number];
+
+export const FARM_TYPES = ['COCOON', 'COCOON2', 'ELEMENT', 'RELIC'] as const;
+export type FarmType = (typeof FARM_TYPES)[number];
+
+export interface WorldLevelItems {
+  worldLevel: number;
+  itemIds: number[];
+}
+
+export interface WorldLevelRange {
+  minWorldLevel: number;
+  maxWorldLevel: number | null;
+}
+
+export interface FarmDomain {
+  id: number;
+  farmType: FarmType;
+  /** Hashes de nombre por WorldLevel ascendente (el primero que resuelva en el TextMap gana). */
+  nameHashes: string[];
+  descHashes: string[];
+  levels: WorldLevelItems[];
+  monsterIds: number[];
+}
+
+export interface MonsterIndex {
+  templateByMonsterId: Map<number, number>;
+  nameHashByTemplate: Map<number, string>;
+}
+
+const isNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+const isFarmType = (value: unknown): value is FarmType =>
+  (FARM_TYPES as readonly unknown[]).includes(value);
+
+/**
+ * Calcula, por ítem, desde qué nivel de equilibrio lo suelta un dominio y hasta cuál.
+ *
+ * - `lastWithData` es el WorldLevel más alto con al menos un ítem: los niveles vacíos no cuentan.
+ * - `minWorldLevel` es el primer nivel donde aparece el ítem; `maxWorldLevel` el último.
+ *   Si el último coincide con `lastWithData`, el ítem sigue disponible: `maxWorldLevel` es null.
+ * - Los huecos intermedios (ítem ausente en un nivel y de vuelta en uno posterior) no se
+ *   representan: se informa el rango continuo min..max.
+ * - La entrada puede venir en cualquier orden. Si ningún nivel tiene datos, devuelve un mapa vacío.
+ */
+export function collapseWorldLevels(
+  levels: WorldLevelItems[],
+): Map<number, WorldLevelRange> {
+  const withData = levels.filter((level) => level.itemIds.length > 0);
+  const result = new Map<number, WorldLevelRange>();
+  if (withData.length === 0) return result;
+
+  const lastWithData = Math.max(...withData.map((level) => level.worldLevel));
+  const span = new Map<number, { min: number; max: number }>();
+  for (const { worldLevel, itemIds } of withData) {
+    for (const itemId of itemIds) {
+      const current = span.get(itemId);
+      if (!current) {
+        span.set(itemId, { min: worldLevel, max: worldLevel });
+      } else {
+        current.min = Math.min(current.min, worldLevel);
+        current.max = Math.max(current.max, worldLevel);
+      }
+    }
+  }
+
+  for (const [itemId, { min, max }] of span) {
+    result.set(itemId, {
+      minWorldLevel: min,
+      maxWorldLevel: max === lastWithData ? null : max,
+    });
+  }
+  return result;
+}
+
+/**
+ * Filtra de MappingInfo.json los dominios de obtención (Type FARM_ENTRANCE y FarmType
+ * COCOON, COCOON2, ELEMENT o RELIC) y los agrupa por ID juntando todos sus WorldLevel.
+ * Devuelve [] si la entrada no es un array.
+ */
+export function selectFarmDomains(rows: unknown): FarmDomain[] {
+  if (!Array.isArray(rows)) return [];
+
+  const byId = new Map<number, DimbreathMappingInfoRow[]>();
+  for (const row of rows as Partial<DimbreathMappingInfoRow>[]) {
+    if (!row || !isNumber(row.ID)) continue;
+    if (row.Type !== 'FARM_ENTRANCE' || !isFarmType(row.FarmType)) continue;
+    const group = byId.get(row.ID) ?? [];
+    group.push(row as DimbreathMappingInfoRow);
+    byId.set(row.ID, group);
+  }
+
+  const domains: FarmDomain[] = [];
+  for (const [id, group] of byId) {
+    const sorted = [...group].sort(
+      (a, b) => (a.WorldLevel ?? 0) - (b.WorldLevel ?? 0),
+    );
+    const monsterIds = new Set<number>();
+    for (const row of sorted) {
+      for (const monsterId of row.ShowMonsterList ?? []) {
+        if (isNumber(monsterId)) monsterIds.add(monsterId);
+      }
+    }
+    domains.push({
+      id,
+      farmType: sorted[0].FarmType as FarmType,
+      nameHashes: sorted.flatMap((r) => (r.Name?.Hash ? [r.Name.Hash] : [])),
+      descHashes: sorted.flatMap((r) => (r.Desc?.Hash ? [r.Desc.Hash] : [])),
+      levels: sorted.map((row) => ({
+        worldLevel: row.WorldLevel ?? 0,
+        itemIds: [
+          ...new Set(
+            (row.DisplayItemList ?? [])
+              .map((entry) => entry?.ItemID)
+              .filter(isNumber),
+          ),
+        ],
+      })),
+      monsterIds: [...monsterIds],
+    });
+  }
+  return domains;
+}
+
+/**
+ * Tipo del dominio: COCOON2 -> ECHO_OF_WAR, ELEMENT -> STAGNANT_SHADOW, RELIC -> CAVERN
+ * (cavernas de la corrosión) y COCOON -> cáliz
+ * carmesí si el nombre contiene "carmes" ("Cáliz (carmesí): ..."), si no cáliz dorado.
+ */
+export function domainTypeFor(farmType: FarmType, name: string): DomainType {
+  if (farmType === 'COCOON2') return 'ECHO_OF_WAR';
+  if (farmType === 'ELEMENT') return 'STAGNANT_SHADOW';
+  if (farmType === 'RELIC') return 'CAVERN';
+  return name.toLowerCase().includes('carmes') ? 'CALYX_CRIMSON' : 'CALYX_GOLDEN';
+}
+
+/**
+ * Índice de MonsterConfig.json: MonsterID -> plantilla, y hash del nombre por plantilla.
+ * El nombre sale de la fila cuyo MonsterID es la propia plantilla; si no existe, de la
+ * primera fila de esa plantilla que tenga nombre.
+ */
+export function buildMonsterIndex(rows: unknown): MonsterIndex {
+  const templateByMonsterId = new Map<number, number>();
+  const nameHashByTemplate = new Map<number, string>();
+  if (!Array.isArray(rows)) return { templateByMonsterId, nameHashByTemplate };
+
+  const valid = (rows as Partial<DimbreathMonsterConfigRow>[]).filter(
+    (row): row is DimbreathMonsterConfigRow =>
+      !!row && isNumber(row.MonsterID) && isNumber(row.MonsterTemplateID),
+  );
+
+  for (const row of valid) {
+    templateByMonsterId.set(row.MonsterID, row.MonsterTemplateID);
+  }
+  // Primero la primera fila con nombre de cada plantilla (respaldo)...
+  for (const row of valid) {
+    const hash = row.MonsterName?.Hash;
+    if (hash && !nameHashByTemplate.has(row.MonsterTemplateID)) {
+      nameHashByTemplate.set(row.MonsterTemplateID, hash);
+    }
+  }
+  // ...y la fila canónica (MonsterID === plantilla) tiene prioridad.
+  for (const row of valid) {
+    const hash = row.MonsterName?.Hash;
+    if (hash && row.MonsterID === row.MonsterTemplateID) {
+      nameHashByTemplate.set(row.MonsterTemplateID, hash);
+    }
+  }
+  return { templateByMonsterId, nameHashByTemplate };
+}
+
+/** Une por plantilla los ítems de MonsterDrop.json de todos los WorldLevel. */
+export function collectEnemyDrops(rows: unknown): Map<number, Set<number>> {
+  const drops = new Map<number, Set<number>>();
+  if (!Array.isArray(rows)) return drops;
+
+  for (const row of rows as Partial<DimbreathMonsterDropRow>[]) {
+    if (!row || !isNumber(row.MonsterTemplateID)) continue;
+    const items = drops.get(row.MonsterTemplateID) ?? new Set<number>();
+    for (const entry of row.DisplayItemList ?? []) {
+      if (isNumber(entry?.ItemID)) items.add(entry.ItemID);
+    }
+    drops.set(row.MonsterTemplateID, items);
+  }
+  return drops;
+}

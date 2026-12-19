@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   Fragment,
   useId,
@@ -10,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type {
   CharacterMaterialCosts,
@@ -20,6 +22,7 @@ import type {
 import {
   ascensionsForLevel,
   calculateMaterials,
+  CREDIT_ITEM_ID,
   creditBreakdown,
   defaultPlan,
   MAX_CHARACTER_LEVEL,
@@ -175,7 +178,18 @@ function MaterialCard({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm leading-snug text-soft">{itemName(items, stack.itemId)}</p>
+          <p className="text-sm leading-snug text-soft">
+            {stack.itemId === CREDIT_ITEM_ID ? (
+              itemName(items, stack.itemId)
+            ) : (
+              <Link
+                href={ROUTES.material(stack.itemId)}
+                className={`underline decoration-line-strong underline-offset-4 hover:text-ivory hover:decoration-brass ${FOCUS_RING}`}
+              >
+                {itemName(items, stack.itemId)}
+              </Link>
+            )}
+          </p>
           <div className="mt-0.5 flex items-baseline justify-between gap-2">
             {rarity !== undefined ? (
               <span className={`font-mono text-xs ${RARITY_TEXT[rarity] ?? "text-mute"}`}>

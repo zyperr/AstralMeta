@@ -27,6 +27,12 @@ export interface DimbreathItemAvatarRow {
   ItemBGDesc?: { Hash: string };
 }
 
+/** Fila de ItemConfig.json (solo ID y descripción) con el Hash ya convertido a string. */
+export interface DimbreathItemConfigRow {
+  ID: number;
+  ItemDesc?: { Hash: string };
+}
+
 /** Fila de ExpType.json: Exp es el costo de pasar de `Level` al siguiente (el último nivel no lo trae). */
 export interface DimbreathExpTypeRow {
   TypeID: number;
@@ -38,4 +44,35 @@ export interface DimbreathExpTypeRow {
 export interface DimbreathAvatarExpItemRow {
   ItemID: number;
   Exp: number;
+}
+
+/** Texto referenciado por hash (ya convertido a string, ver parseHashesAsStrings). */
+export interface DimbreathHashText {
+  Hash: string;
+}
+
+/** Fila de MappingInfo.json: una por (ID, WorldLevel); WorldLevel ausente = 0. */
+export interface DimbreathMappingInfoRow {
+  ID: number;
+  WorldLevel?: number;
+  Type?: string;
+  FarmType?: string;
+  Name?: DimbreathHashText;
+  Desc?: DimbreathHashText;
+  ShowMonsterList?: number[];
+  DisplayItemList?: { ItemID: number; ItemNum?: number }[];
+}
+
+/** Fila de MonsterConfig.json (solo los campos que se usan). */
+export interface DimbreathMonsterConfigRow {
+  MonsterID: number;
+  MonsterTemplateID: number;
+  MonsterName?: DimbreathHashText;
+}
+
+/** Fila de MonsterDrop.json: repetida por WorldLevel. */
+export interface DimbreathMonsterDropRow {
+  MonsterTemplateID: number;
+  WorldLevel?: number;
+  DisplayItemList?: { ItemID: number }[];
 }
