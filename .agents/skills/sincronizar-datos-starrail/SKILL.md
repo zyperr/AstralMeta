@@ -77,7 +77,7 @@ pnpm sync --desde progression               # lo mismo vía pnpm
 - Fuente: Dimbreath, `MappingInfo.json` (dominios `FARM_ENTRANCE` con `FarmType` COCOON, COCOON2, ELEMENT o RELIC, una fila por nivel de
   equilibrio), `MonsterConfig.json` (MonsterID -> plantilla y nombre), `MonsterDrop.json` (ítems por plantilla) y `TextMapES.json`
   para los textos. Los nombres se resuelven con una sola pasada por el TextMap.
-- Tablas: `domains` (`type`: CALYX_GOLDEN, CALYX_CRIMSON, ECHO_OF_WAR, STAGNANT_SHADOW o CAVERN; RELIC -> CAVERN), `domain_items` (rango `min_world_level` /
+- Tablas: `domains` (`type`: CALYX_GOLDEN, CALYX_CRIMSON, ECHO_OF_WAR, STAGNANT_SHADOW, CAVERN o SIMULATED_UNIVERSE; RELIC -> CAVERN; columna `icon` nullable, hoy solo los mundos), `domain_items` (rango `min_world_level` /
   `max_world_level`, null = sigue hasta el último nivel con datos), `enemies` (id = MonsterTemplateID), `enemy_items` y
   `domain_enemies`. Además `items.subType` guarda el subtipo del ítem (constante `PROGRESSION_SUBTYPES` en `backend/src/items/`).
 - Endpoints: `POST /domains/sync` (`@AdminOnly`), `GET /domains` (paginado, filtro `type`), `GET /domains/:id` y `GET /items/:id`
@@ -118,12 +118,35 @@ pnpm sync --desde progression               # lo mismo vía pnpm
   `domains.location` está deprecada y siempre es null (usar `locations`); Dimbreath tiene varios IDs de cáliz con el mismo nombre
   (p. ej. 1001, 1011, 1014, 1025 y 1028 = Bud of Memories) y no hay forma fiable de saber qué ID es qué ubicación, así que cada ID
   recibe todas las ubicaciones de su nombre.
-- Forma de la API: `GET /domains/:id` devuelve `{ id, name, type, description, location (siempre null), locations: [{ world, area }],
-  stages: [...], items: [...], enemies: [...] }`; `GET /domains` suma `locations` a cada dominio; `GET /items/:id` suma `locations` a cada
-  entrada de `domains`. Las ubicaciones van ordenadas por mundo y zona. Los enemigos traen `icon`, `rank`, `weaknesses`, `resistances`
+- Forma de la API: `GET /domains/:id` devuelve `{ id, name, type, description, icon, location (siempre null), locations: [{ world, area }],
+  stages: [...], items: [...], enemies: [...] }`; `GET /domains` suma `locations` (e `icon`) a cada dominio; `GET /items/:id` suma `icon`,
+  `locations` y `enemies` (misma forma que los enemigos del ítem, ordenados por nombre) a cada entrada de `domains`. Las ubicaciones van ordenadas por mundo y zona. Los enemigos traen `icon`, `rank`, `weaknesses`, `resistances`
   y `description`.
-- Si Dimbreath falla el sync devuelve 502 sin tocar la base; si `items` está vacía devuelve 409 (corré primero el sync de items).
+- Archivos que baja el sync de dominios: `MappingInfo`, `MonsterConfig`, `MonsterDrop`, `MonsterTemplateConfig`, `CocoonConfig`,
+  `FarmElementConfig`, `StageConfig` y `RogueAreaConfig` (obligatorios), `ItemConfig`, `WorldDataConfig` y `MazePlane` (opcionales) y el TextMap.
+  Respuesta del sync: `{ message, domains, domainItems, domainStages, enemies, enemyItems, domainEnemies, descriptions, domainLocations,
+  enemyIcons, simulatedUniverse: { worlds, enemies, items, itemsPorMundo, itemsPorEnemigos, icons }, wiki }`.
+- Si Dimbreath falla el sync devuelve 502 sin tocar la base (incluye `RogueAreaConfig.json`: así no se borran los mundos guardados); si `items` está vacía devuelve 409 (corré primero el sync de items).
   Se guardan solo los enemigos que sueltan algún material de progresión o que aparecen en un dominio.
+
+### Universo Simulado
+
+Código en `backend/src/domains/utils/simulated-universe.ts`; corre dentro de `POST /domains/sync`.
+
+- Fuente: `RogueAreaConfig.json` (Dimbreath). Mundos = filas con `AreaProgress` 1..9 (se aceptan 1..99); por mundo se usa la fila de menor
+  `Difficulty`. El id del dominio es el `RogueAreaID` (110..190). `DisplayMonsterMap` = jefes y `DisplayMonsterMap2` = enemigos destacados
+  (ids de monstruo). Esos enemigos se crean en `enemies` y se enlazan en `domain_enemies` igual que los de los dominios de farmeo.
+- Cada mundo es un dominio de `type` SIMULATED_UNIVERSE con nombre `Universo Simulado: Mundo N` (el TextMap solo trae "Mundo N"; si el juego
+  diera otro nombre se agrega ` — <nombre>`). Sin `domain_stages` ni `domain_locations`. Si el id de un mundo choca con el de un dominio de
+  farmeo se descarta con un warn.
+- `domain_items` (`min_world_level` 0, `max_world_level` null) sale de `items.comeFrom`: el texto "... Mundo N del Universo Simulado" enlaza
+  con ese mundo; "De enemigos en el Universo Simulado" enlaza solo con los mundos donde algún jefe o destacado suelta el ítem en
+  `MonsterDrop`; "Recompensa de puntos..." y el resto no se enlazan. No se inventan enlaces.
+- Imagen (`domains.icon`): wiki de Fandom, categoría "Simulated Universe World" (`Domain Infobox`, campo `image`, emparejado por "World N").
+  Cloudinary: carpeta `astralmeta/simulated-universe`, public_id `world-N` (una llamada `listFolder` por sync; las subidas manuales
+  `world-N.png` en esa carpeta ganan). El CDN de la wiki responde 403 a los servidores, así que en la práctica se usa la URL escalada de la
+  wiki salvo que se suban a mano. Nunca rompe el sync: si la wiki falla se conservan los iconos guardados (warn
+  `No se pudieron leer las imágenes de los mundos del Universo Simulado en la wiki`).
 
 ### Imágenes de enemigos (GitHub + Cloudinary)
 
@@ -134,10 +157,20 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   `.../mostericon/<archivo>` (icono). No uses `raw.githubusercontent.com`: devuelve el puntero LFS, no la imagen.
 - Emparejamiento: por el nombre de archivo de `ImagePath` (figura) y, si no está en el repo, `IconPath` (icono) de
   `MonsterTemplateConfig.json` de Dimbreath. `Monster_Unknown.png` significa sin imagen.
-- Orden de elección de `enemies.icon`: 1) Cloudinary (figura, luego icono), 2) respaldo de la wiki de Fandom, 3) `null`.
+- Orden de elección de `enemies.icon`: 1) imagen manual de `astralmeta/enemies/manual`, 2) Cloudinary (figura, luego icono),
+  3) respaldo de la wiki de Fandom, 4) `null`.
 - Cloudinary con el SDK oficial, `public_id` `astralmeta/enemies/Monster_1002011` (figuras) y `astralmeta/enemies/icon/Monster_1002011`
   (iconos), `overwrite: false`; el original se achica a 512 px (`crop: limit`). En la base se guarda la URL de entrega
   `f_auto,q_auto,w_256,c_limit`.
+- Dynamic folders: la cuenta los usa, así que el `public_id` NO crea carpeta en la Media Library (las imágenes quedaban sueltas en la
+  raíz). Por eso cada subida lleva `asset_folder` = directorio del `public_id` (`assetFolderOf` en `cloudinary-store.ts`:
+  `astralmeta/enemies` para figuras y `astralmeta/enemies/icon` para iconos). Las imágenes subidas antes del cambio se mueven a mano
+  desde la UI de Cloudinary; el código no las mueve.
+- Imágenes manuales: carpeta `astralmeta/enemies/manual` (`ENEMY_MANUAL_FOLDER`). El nombre del archivo es el id del enemigo
+  (`5022020.png`); Cloudinary puede agregar un sufijo aleatorio (`5022020_abc123`) y se tolera (`manualEnemyId` toma los dígitos
+  iniciales). Se leen con UNA llamada paginada de la Admin API por sync (`resources_by_asset_folder`, `listManual`) y ganan sobre el
+  sprite de GitHub y la wiki: no se descarga ni sube nada para ese enemigo. Si el listado falla (credenciales, red) loguea un warn
+  (`No se pudieron leer las imágenes manuales de Cloudinary ...`) y el sync sigue sin ellas, sin cortar las subidas ni marcar `error`.
 - Idempotente: se lista lo ya subido con la Admin API una sola vez por sync (el plan gratuito limita a 500 llamadas/h, por eso no se
   consulta por archivo) y no se resube; si `enemies.icon` ya es una URL de Cloudinary no se hace nada. Concurrencia 4; las descargas
   reintentan 2 veces ante 429, 5xx o error de red.
@@ -146,8 +179,9 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   credenciales): warn, se conservan los iconos guardados, se cortan las llamadas pendientes y el sync de Dimbreath termina igual.
 - Cobertura medida: el repo tiene sprite para 351 de 427 enemigos (~82 %). Faltan 37 archivos, casi todos de Planarcadia (ids 50xxxxx),
   porque el repo se actualizó por última vez en feb. 2026; esos caen al respaldo de la wiki o a `null`.
-- La respuesta del sync trae `enemyIcons: { cloudinary, wiki, sinImagen, subidas, estado }`: enemigos con imagen de Cloudinary, con
-  la de la wiki, sin imagen, archivos subidos en este sync, y `estado` = `'ok'` | `'sin configurar'` | `'error'`.
+- La respuesta del sync trae `enemyIcons: { cloudinary, manual, wiki, sinImagen, subidas, estado }`: enemigos con imagen de Cloudinary
+  (incluye las manuales), cuántos de ellos salieron de la carpeta manual, con la de la wiki, sin imagen, archivos subidos en este sync, y `estado` = `'ok'` | `'sin configurar'` | `'error'`.
+- El mismo store de Cloudinary también sirve a los mundos del Universo Simulado (ver esa sección): `EnemyImagesService.resolveWorldImages`.
 - Regla: no esquives Cloudflare (nada de imitar un navegador, cambiar el User-Agent para pasar el challenge ni usar proxies). Si una
   fuente bloquea al servidor, se usa otra o queda `null`.
 - Costo: el uso y los créditos de Cloudinary se ven en su dashboard, sección Usage/Billing.
