@@ -19,19 +19,36 @@ el módulo más prolijo.
   convertí con `parseInt`. Ya hubo un bug por guardarlos como string.
 - **Datos anidados del juego** (params, promociones, superposiciones): columna `jsonb`, para devolverlos
   en una sola consulta. Lo que se filtra (nombre, vía, elemento) va en columnas propias.
+- **Esquema de base**: nunca vuelvas a activar `synchronize` (está en `src/database/data-options.ts`), y no
+  edites migraciones ya commiteadas o aplicadas: creá una nueva.
 - **Mensajes** de error y logs en español (`NotFoundException('No se encontró ningún ... con el ID ...')`).
 - Formato: Prettier con comillas simples y trailing comma (`pnpm format`); lint con `pnpm lint` (oxlint).
 
 ## Pasos
 
 1. **Entidad** `src/<recurso>/<recurso>.entity.ts` (o en `src/entities/` si la comparten varios módulos).
-   `synchronize: true` está activo en desarrollo, así que la tabla se crea sola al arrancar.
+   `synchronize` está apagado: la tabla **no** se crea sola, hace falta una migración (flujo en el paso 1b).
+
+   **1b. Migración** (obligatoria al crear o cambiar una entidad), desde la raíz:
+   1. `pnpm --filter backend migration:generate src/database/migrations/NombreCambio` (ruta sin extensión;
+      TypeORM antepone el timestamp). No uses `pnpm --filter backend run migration:generate -- <ruta>`:
+      pnpm pasa el `--` literal y TypeORM dice que falta el path. Si no hay diferencias imprime
+      "No changes in database schema were found" y sale con código 1 (no es un error real).
+   2. **Revisá el SQL generado.** Los renombres de columna o tabla salen como `DROP` + `ADD` y se pierden
+      los datos: reescribilos a mano con `ALTER TABLE ... RENAME COLUMN ... TO ...` (o `RENAME TO` en tablas),
+      tanto en `up` como en `down`.
+   3. Aplicala con `pnpm --filter backend migration:run` (o arrancando el backend, que corre las pendientes
+      por `migrationsRun: true`) y probá `migration:revert` para comprobar que el `down` funciona.
+   4. Commiteá la migración junto con la entidad. La CI (`.github/workflows/ci.yml`) corre
+      `pnpm --filter backend migration:check` sobre una base vacía: aplica todo, **falla si una entidad cambió
+      sin su migración**, revierte todo y vuelve a aplicar. Para correrlo en local usá una base descartable
+      (instrucciones en `scripts/verificar-migraciones.sh`): se niega a correr sobre una base con migraciones.
 2. **Servicio** que extiende `BaseService<Entidad>` (`src/common/base.service.ts`): recibe el repositorio
    con `@InjectRepository` y llama `super(repo)`. Así obtiene `paginate(page, limit, where)`, que devuelve
    `{ data, meta: { total, page, last_page } }` (`PaginatedResult`). No reinventes la paginación.
 3. **Filtros**: texto con `ILike(\`%${valor}%\`)`. Para valores con acentos (vías, elementos en español)
    usá `Raw(alias => \`unaccent(${alias}) ILIKE unaccent(:p)\`, { p })`. Ojo: la extensión `unaccent`
-   tiene que existir en la base (`CREATE EXTENSION IF NOT EXISTS unaccent;`); hoy no la crea el código.
+   la crea la migración `AddUnaccentExtension`.
 4. **Controlador**:
    - `GET /<recurso>` con `@Query('page', new DefaultValuePipe(1), ParseIntPipe)` y
      `@Query('limit', new DefaultValuePipe(10), ParseIntPipe)` + filtros opcionales.

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { join } from 'path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -12,6 +12,7 @@ import { SearchModule } from './globalSearch/globalSearch.module.js';
 import { LightConesModule } from './lightCones/lightCone.module.js';
 import { ProgressionModule } from './progression/progression.module.js';
 import { DomainsModule } from './domains/domains.module.js';
+import { dbOptions } from './database/data-options.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -30,24 +31,11 @@ import { DomainsModule } from './domains/domains.module.js';
     DomainsModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => {
-        console.log('--- DIAGNÓSTICO DE ENTORNO ---');
-        console.log('1. Ruta exacta donde NestJS busca:', process.cwd());
-        console.log('2. ¿Node ve el archivo?:', process.env.DB_USER);
-        console.log('3. ¿ConfigService lo ve?:', configService.get<string>('DB_USER'));
-      
-        return {
-          type: 'postgres',
-          host: configService.get<string>('DB_HOST'),
-          port: configService.get<number>('DB_PORT'),
-          username: configService.get<string>('DB_USER'),
-          password: configService.get<string>('DB_PASSWORD'), 
-          database: configService.get<string>('DB_NAME'),
-          autoLoadEntities: true, 
-          synchronize: true, 
-        }
-      },
+      useFactory: () => ({
+        ...dbOptions(),
+        autoLoadEntities: true,
+        migrationsRun: true,
+      }),
     }),
   ],
   controllers: [AppController],

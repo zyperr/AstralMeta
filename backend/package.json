@@ -20,7 +20,14 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "typeorm": "typeorm -d dist/database/data-source.js",
+    "migration:generate": "nest build && typeorm -d dist/database/data-source.js migration:generate",
+    "migration:create": "typeorm migration:create",
+    "migration:run": "nest build && typeorm -d dist/database/data-source.js migration:run",
+    "migration:revert": "nest build && typeorm -d dist/database/data-source.js migration:revert",
+    "migration:show": "nest build && typeorm -d dist/database/data-source.js migration:show",
+    "migration:check": "bash ../scripts/verificar-migraciones.sh"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

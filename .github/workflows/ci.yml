@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, desarrollo]
+
+jobs:
+  migraciones:
+    name: Migraciones de la base
+    runs-on: ubuntu-latest
+
+    # Base vacía y descartable solo para esta verificación.
+    services:
+      postgres:
+        image: postgres:15-alpine # misma versión que docker-compose.yml
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: astral_meta_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d astral_meta_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: ci
+      DB_PASSWORD: ci
+      DB_NAME: astral_meta_ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Toma la versión de pnpm del campo packageManager del package.json raíz.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Aplica todo en la base vacía, falla si hay cambios de entidades sin migración,
+      # revierte todo (prueba cada down()) y vuelve a aplicar.
+      - run: pnpm --filter backend migration:check

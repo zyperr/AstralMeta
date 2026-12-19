@@ -16,6 +16,9 @@ pnpm dev            # backend :3000 y web :4000 en paralelo (o pnpm dev:backend 
 pnpm sync           # en otra terminal, carga los datos del juego si la base está vacía
 ```
 
+El backend aplica las migraciones pendientes al arrancar (`migrationsRun: true`). Para hacerlo a mano o ver
+el estado: `pnpm --filter backend migration:run` / `pnpm --filter backend migration:show`.
+
 Dependencias: `pnpm --filter <web|backend> add <paquete>`. No corras `pnpm install` dentro de `web/` o
 `backend/` ni crees otro `pnpm-workspace.yaml` o lockfile en subcarpetas: el monorepo tiene uno solo.
 Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
@@ -55,8 +58,13 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
   viejo con 5432 o `DB_NAME=astralmeta_db` (valores del README anterior) no conecta.
 - `unaccent`: si un filtro falla con `function unaccent does not exist`, entrá con
   `docker exec -it astral_meta psql -U admin -d <base>` y corré `CREATE EXTENSION IF NOT EXISTS unaccent;`.
+- El arranque falla con `relation ... already exists`: la base tenía tablas creadas por el viejo `synchronize`
+  y no tiene la fila de `InitialSchema` en la tabla `migrations`. Registrala como aplicada (insertá en
+  `migrations` timestamp `1797719636188`, name `'InitialSchema1797719636188'`) **solo si**
+  `pnpm --filter backend migration:generate src/database/migrations/Prueba` contra esa base dice que no hay
+  cambios (si genera algo, borrá el archivo creado y revisá la diferencia antes).
 - `permission denied` en el socket de Docker: usuario en el grupo `docker` y `newgrp docker`.
-- `app.module.ts` imprime un "DIAGNÓSTICO DE ENTORNO" al arrancar: si `DB_USER` sale `undefined`, el
-  backend no encontró `.env` (hay que arrancarlo desde `backend/`).
+- Error de autenticación o conexión con usuario vacío al arrancar: el backend no encontró `.env`
+  (hay que arrancarlo desde `backend/`, que es lo que hace `pnpm --filter backend ...`).
 
 Si arreglás una de estas inconsistencias en el repo, actualizá también el README y esta skill.
