@@ -50,9 +50,15 @@ el módulo más prolijo.
    usá `Raw(alias => \`unaccent(${alias}) ILIKE unaccent(:p)\`, { p })`. Ojo: la extensión `unaccent`
    la crea la migración `AddUnaccentExtension`.
 4. **Controlador**:
-   - `GET /<recurso>` con `@Query('page', new DefaultValuePipe(1), ParseIntPipe)` y
-     `@Query('limit', new DefaultValuePipe(10), ParseIntPipe)` + filtros opcionales.
-   - Detalle por id con `@Param('id', ParseIntPipe)`. Ruta preferida: `/:id` (como characters).
+   - La validación de query y params la hace el `ValidationPipe` global (`APP_PIPE` en `app.module.ts`,
+     creado en `src/common/validation.ts`) contra clases DTO: responde 400 con mensajes en español antes de
+     llegar al controlador. No uses `ParseIntPipe`/`DefaultValuePipe` sueltos.
+   - `GET /<recurso>` con `@Query() { page, limit, ...filtros }: XxxQueryDto`. El DTO
+     (`src/<recurso>/dto/xxx-query.dto.ts`) extiende `PaginationQueryDto` (`src/common/dto/`: page ≥ 1,
+     por defecto 1; limit 1-500, por defecto 10) y declara los filtros con `@IsOptional() @IsString()
+     @MaxLength(...)`. Todo decorador lleva `message` en español y los números se convierten con
+     `@Type(() => Number)` (sin `enableImplicitConversion`). Un parámetro no declarado en el DTO da 400.
+   - Detalle por id con `@Param() { id }: IdParamDto`. Ruta preferida: `/:id` (como characters).
    - `POST /<recurso>/sync` si los datos vienen del juego → skill `sincronizar-datos-starrail`.
 5. **Módulo**: `TypeOrmModule.forFeature([Entidad])`, exportá el servicio si lo usa la búsqueda global
    (`src/globalSearch/`), y registralo en `imports` de `src/app.module.ts`.
