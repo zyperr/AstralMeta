@@ -26,8 +26,8 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 
 ## Orden
 
-`promotion_materials` y `exp_materials` tienen FK a `items`, por eso el orden es:
-**items → progression → characters → light-cones → relics**. Con el backend levantado:
+`promotion_materials`, `exp_materials` y las tablas de dominios/enemigos tienen FK a `items`, por eso el orden es:
+**items → progression → characters → light-cones → relics → domains**. Con el backend levantado:
 
 ```bash
 ./scripts/sync-all.sh            # usa http://localhost:3000
@@ -47,6 +47,27 @@ sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
   que devuelve `{ levels: [{ level, exp }], materials: [{ item_id, exp, name, rarity, icon }] }` (404 si no hay datos del tipo).
 - Si Dimbreath no responde, el sync devuelve 502 sin tocar la base. Los libros cuyo ítem no exista en `items` se omiten con un warn.
 - El costo en créditos de subir de nivel no está en estos Excel, así que no se expone.
+
+## Fuentes de obtención (dominios y enemigos)
+
+- Fuente: Dimbreath, `MappingInfo.json` (dominios `FARM_ENTRANCE` con `FarmType` COCOON, COCOON2, ELEMENT o RELIC, una fila por nivel de
+  equilibrio), `MonsterConfig.json` (MonsterID -> plantilla y nombre), `MonsterDrop.json` (ítems por plantilla) y `TextMapES.json`
+  para los textos. Los nombres se resuelven con una sola pasada por el TextMap.
+- Tablas: `domains` (`type`: CALYX_GOLDEN, CALYX_CRIMSON, ECHO_OF_WAR, STAGNANT_SHADOW o CAVERN; RELIC -> CAVERN), `domain_items` (rango `min_world_level` /
+  `max_world_level`, null = sigue hasta el último nivel con datos), `enemies` (id = MonsterTemplateID), `enemy_items` y
+  `domain_enemies`. Además `items.subType` guarda el subtipo del ítem (constante `PROGRESSION_SUBTYPES` en `backend/src/items/`).
+- Endpoints: `POST /domains/sync` (`@AdminOnly`), `GET /domains` (paginado, filtro `type`), `GET /domains/:id` y `GET /items/:id`
+  (con sus dominios y enemigos). Código en `backend/src/domains/`; parsers puros en `utils/domain-parsers.ts`.
+- Las cavernas de la corrosión (ids 1201-1217) solo listan sets de reliquias, créditos y EXP trazacaminos; no se inventan relaciones con
+  los materiales de EXP de reliquias (RelicExp).
+- Descripciones: `ItemConfig.json` (`ItemDesc`) se descarga en el mismo sync de dominios (ya baja el TextMap, así no se descarga dos veces)
+  y llena `items.description` solo de los subtipos de progresión. Es opcional: si falla, queda un warn y se conservan las descripciones
+  guardadas (no devuelve 502). El sync de items no pisa `description`. El texto se guarda con las etiquetas del juego; la web las limpia.
+- `GET /items/materials` (público, paginado): catálogo de `PROGRESSION_SUBTYPES` con filtros `subType` (varios separados por coma; 400 si
+  no es válido), `rarity` y `name`; orden subType, rarity, id. La web carga todo con `limit=300` y cuenta en memoria.
+- `domains.location` y `enemies.icon` quedan siempre en null: no hay fuente fiable en Dimbreath.
+- Si Dimbreath falla el sync devuelve 502 sin tocar la base; si `items` está vacía devuelve 409 (corré primero el sync de items).
+  Se guardan solo los enemigos que sueltan algún material de progresión o que aparecen en un dominio.
 
 ## Iconos y materiales de personajes
 
@@ -69,7 +90,7 @@ Los GET siguen públicos. Es una protección provisoria hasta US-08 (JWT + bcryp
 ## Caché de la web
 
 - Al terminar un sync exitoso, el backend llama `POST <WEB_URL>/api/revalidate` (servicio `WebCacheService` en `backend/src/webCache/`, invocado desde los controladores) para que la web invalide al instante su caché de datos de Next (`revalidateTag` con `{ expire: 0 }`).
-- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y relics no invalidan nada (no salen en la web cacheada ni en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
+- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y domains → `materials`; relics no invalida nada (no sale en la web cacheada ni en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
 - Variables: `WEB_URL` (backend, por defecto `http://localhost:4000`) y `REVALIDATE_SECRET` (el mismo valor en el `.env` de la raíz y en `web/.env.local`).
 - Es tolerante a fallos: si la web está apagada o falta el secreto, el sync responde OK y queda un warn en el log; la web se actualizará igual cuando venza el `revalidate` (1 h, o 5 min el índice de búsqueda).
 - Ojo: el backend además cachea en memoria el índice de búsqueda 5 min (`INDEX_TTL_MS` en `globalSearch.service.ts`), así que el buscador puede tardar hasta 5 min en reflejar el sync.
