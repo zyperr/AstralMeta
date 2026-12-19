@@ -14,7 +14,11 @@ export class PromotionMaterial {
   @Column({ type: 'int' })
   item_id: number; // El "id" del JSON (ej: 111011)
 
-  @ManyToOne(() => CharacterPromotion, (promotion) => promotion.materials, { onDelete: 'CASCADE' })
+  @ManyToOne(() => CharacterPromotion, (promotion) => promotion.materials, {
+    onDelete: 'CASCADE',
+    nullable: false,
+    orphanedRowAction: 'delete',
+  })
   @JoinColumn({ name: 'promotion_id' })
   promotion: Relation<CharacterPromotion>;
 

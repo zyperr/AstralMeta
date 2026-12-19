@@ -33,7 +33,11 @@ export class CharacterPromotion {
   @Column({ type: 'float' }) crit_dmg_step: number;
 
   // Relación: Muchos niveles de ascensión pertenecen a 1 solo Personaje
-  @ManyToOne(() => Character, (character) => character.promotions, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Character, (character) => character.promotions, {
+    onDelete: 'CASCADE',
+    nullable: false,
+    orphanedRowAction: 'delete',
+  })
   @JoinColumn({ name: 'character_id' })
   character: Relation<Character>;
 
