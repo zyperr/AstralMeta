@@ -6,6 +6,8 @@ export const ROUTES = {
   /** Lista de conos filtrada por nombre y con el cono abierto. */
   lightCone: (id: number, name: string) =>
     `/light-cones?${new URLSearchParams({ q: name, cono: String(id) })}`,
+  materials: "/materials",
+  material: (id: number | string) => `/materials/${id}`,
 } as const;
 
 export interface SiteSection {
@@ -25,5 +27,10 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     href: ROUTES.lightCones,
     label: "Conos de luz",
     description: "Compara el efecto pasivo por superposición y las estadísticas base.",
+  },
+  {
+    href: ROUTES.materials,
+    label: "Materiales",
+    description: "Busca materiales de progresión y consulta en qué dominios y enemigos conseguirlos.",
   },
 ];

@@ -13,7 +13,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ actions }: SiteHeaderProps) {
   return (
     <header className="border-b border-line bg-void">
-      <div className="mx-auto flex min-h-[60px] max-w-[1480px] items-center gap-3 px-4 sm:gap-6 md:px-6">
+      <div className="mx-auto flex min-h-[60px] max-w-[1480px] flex-wrap items-center gap-x-3 px-4 sm:flex-nowrap sm:gap-6 md:px-6">
         <Link
           href={ROUTES.home}
           className={`flex shrink-0 items-center gap-2 font-display text-base font-semibold tracking-[-0.01em] text-ivory sm:text-lg ${FOCUS_RING}`}
@@ -21,7 +21,7 @@ export function SiteHeader({ actions }: SiteHeaderProps) {
           <span aria-hidden="true" className="size-[9px] rotate-45 bg-brass" />
           AstralMeta
         </Link>
-        <nav aria-label="Principal" className="flex h-[60px] min-w-0 flex-1 items-stretch sm:flex-none">
+        <nav aria-label="Principal" className="order-last flex h-11 w-full min-w-0 items-stretch sm:order-none sm:h-[60px] sm:w-auto sm:flex-none">
           <NavLinks />
         </nav>
         {actions && <div className="ml-auto shrink-0">{actions}</div>}

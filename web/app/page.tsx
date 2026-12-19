@@ -32,7 +32,7 @@ export default function Home() {
           </p>
         </div>
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 md:gap-5">
+        <ul className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
           {SITE_SECTIONS.map(({ href, label, description }) => (
             <li key={href}>
               <Link
