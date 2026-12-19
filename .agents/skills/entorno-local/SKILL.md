@@ -28,6 +28,9 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 - `ADMIN_API_KEY` (en el mismo `.env`): protege los `POST /<recurso>/sync`. Generala con
   `openssl rand -hex 32`. La usan el backend (header `x-api-key`) y `pnpm sync` (la lee del `.env`). Sin ella
   todos los sync dan 401; reiniciá el backend tras agregarla.
+- `DIMBREATH_CACHE_DIR` (vacío = `backend/.cache/dimbreath`) y `DIMBREATH_CACHE_TTL_MINUTES` (60; `0` la desactiva):
+  caché en disco de las descargas de Dimbreath para evitar el HTTP 429 de GitLab al sincronizar; la copia
+  vencida sirve de respaldo si GitLab falla. Para forzar datos nuevos, borrá `backend/.cache`.
 - `web/.env.local` (`cp web/.env.example web/.env.local`): `API_URL=http://localhost:3000/` (con barra final).
 - Si agregás una variable, sumala también al `.env.example` correspondiente. Nunca escribas
   contraseñas en `docker-compose.yml`, el README ni los ejemplos.

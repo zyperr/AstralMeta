@@ -1,6 +1,6 @@
 ---
 name: sincronizar-datos-starrail
-description: Cómo traer y actualizar los datos de Honkai Star Rail en la base de AstralMeta desde el repositorio StarRailRes (Mar-7th) mediante endpoints POST /<recurso>/sync y el script scripts/sync-all.sh. Usala cuando haya que importar personajes, conos de luz, reliquias, ítems, habilidades o un recurso nuevo del juego, cuando la base esté vacía, o cuando un sync falle.
+description: Cómo traer y actualizar los datos de Honkai Star Rail en la base de AstralMeta desde StarRailRes (Mar-7th) y Dimbreath (con caché en disco y reintentos) mediante endpoints POST /<recurso>/sync y el script scripts/sync-all.sh. Usala cuando haya que importar personajes, conos de luz, reliquias, ítems, habilidades o un recurso nuevo del juego, cuando la base esté vacía, o cuando un sync falle.
 ---
 
 # Sincronización de datos del juego
@@ -36,6 +36,30 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 
 El script espera al backend, corta en el primer fallo y muestra la respuesta. Si agregás un recurso,
 sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
+
+Opciones del script:
+
+```bash
+./scripts/sync-all.sh --desde progression   # retoma desde ese paso (inclusive); valida el nombre contra ENDPOINTS
+pnpm sync --desde progression               # lo mismo vía pnpm
+./scripts/sync-all.sh --dry-run             # muestra URL y pasos que correría, sin llamar al backend ni pedir la API key
+./scripts/sync-all.sh --help                # ayuda
+```
+
+## Descargas de Dimbreath (caché y reintentos)
+
+- Todo lo que se baja de Dimbreath pasa por `DimbreathService` (`fetchText`, `fetchJson`, `fetchExcel`). Nunca lanzan: ante un
+  fallo loguean un warn y devuelven `null`. Por debajo usan `DimbreathDownloader` (`backend/src/dimbreath/dimbreath-cache.ts`).
+- Caché en disco en `backend/.cache/dimbreath/` (se cambia con `DIMBREATH_CACHE_DIR`; está ignorada por git). Vigencia:
+  `DIMBREATH_CACHE_TTL_MINUTES` (60 por defecto, `0` la desactiva).
+- La escritura es atómica (archivo temporal + rename) y las respuestas no-OK no se guardan. Los pedidos simultáneos del mismo archivo
+  se deduplican.
+- Reintentos (3) ante 429, 5xx o error de red: respeta `Retry-After`; si no viene, backoff exponencial con jitter. Cada espera
+  tiene un tope de 60 s. Si igual falla y hay una copia vencida en disco, se usa con un warn.
+- En un `sync-all` cada archivo se baja una sola vez, incluido `TextMapES.json` (~65 MB), que piden characters y domains.
+- Para forzar datos nuevos tras un parche: borrá `backend/.cache/dimbreath` o corré el backend con `DIMBREATH_CACHE_TTL_MINUTES=0`.
+- Regla: en servicios nuevos no hagas `fetch` directo a GitLab; usá `DimbreathService`.
+- En los logs: `Dimbreath <archivo> desde caché (hace N min)` y `reintento i/3 en N s`.
 
 ## Progresión (EXP por nivel y libros de EXP)
 
@@ -131,6 +155,8 @@ Los GET siguen públicos. Es una protección provisoria hasta US-08 (JWT + bcryp
   (sin ella rechaza todo). Reinicialo después de editar el `.env`.
 - Error de FK → se corrió fuera de orden; volvé a correr `sync-all.sh` completo.
 - `function unaccent does not exist` al filtrar → `CREATE EXTENSION IF NOT EXISTS unaccent;` en la base.
+- `502` de progression o domains con `429` de GitLab en el log → esperá unos minutos y retomá con
+  `./scripts/sync-all.sh --desde <paso>`; lo ya bajado se sirve desde la caché.
 - Timeout → el script ya usa `--max-time 900`; revisá la red hacia raw.githubusercontent.com.
 - La web sigue mostrando datos viejos tras el sync → revisá en el log del backend los warn `No se invalidó la caché de la web` o `No se pudo invalidar la caché de la web` (falta `REVALIDATE_SECRET`, la web no está en `WEB_URL` o los secretos no coinciden).
 - Campos nuevos en el JSON (parches nuevos, vías nuevas como Elation/Memory): agregalos a la interfaz y
