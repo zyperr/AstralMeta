@@ -18,6 +18,8 @@ import {
   textMapKey,
 } from '../dimbreath/text-map.js';
 import { Item } from '../entities/items.entity.js';
+import { EnemyImagesService } from '../enemyImages/enemy-images.service.js';
+import { buildEnemySpriteIndex } from '../enemyImages/enemy-sprites.js';
 import { FandomWikiService } from '../fandomWiki/fandom-wiki.service.js';
 import type { DimbreathMonsterDropRow } from '../interfaces/api_interfaces/dimbreath.interfaces.js';
 import { PROGRESSION_SUBTYPES } from '../items/progression-subtypes.js';
@@ -146,6 +148,7 @@ export class DomainsService extends BaseService<Domain> {
     private readonly itemRepo: Repository<Item>,
     private readonly dimbreath: DimbreathService,
     private readonly fandomWiki: FandomWikiService,
+    private readonly enemyImages: EnemyImagesService,
   ) {
     super(domainRepo);
   }
@@ -416,7 +419,7 @@ export class DomainsService extends BaseService<Domain> {
       enemies.push({
         id: templateId,
         name,
-        // El icono lo completa la wiki más abajo (o se conserva el guardado).
+        // El icono lo resuelve EnemyImagesService más abajo (Cloudinary, wiki o el guardado).
         icon: null,
         rank: enemyRanks.get(templateId) ?? null,
         weaknesses: weaknessesByTemplate.get(templateId) ?? null,
@@ -469,17 +472,27 @@ export class DomainsService extends BaseService<Domain> {
       spanishTexts: textMap,
     });
 
-    if (wiki) {
-      for (const enemy of enemies) enemy.icon = wiki.icons.get(enemy.id) ?? null;
-    } else {
-      // Sin datos de la wiki se conservan los iconos guardados.
-      const storedIcons = new Map(
-        (await this.enemyRepo.find({ select: { id: true, icon: true } })).map(
-          (enemy) => [enemy.id, enemy.icon] as const,
-        ),
+    // Iconos de enemigos: sprite en Cloudinary; respaldo = wiki (o el guardado si la wiki falló).
+    const storedIcons = new Map(
+      (await this.enemyRepo.find({ select: { id: true, icon: true } })).map(
+        (enemy) => [enemy.id, enemy.icon] as const,
+      ),
+    );
+    const fallbackIcons = new Map<number, string | null>();
+    for (const enemy of enemies) {
+      fallbackIcons.set(
+        enemy.id,
+        wiki ? (wiki.icons.get(enemy.id) ?? null) : (storedIcons.get(enemy.id) ?? null),
       );
-      for (const enemy of enemies) enemy.icon = storedIcons.get(enemy.id) ?? null;
     }
+    const { icons: enemyIcons, stats: enemyIconStats } =
+      await this.enemyImages.resolveIcons({
+        enemyIds: enemies.map((enemy) => enemy.id),
+        sprites: buildEnemySpriteIndex(monsterTemplateRows),
+        fallbackIcons,
+        storedIcons,
+      });
+    for (const enemy of enemies) enemy.icon = enemyIcons.get(enemy.id) ?? null;
 
     const domainLocations: DomainLocation[] = [];
     if (wiki) {
@@ -561,11 +574,11 @@ export class DomainsService extends BaseService<Domain> {
       domainEnemies: domainEnemies.length,
       descriptions: descriptions.size,
       domainLocations: wiki ? domainLocations.length : null,
-      enemyIcons: enemies.filter((enemy) => enemy.icon).length,
+      enemyIcons: enemyIconStats,
       wiki: wiki ? ('ok' as const) : ('sin datos' as const),
     };
     this.logger.log(
-      `Fuentes de obtención sincronizadas: ${result.domains} dominios, ${result.domainItems} ítems de dominio, ${result.domainStages} dificultades de dominio, ${result.enemies} enemigos, ${result.enemyItems} ítems de enemigo, ${result.domainEnemies} enemigos de dominio, ${result.descriptions} descripciones de ítems, ${result.domainLocations ?? 'sin cambios en las'} ubicaciones de dominio, ${result.enemyIcons} enemigos con imagen (wiki: ${result.wiki})`,
+      `Fuentes de obtención sincronizadas: ${result.domains} dominios, ${result.domainItems} ítems de dominio, ${result.domainStages} dificultades de dominio, ${result.enemies} enemigos, ${result.enemyItems} ítems de enemigo, ${result.domainEnemies} enemigos de dominio, ${result.descriptions} descripciones de ítems, ${result.domainLocations ?? 'sin cambios en las'} ubicaciones de dominio, imágenes de enemigos (Cloudinary ${result.enemyIcons.cloudinary}, wiki ${result.enemyIcons.wiki}, sin imagen ${result.enemyIcons.sinImagen}, subidas ${result.enemyIcons.subidas}, estado ${result.enemyIcons.estado}), wiki: ${result.wiki}`,
     );
     return result;
   }

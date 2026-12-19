@@ -10,9 +10,10 @@ interface EnemyPortraitProps {
 }
 
 /**
- * Imagen del enemigo (wiki de Fandom). Esa CDN puede rechazar al navegador (403, política de
- * origen cruzado) y, con loading="lazy", la imagen bloqueada puede no disparar nunca load ni
- * error. Por eso el recuadro con la inicial del nombre se dibuja siempre de fondo y la imagen
+ * Imagen del enemigo. Normalmente viene de Cloudinary (subida en el sync desde el repo
+ * mixuanda/MHYwiki) y, de respaldo, de la wiki de Fandom. Esa CDN puede rechazar al navegador
+ * (403, política de origen cruzado) y, con loading="lazy", la imagen bloqueada puede no disparar
+ * nunca load ni error. Por eso el recuadro con la inicial del nombre se dibuja siempre de fondo y la imagen
  * va encima, invisible (opacity-0) hasta que carga de verdad (onLoad o ya completa al montar).
  * Si el fallo se detecta (onError o al montar), la imagen se desmonta.
  */
@@ -38,7 +39,7 @@ export function EnemyPortrait({ icon, name, size = 56 }: EnemyPortraitProps) {
         {name.trim().charAt(0).toUpperCase()}
       </span>
       {icon && !failed && (
-        // <img> plano: CDN externa sin optimizar y hace falta ref para detectar el fallo previo a la hidratación.
+        // <img> plano: Cloudinary (o la wiki de Fandom de respaldo, que puede ser bloqueada) sin pasar por next/image; hace falta ref para detectar el fallo previo a la hidratación.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           ref={ref}

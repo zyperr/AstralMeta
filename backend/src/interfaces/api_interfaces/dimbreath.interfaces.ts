@@ -90,6 +90,10 @@ export interface DimbreathDamageResistance {
 export interface DimbreathMonsterTemplateRow {
   MonsterTemplateID: number;
   Rank?: string;
+  /** Figura del enemigo, p. ej. "SpriteOutput/MonsterFigure/Monster_1002011.png". */
+  ImagePath?: string;
+  /** Icono del enemigo (la carpeta se llama "MosterIcon" en el juego). */
+  IconPath?: string;
 }
 
 /**
