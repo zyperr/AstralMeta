@@ -5,7 +5,16 @@ export const TEXT_MAP_ES_PATH = 'TextMap/TextMapES.json';
  * JSON.parse los redondea. Se convierten a string antes de parsear.
  */
 export function parseHashesAsStrings(raw: string): unknown {
-  return JSON.parse(raw.replace(/"Hash"\s*:\s*(\d+)/g, '"Hash":"$1"'));
+  return JSON.parse(raw.replace(/"Hash"\s*:\s*(-?\d+)/g, '"Hash":"$1"'));
+}
+
+/**
+ * Clave del TextMap para un hash. Si el hash viene con signo (entero de 64 bits
+ * interpretado como con signo) se convierte a su equivalente sin signo, que es
+ * como figura en TextMapES.json.
+ */
+export function textMapKey(hash: string): string {
+  return hash.startsWith('-') ? (BigInt(hash) + 2n ** 64n).toString() : hash;
 }
 
 /**

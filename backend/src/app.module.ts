@@ -5,13 +5,13 @@ import { join } from 'path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CharacterModule } from './characters/character.module.js';
-import { Character } from './entities/character.entity.js';
 import { ItemsModule } from './items/items.module.js';
 
 import { RelicModule } from './relics/relics.module.js';
 import { SearchModule } from './globalSearch/globalSearch.module.js';
 import { LightConesModule } from './lightCones/lightCone.module.js';
 import { ProgressionModule } from './progression/progression.module.js';
+import { DomainsModule } from './domains/domains.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -27,6 +27,7 @@ import { ProgressionModule } from './progression/progression.module.js';
     SearchModule,
     LightConesModule,
     ProgressionModule,
+    DomainsModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

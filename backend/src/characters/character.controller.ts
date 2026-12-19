@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, ParseIntPipe,DefaultValuePipe } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query, ParseIntPipe,DefaultValuePipe } from '@nestjs/common';
 import { CharacterService } from './character.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';

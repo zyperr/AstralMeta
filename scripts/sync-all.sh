@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sincroniza todos los datos del backend en el orden correcto.
-# items va primero: promotion_materials y exp_materials (progression) tienen una FK hacia items.
+# items va primero: promotion_materials y exp_materials (progression) y las tablas de dominios/enemigos tienen una FK hacia items.
+# domains va al final: depende solo de items y, si Dimbreath falla (502), el sync de los demás ya terminó.
 # Uso: ./scripts/sync-all.sh [URL_BASE]   (por defecto http://localhost:3000)
 #      SYNC_TIMEOUT=1800 ./scripts/sync-all.sh   (segundos máximos por paso, por defecto 900)
 # Requiere ADMIN_API_KEY (los POST /<recurso>/sync del backend la exigen en el header x-api-key).
@@ -12,8 +13,8 @@ BASE_URL="${1:-${API_BASE_URL:-http://localhost:3000}}"
 BASE_URL="${BASE_URL%/}"
 TIMEOUT="${SYNC_TIMEOUT:-900}"
 
-# Orden importante: items -> progression -> characters -> light-cones -> relics
-ENDPOINTS=(items progression characters light-cones relics)
+# Orden importante: items -> progression -> characters -> light-cones -> relics -> domains
+ENDPOINTS=(items progression characters light-cones relics domains)
 
 # API key de administración: del entorno o, si no está, del .env de la raíz (sin hacer source del archivo).
 ENV_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.env"
