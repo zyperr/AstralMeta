@@ -13,6 +13,7 @@ import {
 } from "react";
 import { PathGlyph } from "../../../core/components/PathGlyph";
 import { Stars } from "../../../core/components/Stars";
+import { useModalBehavior } from "../../../core/hooks/useModalBehavior";
 import {
   ELEMENTS,
   PATHS,
@@ -198,8 +199,6 @@ function SearchPanel() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  // Elemento con foco antes de abrir, para devolvérselo al cerrar.
-  const [opener] = useState<Element | null>(() => document.activeElement);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -221,22 +220,15 @@ function SearchPanel() {
   const activeHit = flat.length > 0 ? flat[Math.min(activeIndex, flat.length - 1)] : null;
   const activeId = activeHit ? optionId(activeHit) : undefined;
 
-  // Foco en el campo al abrir; al cerrar, de vuelta a quien lo tenía.
-  useEffect(() => {
-    inputRef.current?.focus();
-    return () => {
-      if (opener instanceof HTMLElement) opener.focus();
-    };
-  }, [opener]);
-
-  // Bloquea el scroll de la página mientras el buscador está abierto.
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, []);
+  // Foco en el campo al abrir, Escape para cerrar, Tab atrapado en el panel, scroll bloqueado
+  // y foco devuelto a quien lo tenía.
+  useModalBehavior({
+    open: true,
+    onClose: close,
+    initialFocusRef: inputRef,
+    containerRef: panelRef,
+    trapFocus: true,
+  });
 
   // Mantiene visible la opción activa al moverse con el teclado.
   useEffect(() => {
@@ -262,30 +254,6 @@ function SearchPanel() {
         e.preventDefault();
         go(activeHit);
       }
-    }
-  };
-
-  // Escape y Tab se manejan en el panel para que valgan con el foco en cualquier control.
-  const onPanelKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      close();
-      return;
-    }
-    if (e.key !== "Tab") return;
-    const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
-      "input, button:not([disabled])",
-    );
-    if (!focusables || focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const current = document.activeElement;
-    if (e.shiftKey && current === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && current === last) {
-      e.preventDefault();
-      first.focus();
     }
   };
 
@@ -399,7 +367,6 @@ function SearchPanel() {
       />
       <div
         ref={panelRef}
-        onKeyDown={onPanelKeyDown}
         className="chamfer relative flex max-h-[calc(100dvh-2rem)] w-[min(640px,100%)] flex-col bg-line-strong p-px [--cut:18px] md:max-h-[76vh] motion-safe:animate-[rise_0.26s_cubic-bezier(0.2,0.8,0.2,1)]"
       >
         <div className="chamfer flex min-h-0 flex-1 flex-col bg-hull [--cut:17.4px]">
