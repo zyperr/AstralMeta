@@ -27,6 +27,11 @@ export interface MaterialApi {
   comeFrom: string[];
   /** Texto crudo del juego, con etiquetas (<unbreak>, <color=…>) y saltos de línea. */
   description: string | null;
+  /**
+   * true si el material se consigue en el Universo Simulado. Puede faltar en respuestas viejas.
+   * Mantener sincronizado con backend/src/items/items.service.ts.
+   */
+  simulatedUniverse?: boolean;
 }
 
 /** Ubicación de un dominio en el juego (mundo y zona). */
@@ -109,6 +114,8 @@ export interface Material {
   comeFrom: string[];
   /** Texto crudo del juego; se limpia al mostrarlo con gameTextToParagraphs. */
   description: string | null;
+  /** true si el material se consigue en el Universo Simulado. */
+  simulatedUniverse: boolean;
 }
 
 export interface DomainLocation {
@@ -230,9 +237,11 @@ export interface MaterialDetail extends Material {
   enemies: MaterialEnemy[];
 }
 
-/** Filtros del catálogo. Se reflejan en la URL (?q=&grupo=&rareza=). */
+/** Filtros del catálogo. Se reflejan en la URL (?q=&grupo=&rareza=&universo=simulado). */
 export interface MaterialFilters {
   query: string;
   group: MaterialGroup | null;
   rarity: MaterialRarity | null;
+  /** Solo los materiales que se consiguen en el Universo Simulado. */
+  simulatedUniverse: boolean;
 }

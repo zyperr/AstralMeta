@@ -48,6 +48,12 @@ describe("toMaterial", () => {
     expect(toMaterial(api)).toMatchObject({ id: 110, group: "AvatarRank", rarity: 5 });
   });
 
+  it("copia la etiqueta de Universo Simulado y, si falta, la deja en false", () => {
+    expect(toMaterial({ ...api, simulatedUniverse: true })?.simulatedUniverse).toBe(true);
+    expect(toMaterial({ ...api, simulatedUniverse: false })?.simulatedUniverse).toBe(false);
+    expect(toMaterial(api)?.simulatedUniverse).toBe(false);
+  });
+
   it("devuelve null para un subtipo ajeno a la progresión", () => {
     expect(toMaterial({ ...api, subType: "Food" })).toBeNull();
     expect(toMaterial({ ...api, subType: null })).toBeNull();
@@ -461,8 +467,17 @@ describe("parseFilters / filtersToSearch (materiales)", () => {
       query: "esencia de hielo",
       group: "WeeklyMonsterDrop",
       rarity: 4,
+      simulatedUniverse: true,
     };
     expect(parseFilters(toParams(filtersToSearch(filters)))).toEqual(filters);
+  });
+
+  it("el filtro de Universo Simulado solo se escribe si está activo", () => {
+    expect(filtersToSearch({ ...DEFAULT_FILTERS, simulatedUniverse: true })).toBe(
+      "?universo=simulado",
+    );
+    expect(parseFilters({ universo: "simulado" }).simulatedUniverse).toBe(true);
+    expect(parseFilters({ universo: "otro" }).simulatedUniverse).toBe(false);
   });
 
   it("ignora valores inválidos", () => {

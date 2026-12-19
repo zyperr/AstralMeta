@@ -16,11 +16,16 @@ import { DomainStage } from '../domains/entities/domain-stage.entity.js';
 import { DomainLocation } from '../domains/entities/domain-location.entity.js';
 import { DomainEnemy } from '../domains/entities/domain-enemy.entity.js';
 import type { Enemy } from '../domains/entities/enemy.entity.js';
+import { SIMULATED_UNIVERSE_TYPE } from '../domains/utils/simulated-universe.js';
 import { groupLocationsByDomain } from '../domains/utils/domain-locations.js';
 import { toStageView } from '../domains/utils/domain-stages.js';
 import { BaseService } from '../common/base.service.js';
 import { toStarRailResUrl } from '../common/star-rail-res.js';
 import { PROGRESSION_SUBTYPES } from './progression-subtypes.js';
+import {
+  SIMULATED_UNIVERSE_SQL_PATTERN,
+  mentionsSimulatedUniverse,
+} from './simulated-universe-tag.js';
 
 /** Forma pública de un enemigo en las respuestas de /items/:id. */
 function toEnemyView(enemy: Enemy) {
@@ -148,6 +153,28 @@ export class ItemsService extends BaseService<Item> {
       skip: (page - 1) * limit,
     });
 
+    // Una sola consulta para marcar los ítems del Universo Simulado de esta página.
+    // La frase no lleva tildes, así que alcanza con lower() + LIKE (sin extensión unaccent).
+    const simulatedIds = new Set<number>();
+    if (rows.length > 0) {
+      const found: { id: number }[] = await this.itemsRepository.query(
+        `SELECT i.id FROM items i
+         WHERE i.id = ANY($1)
+           AND (
+             EXISTS (
+               SELECT 1 FROM domain_items di
+               JOIN domains d ON d.id = di.domain_id
+               WHERE di.item_id = i.id AND d.type = $2
+             )
+             OR EXISTS (
+               SELECT 1 FROM unnest(i."comeFrom") c WHERE lower(c) LIKE $3
+             )
+           )`,
+        [rows.map((item) => item.id), SIMULATED_UNIVERSE_TYPE, SIMULATED_UNIVERSE_SQL_PATTERN],
+      );
+      for (const row of found) simulatedIds.add(Number(row.id));
+    }
+
     return {
       data: rows.map((item) => ({
         id: item.id,
@@ -158,6 +185,7 @@ export class ItemsService extends BaseService<Item> {
         icon: toStarRailResUrl(item.icon),
         comeFrom: item.comeFrom,
         description: item.description,
+        simulatedUniverse: simulatedIds.has(item.id),
       })),
       meta: { total, page, last_page: Math.ceil(total / limit) || 1 },
     };
@@ -203,6 +231,10 @@ export class ItemsService extends BaseService<Item> {
         : [[], [], []];
     const locationsByDomain = groupLocationsByDomain(locationRows);
 
+    const simulatedUniverse =
+      domainRows.some((row) => row.domain.type === SIMULATED_UNIVERSE_TYPE) ||
+      mentionsSimulatedUniverse(item.comeFrom);
+
     return {
       id: item.id,
       name: item.name,
@@ -211,6 +243,7 @@ export class ItemsService extends BaseService<Item> {
       rarity: item.rarity,
       icon: toStarRailResUrl(item.icon),
       comeFrom: item.comeFrom,
+      simulatedUniverse,
       description: item.description,
       domains: domainRows.map((row) => ({
         id: row.domain.id,

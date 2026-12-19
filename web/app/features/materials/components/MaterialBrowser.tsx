@@ -18,7 +18,7 @@ import { DEFAULT_FILTERS, filtersToSearch } from "../utils/material.adapter";
 import { GROUP_LABEL, GROUP_ORDER, RARITY_ORDER, RARITY_TEXT } from "../utils/material.utils";
 import { MaterialCard } from "./MaterialCard";
 
-type Facet = "group" | "rarity";
+type Facet = "group" | "rarity" | "simulated";
 
 interface MaterialBrowserProps {
   materials: Material[];
@@ -43,6 +43,7 @@ export function MaterialBrowser({ materials, initialFilters }: MaterialBrowserPr
     (m: Material, f: MaterialFilters, skip?: Facet) => {
       if (skip !== "group" && f.group && m.group !== f.group) return false;
       if (skip !== "rarity" && f.rarity && m.rarity !== f.rarity) return false;
+      if (skip !== "simulated" && f.simulatedUniverse && !m.simulatedUniverse) return false;
       const q = normalize(f.query.trim());
       return !q || (searchIndex.get(m.id)?.includes(q) ?? false);
     },
@@ -53,6 +54,9 @@ export function MaterialBrowser({ materials, initialFilters }: MaterialBrowserPr
     () => ({
       group: facetCounts(materials, filters, matches, "group", (m) => m.group),
       rarity: facetCounts(materials, filters, matches, "rarity", (m) => m.rarity),
+      simulated: facetCounts(materials, filters, matches, "simulated", (m) =>
+        m.simulatedUniverse ? "yes" : "no",
+      ),
     }),
     [materials, filters, matches],
   );
@@ -66,6 +70,9 @@ export function MaterialBrowser({ materials, initialFilters }: MaterialBrowserPr
     () => RARITY_ORDER.filter((r) => materials.some((m) => m.rarity === r)),
     [materials],
   );
+
+  // El chip solo aparece si algún material del catálogo tiene la etiqueta (o ya está activo por la URL).
+  const hasSimulated = useMemo(() => materials.some((m) => m.simulatedUniverse), [materials]);
 
   // Resultados agrupados por tipo de material, en el orden de GROUP_ORDER.
   const sections = useMemo(() => {
@@ -142,6 +149,19 @@ export function MaterialBrowser({ materials, initialFilters }: MaterialBrowserPr
                 </Chip>
               ))}
             </ChipRow>
+
+            {(hasSimulated || filters.simulatedUniverse) && (
+              <ChipRow label="Filtrar por modo de obtención">
+                <Chip
+                  pressed={filters.simulatedUniverse}
+                  onClick={() => set({ simulatedUniverse: !filters.simulatedUniverse })}
+                  count={counts.simulated("yes")}
+                  empty={counts.simulated("yes") === 0}
+                >
+                  Universo Simulado
+                </Chip>
+              </ChipRow>
+            )}
           </StickyFilterBar>
 
           <div ref={resultsRef} className="scroll-mt-[calc(var(--filter-bar-h,0px)+12px)]">

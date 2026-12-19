@@ -17,6 +17,15 @@ export function MaterialCard({ material }: { material: Material }) {
         className="chamfer absolute inset-0 block bg-line-strong transition-colors group-hover:bg-brass"
       />
       <span className="chamfer relative m-px flex h-[calc(100%-2px)] flex-col items-center gap-2 bg-hull px-3 pt-4 pb-3 text-center">
+        {material.simulatedUniverse && (
+          <span
+            title="Universo Simulado"
+            className="absolute top-2.5 left-2.5 flex size-3 items-center justify-center"
+          >
+            <span aria-hidden="true" className="size-1.5 rotate-45 bg-brass" />
+            <span className="sr-only">Universo Simulado</span>
+          </span>
+        )}
         <MaterialIcon
           icon={material.icon}
           name={material.name}

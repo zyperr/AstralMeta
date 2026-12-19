@@ -83,7 +83,7 @@ function EnemyCard({ enemy, reserveWorldRow }: { enemy: MaterialEnemy; reserveWo
 /**
  * Enemigos que sueltan el material, en una grilla de hasta 3 columnas con tarjetas de igual alto.
  * Los detalles de cada enemigo se abren en un diálogo modal (EnemyDetailsDialog) para no deformar
- * la grilla; con más de 12 enemigos la lista se pliega (EnemyGrid). No dibuja nada si no hay enemigos.
+ * la grilla; con más de 12 enemigos la lista se pliega (EnemyGrid), que también filtra los del Universo Simulado. No dibuja nada si no hay enemigos.
  */
 export function MaterialEnemies({ enemies }: { enemies: MaterialEnemy[] }) {
   if (enemies.length === 0) return null;
@@ -98,7 +98,11 @@ export function MaterialEnemies({ enemies }: { enemies: MaterialEnemy[] }) {
         </span>
       </h2>
       <EnemyGrid
-        items={enemies.map((enemy) => ({ key: enemy.id, node: <EnemyCard enemy={enemy} reserveWorldRow={reserveWorldRow} /> }))}
+        items={enemies.map((enemy) => ({
+          key: enemy.id,
+          node: <EnemyCard enemy={enemy} reserveWorldRow={reserveWorldRow} />,
+          simulated: enemy.worlds.length > 0,
+        }))}
       />
     </section>
   );

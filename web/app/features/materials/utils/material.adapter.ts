@@ -57,6 +57,7 @@ export function toMaterial(api: MaterialApi): Material | null {
     icon: api.icon,
     comeFrom: api.comeFrom ?? [],
     description: api.description,
+    simulatedUniverse: api.simulatedUniverse ?? false,
   };
 }
 
@@ -267,9 +268,10 @@ export const DEFAULT_FILTERS: MaterialFilters = {
   query: "",
   group: null,
   rarity: null,
+  simulatedUniverse: false,
 };
 
-/** Lee los filtros de la URL (?q=&grupo=&rareza=), ignorando valores inválidos. */
+/** Lee los filtros de la URL (?q=&grupo=&rareza=&universo=simulado), ignorando valores inválidos. */
 export function parseFilters(params: SearchParams): MaterialFilters {
   const slug = one(params.grupo);
   const rarity = Number(one(params.rareza));
@@ -277,6 +279,7 @@ export function parseFilters(params: SearchParams): MaterialFilters {
     query: one(params.q) ?? "",
     group: GROUP_ORDER.find((group) => GROUP_SLUG[group] === slug) ?? null,
     rarity: isRarity(rarity) ? rarity : null,
+    simulatedUniverse: one(params.universo) === "simulado",
   };
 }
 
@@ -286,6 +289,7 @@ export function filtersToSearch(filters: MaterialFilters): string {
   if (filters.query.trim()) p.set("q", filters.query.trim());
   if (filters.group) p.set("grupo", GROUP_SLUG[filters.group]);
   if (filters.rarity) p.set("rareza", String(filters.rarity));
+  if (filters.simulatedUniverse) p.set("universo", "simulado");
   const s = p.toString();
   return s ? `?${s}` : "";
 }
