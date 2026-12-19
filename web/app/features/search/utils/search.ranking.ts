@@ -104,7 +104,7 @@ function toHit(m: Match): SearchHit {
 }
 
 /**
- * Busca `query` en los nombres (y en el elemento y la vía) del índice y agrupa por tipo, ordenado por relevancia.
+ * Busca `query` en los nombres (y en el elemento, la vía o la categoría) del índice y agrupa por tipo, ordenado por relevancia.
  * Pensada para correr en cada tecla: las entradas ya traen el nombre normalizado y los
  * rangos originales solo se calculan para los resultados que se muestran.
  */
@@ -114,19 +114,25 @@ export function searchEntries(
   limitPerGroup = 6,
 ): SearchGroups {
   const q = normalize(query.trim()).replace(MULTI_SPACE, " ");
-  const groups: SearchGroups = { characters: [], lightCones: [] };
-  if (!q) return groups;
+  if (!q) return { characters: [], lightCones: [], materials: [] };
 
-  const characters: Match[] = [];
-  const lightCones: Match[] = [];
+  const found: Record<SearchEntry["kind"], Match[]> = {
+    character: [],
+    lightCone: [],
+    material: [],
+  };
   for (const entry of entries) {
     const m = match(entry, q);
-    if (m) (entry.kind === "character" ? characters : lightCones).push(m);
+    if (m) found[entry.kind].push(m);
   }
 
-  groups.characters = characters.sort(compare).slice(0, limitPerGroup).map(toHit);
-  groups.lightCones = lightCones.sort(compare).slice(0, limitPerGroup).map(toHit);
-  return groups;
+  const top = (matches: Match[]) =>
+    matches.sort(compare).slice(0, limitPerGroup).map(toHit);
+  return {
+    characters: top(found.character),
+    lightCones: top(found.lightCone),
+    materials: top(found.material),
+  };
 }
 
 /**
@@ -153,5 +159,6 @@ export function suggestions(
       .map((entry) => ({ entry, rank: 0, ranges: [] }));
   };
 
-  return { characters: top("character"), lightCones: top("lightCone") };
+  // No hay un criterio real para destacar materiales: sin consulta no se sugieren.
+  return { characters: top("character"), lightCones: top("lightCone"), materials: [] };
 }

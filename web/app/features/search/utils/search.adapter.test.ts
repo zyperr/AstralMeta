@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { MATERIAL_GROUPS } from "../../../core/utils/material.meta";
 import type { SearchIndexItemApi } from "../interfaces/search.interface";
 import { toSearchEntry, toSearchIndex } from "./search.adapter";
 
@@ -21,6 +22,15 @@ const lightCone: SearchIndexItemApi = {
   path: "Rogue",
 };
 
+const material: SearchIndexItemApi = {
+  type: "material",
+  id: 110001,
+  name: "Núcleo de Bestia",
+  rarity: 3,
+  icon: "https://cdn.test/items/110001.png",
+  subType: "CommonMonsterDrop",
+};
+
 describe("toSearchEntry", () => {
   it("mapea un personaje: vía, elemento, rareza, href e ícono", () => {
     expect(toSearchEntry(character)).toEqual({
@@ -40,8 +50,8 @@ describe("toSearchEntry", () => {
   it("mapea un cono: sin elemento y con href a la lista filtrada", () => {
     const entry = toSearchEntry(lightCone);
     expect(entry?.kind).toBe("lightCone");
-    expect(entry?.path).toBe("hunt");
-    expect(entry?.element).toBeUndefined();
+    expect(entry).toMatchObject({ path: "hunt" });
+    expect(entry).not.toHaveProperty("element");
     expect(entry?.href).toBe("/light-cones?q=En+la+noche&cono=23001");
     expect(entry?.normalized).toBe("en la noche");
     expect(entry?.keywords).toBe("caceria");
@@ -77,8 +87,7 @@ describe("toSearchEntry", () => {
     });
     expect(entry?.name).toBe("Trazacaminos");
     expect(entry?.normalized).toBe("trazacaminos");
-    expect(entry?.path).toBe("destruction");
-    expect(entry?.element).toBe("physical");
+    expect(entry).toMatchObject({ path: "destruction", element: "physical" });
   });
 
   it("deja el ícono vacío si la API no trae uno", () => {
@@ -109,6 +118,57 @@ describe("toSearchEntry", () => {
     expect(toSearchEntry({ ...lightCone, rarity: 3 })).not.toBeNull();
     expect(warn).toHaveBeenCalledTimes(5);
     warn.mockRestore();
+  });
+
+  describe("materiales", () => {
+    it("mapea un material: grupo, rareza, href, ícono y la categoría como keywords", () => {
+      expect(toSearchEntry(material)).toEqual({
+        kind: "material",
+        id: 110001,
+        name: "Núcleo de Bestia",
+        rarity: 3,
+        group: "CommonMonsterDrop",
+        icon: "https://cdn.test/items/110001.png",
+        href: "/materials/110001",
+        normalized: "nucleo de bestia",
+        keywords: "drop de enemigos",
+      });
+    });
+
+    it("no lleva vía ni elemento y deja el ícono vacío si la API no trae uno", () => {
+      const entry = toSearchEntry({ ...material, icon: "" });
+      expect(entry?.icon).toBe("");
+      expect(entry).not.toHaveProperty("path");
+      expect(entry).not.toHaveProperty("element");
+    });
+
+    it("acepta todos los grupos de progresión", () => {
+      for (const group of MATERIAL_GROUPS) {
+        expect(toSearchEntry({ ...material, subType: group })).toMatchObject({ group });
+      }
+    });
+
+    it("descarta un subtipo fuera de progresión, ausente o nulo", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(toSearchEntry({ ...material, subType: "Virtual" })).toBeNull();
+      expect(toSearchEntry({ ...material, subType: undefined })).toBeNull();
+      expect(
+        toSearchEntry({ ...material, subType: null as unknown as undefined }),
+      ).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(3);
+      warn.mockRestore();
+    });
+
+    it("descarta rarezas fuera de 1 a 5 o no enteras", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(toSearchEntry({ ...material, rarity: 0 })).toBeNull();
+      expect(toSearchEntry({ ...material, rarity: 6 })).toBeNull();
+      expect(toSearchEntry({ ...material, rarity: 2.5 })).toBeNull();
+      expect(toSearchEntry({ ...material, rarity: 1 })).not.toBeNull();
+      expect(toSearchEntry({ ...material, rarity: 5 })).not.toBeNull();
+      expect(warn).toHaveBeenCalledTimes(3);
+      warn.mockRestore();
+    });
   });
 
   it("descarta tipos desconocidos", () => {
