@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  DomainStage,
   MaterialApi,
   MaterialDetailApi,
+  MaterialDomainApi,
+  MaterialEnemyApi,
   MaterialFilters,
 } from "../interfaces/material.interface";
 import {
@@ -11,7 +14,12 @@ import {
   toMaterial,
   toMaterialDetail,
 } from "./material.adapter";
-import { worldLevelLabel } from "./material.utils";
+import {
+  availabilityLabel,
+  defaultStageIndex,
+  toRoman,
+  worldLevelLabel,
+} from "./material.utils";
 
 const toParams = (search: string) =>
   Object.fromEntries(new URLSearchParams(search)) as Record<string, string>;
@@ -52,27 +60,222 @@ describe("toMaterial", () => {
   });
 });
 
-describe("toMaterialDetail", () => {
-  const detail: MaterialDetailApi = {
-    ...api,
-    domains: [
-      { id: 3, name: "Sombra", type: "STAGNANT_SHADOW", location: null, minWorldLevel: 0, maxWorldLevel: null },
-      { id: 2, name: "Cáliz B", type: "CALYX_GOLDEN", location: "Jarilo-VI", minWorldLevel: 4, maxWorldLevel: 6 },
-      { id: 1, name: "Cáliz A", type: "CALYX_GOLDEN", location: null, minWorldLevel: 0, maxWorldLevel: 3 },
-      { id: 9, name: "Raro", type: "OTRO", location: null, minWorldLevel: 0, maxWorldLevel: null },
-    ],
-    enemies: [{ id: 5, name: "Enemigo" }],
-  };
+const STAGES = [
+  { difficulty: 3, worldLevel: 2, enemyLevel: 40, staminaCost: 10 },
+  { difficulty: 1, worldLevel: 0, enemyLevel: 16, staminaCost: 10 },
+  { difficulty: 2, worldLevel: 1, enemyLevel: 32, staminaCost: 10 },
+  { difficulty: 4, worldLevel: 3, enemyLevel: 48, staminaCost: 10 },
+];
 
+const domain = (over: Partial<MaterialDomainApi> & { id: number }): MaterialDomainApi => ({
+  name: "Cáliz (oro): Flor",
+  type: "CALYX_GOLDEN",
+  locations: [],
+  minWorldLevel: 0,
+  maxWorldLevel: null,
+  stages: STAGES,
+  ...over,
+});
+
+const enemy = (over: Partial<MaterialEnemyApi> & { id: number }): MaterialEnemyApi => ({
+  name: "Enemigo",
+  icon: null,
+  rank: "NORMAL",
+  weaknesses: [],
+  resistances: null,
+  description: null,
+  ...over,
+});
+
+const detailOf = (
+  domains: MaterialDomainApi[] = [],
+  enemies: MaterialEnemyApi[] = [],
+): MaterialDetailApi => ({ ...api, domains, enemies });
+
+describe("toMaterialDetail", () => {
   it("agrupa los dominios por tipo en orden y omite los desconocidos", () => {
-    const result = toMaterialDetail(detail);
+    const result = toMaterialDetail(
+      detailOf([
+        domain({ id: 3, name: "Sombra", type: "STAGNANT_SHADOW" }),
+        domain({ id: 2, name: "Cáliz B", minWorldLevel: 4, maxWorldLevel: 6 }),
+        domain({ id: 1, name: "Cáliz A", maxWorldLevel: 3 }),
+        domain({ id: 9, name: "Raro", type: "OTRO" }),
+      ]),
+    );
     expect(result?.domainGroups.map((g) => g.type)).toEqual(["CALYX_GOLDEN", "STAGNANT_SHADOW"]);
-    expect(result?.domainGroups[0].domains.map((d) => d.id)).toEqual([1, 2]);
-    expect(result?.enemies).toEqual([{ id: 5, name: "Enemigo" }]);
+    expect(result?.domainGroups[0].domains.map((d) => d.key)).toEqual([1, 2]);
+    expect(console.warn).toHaveBeenCalled();
   });
 
   it("devuelve null para un subtipo ajeno", () => {
-    expect(toMaterialDetail({ ...detail, subType: "Currency" })).toBeNull();
+    expect(toMaterialDetail({ ...detailOf(), subType: "Currency" })).toBeNull();
+  });
+
+  it("tolera respuestas viejas sin los campos nuevos", () => {
+    const result = toMaterialDetail({
+      ...api,
+      domains: [{ id: 1, name: "Cáliz", type: "CALYX_GOLDEN", minWorldLevel: 0, maxWorldLevel: null }],
+      enemies: [{ id: 5, name: "Enemigo" }],
+    });
+    expect(result?.domainGroups[0].domains[0]).toMatchObject({ locations: [], stages: [] });
+    expect(result?.enemies[0]).toMatchObject({
+      icon: null,
+      rank: "NORMAL",
+      weaknesses: [],
+      resistances: [],
+      description: [],
+    });
+  });
+});
+
+describe("dominios agrupados por nombre", () => {
+  const a = { world: "Jarilo-VI", area: "Paso del Remanso" };
+  const b = { world: "Amphoreus", area: "Soto" };
+  const c = { world: "Amphoreus", area: "Castrum" };
+
+  it("une los IDs con el mismo nombre en un solo dominio", () => {
+    const result = toMaterialDetail(
+      detailOf([
+        domain({ id: 1014, locations: [a, b] }),
+        domain({ id: 1001, locations: [a, c] }),
+        domain({ id: 1011, locations: [b] }),
+      ]),
+    );
+    const domains = result?.domainGroups[0].domains ?? [];
+    expect(domains).toHaveLength(1);
+    expect(domains[0]).toMatchObject({ key: 1001, ids: [1001, 1011, 1014], varies: false });
+    expect(domains[0].locations).toEqual([c, b, a]);
+  });
+
+  it("marca varies y usa las dificultades del id más bajo si difieren", () => {
+    const result = toMaterialDetail(
+      detailOf([
+        domain({ id: 20, stages: STAGES.slice(0, 2), minWorldLevel: 1 }),
+        domain({ id: 10, stages: STAGES }),
+      ]),
+    );
+    const [only] = result?.domainGroups[0].domains ?? [];
+    expect(only.varies).toBe(true);
+    expect(only.key).toBe(10);
+    expect(only.stages).toHaveLength(4);
+    expect(only.minWorldLevel).toBe(0);
+  });
+
+  it("ordena las dificultades y calcula dropsMaterial con el rango del material", () => {
+    const withMax = toMaterialDetail(detailOf([domain({ id: 1, minWorldLevel: 1, maxWorldLevel: 2 })]));
+    const stages = withMax?.domainGroups[0].domains[0].stages ?? [];
+    expect(stages.map((s) => s.difficulty)).toEqual([1, 2, 3, 4]);
+    expect(stages.map((s) => s.dropsMaterial)).toEqual([false, true, true, false]);
+
+    const noMax = toMaterialDetail(detailOf([domain({ id: 1, minWorldLevel: 2 })]));
+    expect(noMax?.domainGroups[0].domains[0].stages.map((s) => s.dropsMaterial)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("staminaPerWave es true en cálices y false en la sombra estancada", () => {
+    const result = toMaterialDetail(
+      detailOf([
+        domain({ id: 1 }),
+        domain({ id: 2, name: "Carmesí", type: "CALYX_CRIMSON" }),
+        domain({ id: 3, name: "Sombra", type: "STAGNANT_SHADOW" }),
+      ]),
+    );
+    const flags = Object.fromEntries(
+      (result?.domainGroups ?? []).map((g) => [g.type, g.domains[0].staminaPerWave]),
+    );
+    expect(flags).toEqual({ CALYX_GOLDEN: true, CALYX_CRIMSON: true, STAGNANT_SHADOW: false });
+  });
+});
+
+describe("enemigos", () => {
+  const one = (e: MaterialEnemyApi) => toMaterialDetail(detailOf([], [e]))?.enemies[0];
+
+  it("mapea el rango y usa NORMAL si es desconocido", () => {
+    expect(one(enemy({ id: 1, rank: "BIG_BOSS" }))?.rank).toBe("BIG_BOSS");
+    expect(one(enemy({ id: 1, rank: "RARO" }))?.rank).toBe("NORMAL");
+    expect(console.warn).toHaveBeenCalled();
+  });
+
+  it("mapea debilidades y resistencias, descarta las desconocidas y ordena", () => {
+    const result = one(
+      enemy({
+        id: 1,
+        weaknesses: ["Thunder", "Nada", "Physical"],
+        resistances: { Wind: 0.2, Fire: 0.4, Raro: 1 },
+      }),
+    );
+    expect(result?.weaknesses).toEqual(["physical", "thunder"]);
+    expect(result?.resistances).toEqual([
+      { element: "fire", value: 0.4 },
+      { element: "wind", value: 0.2 },
+    ]);
+  });
+
+  it("resistencias null dan lista vacía", () => {
+    expect(one(enemy({ id: 1, resistances: null }))?.resistances).toEqual([]);
+  });
+
+  it("limpia las etiquetas de la descripción y parte los párrafos", () => {
+    const result = one(
+      enemy({
+        id: 1,
+        description: "Un <color=#f29e38ff>jefe</color> de <unbreak>1000</unbreak> pts.\nSegundo párrafo.",
+      }),
+    );
+    expect(result?.description).toEqual(["Un jefe de 1000 pts.", "Segundo párrafo."]);
+  });
+
+  it("ordena por rango y luego por nombre", () => {
+    const result = toMaterialDetail(
+      detailOf(
+        [],
+        [
+          enemy({ id: 1, name: "Zeta" }),
+          enemy({ id: 2, name: "Beta", rank: "ELITE" }),
+          enemy({ id: 3, name: "Alfa" }),
+          enemy({ id: 4, name: "Jefe", rank: "BOSS" }),
+          enemy({ id: 5, name: "Gran", rank: "BIG_BOSS" }),
+        ],
+      ),
+    );
+    expect(result?.enemies.map((e) => e.id)).toEqual([5, 4, 2, 3, 1]);
+  });
+
+  it("une los enemigos idénticos: ids ordenados, id más bajo, icono y descripción del que los tenga", () => {
+    const result = toMaterialDetail(
+      detailOf(
+        [],
+        [
+          enemy({ id: 9, name: "Lanza", weaknesses: ["Ice", "Fire"], icon: "https://x/9.png" }),
+          enemy({ id: 3, name: "Lanza", weaknesses: ["Fire", "Ice"], description: "Texto." }),
+        ],
+      ),
+    );
+    expect(result?.enemies).toHaveLength(1);
+    expect(result?.enemies[0]).toMatchObject({
+      id: 3,
+      ids: [3, 9],
+      icon: "https://x/9.png",
+      description: ["Texto."],
+    });
+  });
+
+  it("deja separados los enemigos con distintas debilidades o resistencias", () => {
+    const result = toMaterialDetail(
+      detailOf(
+        [],
+        [
+          enemy({ id: 1, name: "Lanza", weaknesses: ["Fire"] }),
+          enemy({ id: 2, name: "Lanza", weaknesses: ["Ice"] }),
+          enemy({ id: 3, name: "Lanza", weaknesses: ["Fire"], resistances: { Ice: 0.2 } }),
+        ],
+      ),
+    );
+    expect(result?.enemies.map((e) => e.ids)).toEqual([[1], [2], [3]]);
   });
 });
 
@@ -103,5 +306,51 @@ describe("worldLevelLabel", () => {
     expect(worldLevelLabel(3, null)).toBe("Desde Equilibrio 3");
     expect(worldLevelLabel(4, 4)).toBe("Equilibrio 4");
     expect(worldLevelLabel(1, 5)).toBe("Equilibrio 1–5");
+  });
+});
+
+describe("toRoman", () => {
+  it("convierte de 1 a 10 y deja el resto igual", () => {
+    expect([1, 4, 6, 9, 10].map(toRoman)).toEqual(["I", "IV", "VI", "IX", "X"]);
+    expect(toRoman(0)).toBe("0");
+    expect(toRoman(11)).toBe("11");
+  });
+});
+
+describe("defaultStageIndex / availabilityLabel", () => {
+  const stages = (drops: boolean[]): DomainStage[] =>
+    drops.map((dropsMaterial, i) => ({
+      difficulty: i + 1,
+      worldLevel: i,
+      enemyLevel: 10 * (i + 1),
+      staminaCost: 10,
+      dropsMaterial,
+    }));
+
+  it("defaultStageIndex devuelve la primera donde cae o 0", () => {
+    expect(defaultStageIndex(stages([false, false, true, true]))).toBe(2);
+    expect(defaultStageIndex(stages([false, false]))).toBe(0);
+    expect(defaultStageIndex([])).toBe(0);
+  });
+
+  it("availabilityLabel describe el tramo de dificultades", () => {
+    expect(availabilityLabel(stages([false, false, true, true]))).toBe(
+      "Disponible desde la dificultad III",
+    );
+    expect(availabilityLabel(stages([true, true, true, false]))).toBe(
+      "Disponible hasta la dificultad III",
+    );
+    expect(availabilityLabel(stages([false, true, true, true, false]))).toBe(
+      "Disponible en las dificultades II–IV",
+    );
+    expect(availabilityLabel(stages([false, false, true, false]))).toBe(
+      "Disponible solo en la dificultad III",
+    );
+  });
+
+  it("availabilityLabel devuelve null si cae en todas o en ninguna", () => {
+    expect(availabilityLabel(stages([true, true, true]))).toBeNull();
+    expect(availabilityLabel(stages([false, false]))).toBeNull();
+    expect(availabilityLabel([])).toBeNull();
   });
 });

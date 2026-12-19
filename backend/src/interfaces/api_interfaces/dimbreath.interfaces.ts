@@ -68,6 +68,9 @@ export interface DimbreathMonsterConfigRow {
   MonsterID: number;
   MonsterTemplateID: number;
   MonsterName?: DimbreathHashText;
+  MonsterIntroduction?: DimbreathHashText;
+  StanceWeakList?: string[];
+  DamageTypeResistance?: DimbreathDamageResistance[];
 }
 
 /** Fila de MonsterDrop.json: repetida por WorldLevel. */
@@ -75,4 +78,45 @@ export interface DimbreathMonsterDropRow {
   MonsterTemplateID: number;
   WorldLevel?: number;
   DisplayItemList?: { ItemID: number }[];
+}
+
+/** Resistencia de un enemigo a un elemento (DamageTypeResistance de MonsterConfig.json). */
+export interface DimbreathDamageResistance {
+  DamageType: string;
+  Value?: { Value?: number };
+}
+
+/** Fila de MonsterTemplateConfig.json (solo el rango). */
+export interface DimbreathMonsterTemplateRow {
+  MonsterTemplateID: number;
+  Rank?: string;
+}
+
+/**
+ * Fila de CocoonConfig.json (cálices, ecos y cavernas) o FarmElementConfig.json (sombras):
+ * una por (MappingInfoID, WorldLevel); WorldLevel ausente = 0. Solo los campos que se usan.
+ */
+export interface DimbreathFarmConfigRow {
+  ID?: number;
+  WorldLevel?: number;
+  MappingInfoID: number;
+  StageID?: number;
+  StageIDList?: number[];
+  StaminaCost?: number;
+}
+
+/** Fila de StageConfig.json (solo el nivel de enemigo de cada stage). */
+export interface DimbreathStageRow {
+  StageID: number;
+  Level?: number;
+}
+
+/** Fila de WorldDataConfig.json (solo el nombre del mundo). */
+export interface DimbreathWorldRow {
+  WorldName?: DimbreathHashText;
+}
+
+/** Fila de MazePlane.json (solo el nombre de la zona; algunas filas no lo traen). */
+export interface DimbreathPlaneRow {
+  PlaneName?: DimbreathHashText;
 }

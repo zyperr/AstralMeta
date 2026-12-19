@@ -17,7 +17,7 @@ export class Domain {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  // Sin fuente fiable en Dimbreath: queda siempre null por ahora.
+  // Deprecada: queda siempre null. Las ubicaciones van en la tabla domain_locations.
   @Column({ type: 'varchar', length: 200, nullable: true })
   location: string | null;
 }

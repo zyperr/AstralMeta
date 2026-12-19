@@ -65,7 +65,37 @@ sumalo a `ENDPOINTS` en el lugar que exijan sus FKs.
   guardadas (no devuelve 502). El sync de items no pisa `description`. El texto se guarda con las etiquetas del juego; la web las limpia.
 - `GET /items/materials` (público, paginado): catálogo de `PROGRESSION_SUBTYPES` con filtros `subType` (varios separados por coma; 400 si
   no es válido), `rarity` y `name`; orden subType, rarity, id. La web carga todo con `limit=300` y cuenta en memoria.
-- `domains.location` y `enemies.icon` quedan siempre en null: no hay fuente fiable en Dimbreath.
+- Dificultades y datos de enemigos (también Dimbreath):
+  - `domain_stages` (PK `domain_id` + `difficulty`; `world_level`, `enemy_level`, `stamina_cost`) sale de `CocoonConfig.json` y
+    `FarmElementConfig.json` (stages y costo por `MappingInfoID` + `WorldLevel`) y `StageConfig.json` (nivel del enemigo). Solo se
+    guardan los WL que tienen ítems en `MappingInfo`; `difficulty` es la posición (1..N) por nivel de Equilibrio; en los cálices
+    el costo de energía es por oleada. Código en `utils/domain-stages.ts`.
+  - `enemies.rank` sale de `MonsterTemplateConfig.json` (Minion y MinionLv2 -> NORMAL, Elite -> ELITE, LittleBoss -> BOSS,
+    BigBoss -> BIG_BOSS; otro valor -> null). `weaknesses` (StanceWeakList), `resistances` (DamageTypeResistance) y `description`
+    (MonsterIntroduction del TextMap) salen de la fila canónica de `MonsterConfig.json` de cada plantilla.
+- Wiki de Fandom como complemento OPCIONAL (`backend/src/fandomWiki/`, API MediaWiki
+  `https://honkai-star-rail.fandom.com/api.php`, sin auth, User-Agent fijo `AstralMeta-sync/1.0`, pausa de ~300 ms entre lotes de 50):
+  - Trae las ubicaciones de dominio (`Domain Infobox`: `world`, `area`; Category:Domains) y la imagen de enemigo (`Enemy Infobox`:
+    `image`; Category:Enemies, resuelta con `imageinfo` y achicada a 256 px con `scaledImageUrl`). No se prueban las imágenes contra el
+    CDN: devuelve un challenge de Cloudflare a clientes que no son navegador; se guarda la URL tal cual.
+  - Emparejamiento por nombre en inglés normalizado (`normalizeName`), con `TextMap/TextMapEN.json` de Dimbreath (se descarga solo en
+    `enrichFromWiki`, después de soltar el TextMapES). Para dominios se usa el nombre corto (`domainShortName`); no hay emparejamiento
+    difuso.
+  - Traducción al español de mundos y zonas con `WorldDataConfig.json` (`WorldName`) y `MazePlane.json` (`PlaneName`), descargados como
+    opcionales en el sync. Lo que no se traduce (o es ambiguo) queda en inglés.
+  - Tabla `domain_locations` (PK `domain_id` + `world` + `area`, FK a `domains` con cascade): se reemplaza entera en cada sync
+    exitoso de la wiki. Parsers puros en `utils/wiki-parsers.ts`.
+  - Se puede apuntar a otra URL con la variable de entorno `FANDOM_API_URL` (sirve para probar el fallo). Si la wiki o el TextMapEN
+    fallan, el sync NO falla: loguea `No se pudo completar con la wiki de Fandom: ...`, no toca `domain_locations`, conserva los iconos
+    guardados y responde `wiki: 'sin datos'` y `domainLocations: null`. La respuesta del sync suma `domainLocations`, `enemyIcons` y `wiki`.
+- Qué queda null o sin completar: enemigos sin emparejar por nombre -> `icon` null (~10 %); lugares sin traducción -> en inglés;
+  `domains.location` está deprecada y siempre es null (usar `locations`); Dimbreath tiene varios IDs de cáliz con el mismo nombre
+  (p. ej. 1001, 1011, 1014, 1025 y 1028 = Bud of Memories) y no hay forma fiable de saber qué ID es qué ubicación, así que cada ID
+  recibe todas las ubicaciones de su nombre.
+- Forma de la API: `GET /domains/:id` devuelve `{ id, name, type, description, location (siempre null), locations: [{ world, area }],
+  stages: [...], items: [...], enemies: [...] }`; `GET /domains` suma `locations` a cada dominio; `GET /items/:id` suma `locations` a cada
+  entrada de `domains`. Las ubicaciones van ordenadas por mundo y zona. Los enemigos traen `icon`, `rank`, `weaknesses`, `resistances`
+  y `description`.
 - Si Dimbreath falla el sync devuelve 502 sin tocar la base; si `items` está vacía devuelve 409 (corré primero el sync de items).
   Se guardan solo los enemigos que sueltan algún material de progresión o que aparecen en un dominio.
 

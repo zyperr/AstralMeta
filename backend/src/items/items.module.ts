@@ -7,11 +7,13 @@ import { ItemsController } from "./items.controller.js";
 import { Item } from "../entities/items.entity.js";
 import { DomainItem } from "../domains/entities/domain-item.entity.js";
 import { EnemyItem } from "../domains/entities/enemy-item.entity.js";
+import { DomainStage } from "../domains/entities/domain-stage.entity.js";
+import { DomainLocation } from "../domains/entities/domain-location.entity.js";
 import { WebCacheModule } from "../webCache/web-cache.module.js";
 
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Item, DomainItem, EnemyItem]), WebCacheModule],
+    imports: [TypeOrmModule.forFeature([Item, DomainItem, EnemyItem, DomainStage, DomainLocation]), WebCacheModule],
     controllers: [ItemsController],
     providers: [ItemsService],
 })
