@@ -1,7 +1,10 @@
 import {
+  DOMAIN_LABEL,
+  DOMAIN_ORDER,
   MATERIAL_GROUPS,
   MATERIAL_GROUP_LABEL,
   MATERIAL_RARITY_TEXT,
+  domainShortName,
 } from "../../../core/utils/material.meta";
 import type {
   DomainStage,
@@ -27,40 +30,13 @@ export const GROUP_SLUG: Record<MaterialGroup, string> = {
   RelicExp: "relic-exp",
 };
 
-export const DOMAIN_ORDER: readonly DomainType[] = [
-  "CALYX_GOLDEN",
-  "CALYX_CRIMSON",
-  "ECHO_OF_WAR",
-  "STAGNANT_SHADOW",
-  "CAVERN",
-  "SIMULATED_UNIVERSE",
-];
+export { DOMAIN_LABEL, DOMAIN_ORDER, domainShortName };
 
 /**
  * Tipos de dominio cuyo rango de Nivel de Equilibrio no es un dato real (el backend manda
  * 0 / null), así que la tarjeta no lo muestra.
  */
 export const DOMAINS_WITHOUT_WORLD_LEVEL: readonly DomainType[] = ["SIMULATED_UNIVERSE"];
-
-export const DOMAIN_LABEL: Record<DomainType, string> = {
-  CALYX_GOLDEN: "Cáliz (oro)",
-  CALYX_CRIMSON: "Cáliz (carmesí)",
-  ECHO_OF_WAR: "Eco de la guerra",
-  STAGNANT_SHADOW: "Sombra estancada",
-  CAVERN: "Caverna de la corrosión",
-  SIMULATED_UNIVERSE: "Universo Simulado",
-};
-
-/**
- * Nombre del dominio sin el prefijo del tipo ("Cáliz (oro): Flor de éter" -> "Flor de éter"),
- * porque el grupo ya lo dice. Sin prefijo (o si no queda nada después) devuelve el nombre tal cual.
- */
-export function domainShortName(name: string): string {
-  const index = name.indexOf(": ");
-  if (index === -1) return name;
-  const short = name.slice(index + 2).trim();
-  return short === "" ? name : short;
-}
 
 /** Rarezas de mayor a menor, para los filtros. */
 export const RARITY_ORDER: readonly MaterialRarity[] = [5, 4, 3, 2, 1];

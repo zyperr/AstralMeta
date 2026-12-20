@@ -43,3 +43,41 @@ export const MATERIAL_RARITY_TEXT: Record<MaterialRarity, string> = {
   2: "text-mute",
   1: "text-mute",
 };
+
+/** Tipos de dominio donde se consiguen los materiales. */
+export type DomainType =
+  | "CALYX_GOLDEN"
+  | "CALYX_CRIMSON"
+  | "ECHO_OF_WAR"
+  | "STAGNANT_SHADOW"
+  | "CAVERN"
+  | "SIMULATED_UNIVERSE";
+
+export const DOMAIN_ORDER: readonly DomainType[] = [
+  "CALYX_GOLDEN",
+  "CALYX_CRIMSON",
+  "ECHO_OF_WAR",
+  "STAGNANT_SHADOW",
+  "CAVERN",
+  "SIMULATED_UNIVERSE",
+];
+
+export const DOMAIN_LABEL: Record<DomainType, string> = {
+  CALYX_GOLDEN: "Cáliz (oro)",
+  CALYX_CRIMSON: "Cáliz (carmesí)",
+  ECHO_OF_WAR: "Eco de la guerra",
+  STAGNANT_SHADOW: "Sombra estancada",
+  CAVERN: "Caverna de la corrosión",
+  SIMULATED_UNIVERSE: "Universo Simulado",
+};
+
+/**
+ * Nombre del dominio sin el prefijo del tipo ("Cáliz (oro): Flor de éter" -> "Flor de éter"),
+ * porque el grupo ya lo dice. Sin prefijo (o si no queda nada después) devuelve el nombre tal cual.
+ */
+export function domainShortName(name: string): string {
+  const index = name.indexOf(": ");
+  if (index === -1) return name;
+  const short = name.slice(index + 2).trim();
+  return short === "" ? name : short;
+}

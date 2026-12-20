@@ -1,18 +1,18 @@
 import type {
   CharacterDetailApi,
   CharacterMaterialCosts,
-  ExpTable,
   MaterialInfoApi,
   MaterialItem,
   MaterialStack,
-  ProgressionExpApi,
   SkillTreeApi,
   SkillUpgradeCost,
   SkillUpgradeStep,
   TraceCost,
   UpgradeSkillKind,
 } from "../interfaces/character.interface";
-import { mergeStacks } from "./character.materials";
+import { mergeStacks, toExpTable } from "../../../core/utils/character-materials";
+
+export { toExpTable };
 
 /** Habilidades que se suben con materiales, por anchor. Point05 (técnica) es gratis y se ignora. */
 const SKILL_ANCHORS: Record<string, { kind: UpgradeSkillKind; label: string }> = {
@@ -128,34 +128,4 @@ export function toMaterialCosts(api: CharacterDetailApi): CharacterMaterialCosts
   }
 
   return { ascensions, skills, traces, items };
-}
-
-/**
- * Convierte la respuesta de GET /progression/exp?type=1 en la tabla de EXP.
- * Devuelve null si no hay niveles válidos o no hay libros de EXP.
- */
-export function toExpTable(api: ProgressionExpApi): ExpTable | null {
-  const levelExp: Record<number, number> = {};
-  for (const l of api?.levels ?? []) {
-    if (Number.isInteger(l.level) && l.level >= 1 && typeof l.exp === "number" && l.exp > 0) {
-      levelExp[l.level] = l.exp;
-    }
-  }
-
-  const items: Record<number, MaterialItem> = {};
-  const books: ExpTable["books"] = [];
-  for (const m of api?.materials ?? []) {
-    if (!Number.isInteger(m.item_id) || !(m.exp > 0)) continue;
-    books.push({ itemId: m.item_id, exp: m.exp });
-    items[m.item_id] = {
-      id: m.item_id,
-      name: m.name,
-      rarity: Number.isFinite(m.rarity) ? m.rarity : 0,
-      icon: m.icon ?? null,
-    };
-  }
-  books.sort((a, b) => a.exp - b.exp);
-
-  if (Object.keys(levelExp).length === 0 || books.length === 0) return null;
-  return { levelExp, books, items };
 }

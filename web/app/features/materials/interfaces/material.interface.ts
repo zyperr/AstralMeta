@@ -1,16 +1,11 @@
 import type { ElementId, PathId } from "../../../core/utils/game.meta";
-import type { MaterialGroup, MaterialRarity } from "../../../core/utils/material.meta";
+import type {
+  DomainType,
+  MaterialGroup,
+  MaterialRarity,
+} from "../../../core/utils/material.meta";
 
-export type { MaterialGroup, MaterialRarity };
-
-/** Tipos de dominio donde se consiguen los materiales. */
-export type DomainType =
-  | "CALYX_GOLDEN"
-  | "CALYX_CRIMSON"
-  | "ECHO_OF_WAR"
-  | "STAGNANT_SHADOW"
-  | "CAVERN"
-  | "SIMULATED_UNIVERSE";
+export type { DomainType, MaterialGroup, MaterialRarity };
 
 /**
  * Un material tal como lo devuelve GET /items/materials y GET /items/:id.
