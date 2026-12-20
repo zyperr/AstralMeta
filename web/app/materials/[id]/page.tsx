@@ -44,10 +44,6 @@ export default async function MaterialDetailPage({ params }: MaterialPageProps) 
   const material = await getMaterialById(parseInt(id, 10));
   if (!material) notFound();
 
-  console.info(
-    `[MaterialDetailPage] material=${material.id} (${material.name}, group=${material.group}) -> characters=${material.characters.length}`,
-  );
-
   const hasSources =
     material.domainGroups.length > 0 ||
     material.enemies.length > 0 ||

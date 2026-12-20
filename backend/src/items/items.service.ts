@@ -240,14 +240,6 @@ export class ItemsService extends BaseService<Item> {
       domainRows.some((row) => row.domain.type === SIMULATED_UNIVERSE_TYPE) ||
       mentionsSimulatedUniverse(item.comeFrom);
 
-    this.logger.log(
-      `[getItemById] item=${id} (${item.name}, subType=${item.subType}) -> ${characters.length} personajes de ascensión${
-        characters.length > 0
-          ? ` [${characters.map((c) => `${c.id}:${c.name}`).join(', ')}]`
-          : ''
-      }`,
-    );
-
     return {
       id: item.id,
       name: item.name,
