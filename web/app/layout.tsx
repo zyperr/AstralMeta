@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Instrument_Sans, Sora } from "next/font/google";
+import { BottomNav } from "./core/components/BottomNav";
 import { SiteHeader } from "./core/components/SiteHeader";
+import { SearchNavButton } from "./features/search/components/SearchNavButton";
 import { SearchProvider } from "./features/search/components/SearchProvider";
 import { SearchTrigger } from "./features/search/components/SearchTrigger";
 import "./globals.css";
@@ -37,9 +39,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Saltar al contenido
           </a>
           <SiteHeader actions={<SearchTrigger />} />
-          <div id="contenido" className="flex flex-1 flex-col">
+          <div id="contenido" className="flex flex-1 flex-col pb-20 sm:pb-0">
             {children}
           </div>
+          <BottomNav searchAction={<SearchNavButton />} />
         </SearchProvider>
       </body>
     </html>
