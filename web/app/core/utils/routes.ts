@@ -8,6 +8,7 @@ export const ROUTES = {
     `/light-cones?${new URLSearchParams({ q: name, cono: String(id) })}`,
   materials: "/materials",
   material: (id: number | string) => `/materials/${id}`,
+  calculator: "/calculator",
 } as const;
 
 export interface SiteSection {
@@ -32,5 +33,10 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     href: ROUTES.materials,
     label: "Materiales",
     description: "Busca materiales de progresión y consulta en qué dominios y enemigos conseguirlos.",
+  },
+  {
+    href: ROUTES.calculator,
+    label: "Calculadora",
+    description: "Calcula los materiales de un equipo de hasta 4 personajes y expórtalos por dominio.",
   },
 ];
