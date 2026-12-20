@@ -5,6 +5,7 @@ import { SkyOrbits } from "../../core/components/SkyOrbits";
 import { gameTextToParagraphs } from "../../core/utils/game-text";
 import { ROUTES } from "../../core/utils/routes";
 import { FOCUS_RING } from "../../core/utils/ui";
+import { MaterialCharacters } from "../../features/materials/components/MaterialCharacters";
 import { MaterialDescription } from "../../features/materials/components/MaterialDescription";
 import { MaterialIcon } from "../../features/materials/components/MaterialIcon";
 import { MaterialEnemies } from "../../features/materials/components/MaterialEnemies";
@@ -42,6 +43,10 @@ export default async function MaterialDetailPage({ params }: MaterialPageProps) 
 
   const material = await getMaterialById(parseInt(id, 10));
   if (!material) notFound();
+
+  console.info(
+    `[MaterialDetailPage] material=${material.id} (${material.name}, group=${material.group}) -> characters=${material.characters.length}`,
+  );
 
   const hasSources =
     material.domainGroups.length > 0 ||
@@ -90,6 +95,7 @@ export default async function MaterialDetailPage({ params }: MaterialPageProps) 
         </section>
 
         <div className="mt-12 grid gap-12">
+          <MaterialCharacters characters={material.characters} />
           {hasSources ? (
             <>
               <MaterialSources material={material} />

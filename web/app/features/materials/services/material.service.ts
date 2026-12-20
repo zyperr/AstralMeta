@@ -33,5 +33,9 @@ export const getMaterialById = cache(async (id: number): Promise<MaterialDetail 
     CACHE_TAGS.materials,
     `Error al pedir el material ${id}`,
   );
-  return api ? toMaterialDetail(api) : null;
+  const detail = api ? toMaterialDetail(api) : null;
+  console.info(
+    `[material.service] items/${id} -> api.characters=${api?.characters ? api.characters.length : "undefined"}, detail.characters=${detail?.characters.length ?? "null"}`,
+  );
+  return detail;
 });

@@ -1,7 +1,9 @@
 import {
   ELEMENT_FROM_API,
   ELEMENT_ORDER,
+  PATH_FROM_API,
   type ElementId,
+  type PathId,
 } from "../../../core/utils/game.meta";
 import { gameTextToParagraphs } from "../../../core/utils/game-text";
 import { one, type SearchParams } from "../../../core/utils/search-params";
@@ -13,6 +15,8 @@ import type {
   EnemyResistance,
   Material,
   MaterialApi,
+  MaterialCharacter,
+  MaterialCharacterApi,
   MaterialDetail,
   MaterialDetailApi,
   MaterialDomain,
@@ -250,10 +254,43 @@ function linkSimulatedWorlds(
   };
 }
 
-/** Igual que toMaterial, más los dominios (agrupados por tipo y por nombre) y los enemigos. */
+const PLAYER_NAME = "{NICKNAME}";
+
+function toCharacter(api: MaterialCharacterApi): MaterialCharacter | null {
+  const element = ELEMENT_FROM_API[api.element];
+  const path: PathId | undefined = PATH_FROM_API[api.path];
+  if (!element || !path || (api.rarity !== 4 && api.rarity !== 5)) {
+    console.warn(
+      `Personaje omitido (${api.id}): elemento "${api.element}", vía "${api.path}", rareza ${api.rarity}`,
+    );
+    return null;
+  }
+
+  return {
+    id: api.id,
+    name: api.name.includes(PLAYER_NAME) ? "Trazacaminos" : api.name,
+    rarity: api.rarity,
+    path,
+    element,
+    icon: api.icon,
+    altIcon: api.alt_icon ?? null,
+  };
+}
+
+/** Igual que toMaterial, más dominios, enemigos y personajes que lo usan en ascensiones. */
 export function toMaterialDetail(api: MaterialDetailApi): MaterialDetail | null {
   const material = toMaterial(api);
   if (!material) return null;
+
+  const characters = (api.characters ?? [])
+    .map(toCharacter)
+    .filter((character): character is MaterialCharacter => character !== null)
+    .sort(
+      (a, b) =>
+        b.rarity - a.rarity ||
+        a.name.localeCompare(b.name, "es") ||
+        a.id - b.id,
+    );
 
   return {
     ...material,
@@ -261,6 +298,7 @@ export function toMaterialDetail(api: MaterialDetailApi): MaterialDetail | null 
       toDomainGroups(api.domains ?? []),
       sortEnemies(groupEnemyForms((api.enemies ?? []).map(toEnemy))),
     ),
+    characters,
   };
 }
 

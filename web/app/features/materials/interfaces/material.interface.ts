@@ -1,4 +1,4 @@
-import type { ElementId } from "../../../core/utils/game.meta";
+import type { ElementId, PathId } from "../../../core/utils/game.meta";
 import type { MaterialGroup, MaterialRarity } from "../../../core/utils/material.meta";
 
 export type { MaterialGroup, MaterialRarity };
@@ -91,10 +91,25 @@ export interface MaterialEnemyApi {
   description?: string | null;
 }
 
-/** GET /items/:id: el material más sus dominios y enemigos. */
+/**
+ * Personaje que usa este material en sus ascensiones (parte de GET /items/:id).
+ * Mantener sincronizado con backend/src/items/items.service.ts.
+ */
+export interface MaterialCharacterApi {
+  id: number;
+  name: string;
+  rarity: number;
+  path: string;
+  element: string;
+  icon: string | null;
+  alt_icon?: string | null;
+}
+
+/** GET /items/:id: el material más sus dominios, enemigos y personajes. */
 export interface MaterialDetailApi extends MaterialApi {
   domains: MaterialDomainApi[];
   enemies: MaterialEnemyApi[];
+  characters?: MaterialCharacterApi[];
 }
 
 /** Respuesta paginada del backend (backend/src/interfaces/pagination). */
@@ -232,9 +247,21 @@ export interface MaterialEnemy {
   worlds: number[];
 }
 
+/** Personaje que usa el material en sus ascensiones. */
+export interface MaterialCharacter {
+  id: number;
+  name: string;
+  rarity: 4 | 5;
+  path: PathId;
+  element: ElementId;
+  icon: string | null;
+  altIcon: string | null;
+}
+
 export interface MaterialDetail extends Material {
   domainGroups: MaterialDomainGroup[];
   enemies: MaterialEnemy[];
+  characters: MaterialCharacter[];
 }
 
 /** Filtros del catálogo. Se reflejan en la URL (?q=&grupo=&rareza=&universo=simulado). */

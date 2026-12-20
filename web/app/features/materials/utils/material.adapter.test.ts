@@ -540,3 +540,82 @@ describe("defaultStageIndex / availabilityLabel", () => {
     expect(availabilityLabel([])).toBeNull();
   });
 });
+
+describe("personajes que usan el material", () => {
+  it("adapta, reemplaza {NICKNAME}, ordena por rareza y nombre y omite inválidos", () => {
+    const detail = toMaterialDetail({
+      ...detailOf([]),
+      characters: [
+        {
+          id: 1001,
+          name: "Siete de Marzo",
+          rarity: 4,
+          path: "Knight",
+          element: "Ice",
+          icon: "https://x/1001.png",
+        },
+        {
+          id: 8001,
+          name: "{NICKNAME}",
+          rarity: 5,
+          path: "Warrior",
+          element: "Physical",
+          icon: "https://x/8001.png",
+          alt_icon: "https://x/8002.png",
+        },
+        {
+          id: 1102,
+          name: "Seele",
+          rarity: 5,
+          path: "Rogue",
+          element: "Quantum",
+          icon: "https://x/1102.png",
+        },
+        {
+          id: 9999,
+          name: "Desconocido",
+          rarity: 5,
+          path: "Desconocida",
+          element: "Quantum",
+          icon: null,
+        },
+      ],
+    });
+
+    expect(detail?.characters).toEqual([
+      {
+        id: 1102,
+        name: "Seele",
+        rarity: 5,
+        path: "hunt",
+        element: "quantum",
+        icon: "https://x/1102.png",
+        altIcon: null,
+      },
+      {
+        id: 8001,
+        name: "Trazacaminos",
+        rarity: 5,
+        path: "destruction",
+        element: "physical",
+        icon: "https://x/8001.png",
+        altIcon: "https://x/8002.png",
+      },
+      {
+        id: 1001,
+        name: "Siete de Marzo",
+        rarity: 4,
+        path: "preservation",
+        element: "ice",
+        icon: "https://x/1001.png",
+        altIcon: null,
+      },
+    ]);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("si characters no viene en la respuesta, devuelve lista vacía", () => {
+    const detail = toMaterialDetail(detailOf([]));
+    expect(detail?.characters).toEqual([]);
+  });
+});

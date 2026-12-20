@@ -10,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { ILike, In, Repository } from 'typeorm';
 import { Item } from '../entities/items.entity.js';
+import { PromotionMaterial } from '../entities/promotion-material.entity.js';
 import { DomainItem } from '../domains/entities/domain-item.entity.js';
 import { EnemyItem } from '../domains/entities/enemy-item.entity.js';
 import { DomainStage } from '../domains/entities/domain-stage.entity.js';
@@ -50,6 +51,8 @@ export class ItemsService extends BaseService<Item> {
   constructor(
     @InjectRepository(Item)
     private readonly itemsRepository: Repository<Item>,
+    @InjectRepository(PromotionMaterial)
+    private readonly promotionMaterialRepository: Repository<PromotionMaterial>,
     @InjectRepository(DomainItem)
     private readonly domainItemRepository: Repository<DomainItem>,
     @InjectRepository(EnemyItem)
@@ -200,7 +203,7 @@ export class ItemsService extends BaseService<Item> {
       );
     }
 
-    const [domainRows, enemyRows] = await Promise.all([
+    const [domainRows, enemyRows, characters] = await Promise.all([
       this.domainItemRepository.find({
         where: { item_id: id },
         relations: { domain: true },
@@ -210,6 +213,7 @@ export class ItemsService extends BaseService<Item> {
         where: { item_id: id },
         relations: { enemy: true },
       }),
+      this.findAscensionCharacters(id),
     ]);
 
     // Una sola consulta para las dificultades, otra para las ubicaciones y otra para los enemigos de todos los dominios.
@@ -235,6 +239,14 @@ export class ItemsService extends BaseService<Item> {
     const simulatedUniverse =
       domainRows.some((row) => row.domain.type === SIMULATED_UNIVERSE_TYPE) ||
       mentionsSimulatedUniverse(item.comeFrom);
+
+    this.logger.log(
+      `[getItemById] item=${id} (${item.name}, subType=${item.subType}) -> ${characters.length} personajes de ascensión${
+        characters.length > 0
+          ? ` [${characters.map((c) => `${c.id}:${c.name}`).join(', ')}]`
+          : ''
+      }`,
+    );
 
     return {
       id: item.id,
@@ -266,6 +278,46 @@ export class ItemsService extends BaseService<Item> {
       enemies: enemyRows
         .map((row) => toEnemyView(row.enemy))
         .sort((a, b) => a.name.localeCompare(b.name, 'es')),
+      characters,
     };
+  }
+
+  /** Personajes que usan este ítem en alguna de sus ascensiones, sin repetir. */
+  private async findAscensionCharacters(itemId: number) {
+    const rows = await this.promotionMaterialRepository
+      .createQueryBuilder('pm')
+      .innerJoin('pm.promotion', 'cp')
+      .innerJoin('cp.character', 'c')
+      .select('c.id', 'id')
+      .addSelect('c.name', 'name')
+      .addSelect('c.rarity', 'rarity')
+      .addSelect('c.path', 'path')
+      .addSelect('c.element', 'element')
+      .addSelect('c.icon', 'icon')
+      .addSelect('c.alt_icon', 'alt_icon')
+      .where('pm.item_id = :itemId', { itemId })
+      .distinct(true)
+      .orderBy('c.rarity', 'DESC')
+      .addOrderBy('c.name', 'ASC')
+      .addOrderBy('c.id', 'ASC')
+      .getRawMany<{
+        id: number;
+        name: string;
+        rarity: number;
+        path: string;
+        element: string;
+        icon: string;
+        alt_icon: string | null;
+      }>();
+
+    return rows.map((row) => ({
+      id: Number(row.id),
+      name: row.name,
+      rarity: Number(row.rarity),
+      path: row.path,
+      element: row.element,
+      icon: toStarRailResUrl(row.icon),
+      alt_icon: toStarRailResUrl(row.alt_icon),
+    }));
   }
 }

@@ -5,6 +5,7 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { ItemsService } from "./items.service.js";
 import { ItemsController } from "./items.controller.js";
 import { Item } from "../entities/items.entity.js";
+import { PromotionMaterial } from "../entities/promotion-material.entity.js";
 import { DomainItem } from "../domains/entities/domain-item.entity.js";
 import { EnemyItem } from "../domains/entities/enemy-item.entity.js";
 import { DomainStage } from "../domains/entities/domain-stage.entity.js";
@@ -14,7 +15,7 @@ import { WebCacheModule } from "../webCache/web-cache.module.js";
 
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Item, DomainItem, EnemyItem, DomainStage, DomainLocation, DomainEnemy]), WebCacheModule],
+    imports: [TypeOrmModule.forFeature([Item, PromotionMaterial, DomainItem, EnemyItem, DomainStage, DomainLocation, DomainEnemy]), WebCacheModule],
     controllers: [ItemsController],
     providers: [ItemsService],
 })
