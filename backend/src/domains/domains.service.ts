@@ -992,4 +992,37 @@ export class DomainsService extends BaseService<Domain> {
       enemies,
     };
   }
+
+  /** Mapa item_id -> dominios donde cae, para agrupar materiales por dominio (US-12). */
+  async getItemSources() {
+    const [domainItems, locationRows] = await Promise.all([
+      this.domainItemRepo.find({
+        relations: { domain: true },
+        order: { domain_id: 'ASC' },
+      }),
+      this.domainLocationRepo.find(),
+    ]);
+    const locationsByDomain = groupLocationsByDomain(locationRows);
+    const items: Record<
+      number,
+      {
+        id: number;
+        name: string;
+        type: string;
+        locations: { world: string; area: string }[];
+      }[]
+    > = {};
+
+    for (const row of domainItems) {
+      const list = (items[row.item_id] ??= []);
+      list.push({
+        id: row.domain.id,
+        name: row.domain.name,
+        type: row.domain.type,
+        locations: locationsByDomain.get(row.domain_id) ?? [],
+      });
+    }
+
+    return { items };
+  }
 }

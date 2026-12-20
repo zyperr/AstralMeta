@@ -25,6 +25,11 @@ export class DomainsController {
     return this.domainsService.getDomains(page, limit, type);
   }
 
+  @Get('item-sources')
+  getItemSources() {
+    return this.domainsService.getItemSources();
+  }
+
   @Get(':id')
   getDomainById(@Param() { id }: IdParamDto) {
     return this.domainsService.getDomainById(id);
