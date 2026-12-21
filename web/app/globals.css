@@ -184,3 +184,7 @@
 html:has(dialog[open]:modal) {
   overflow: hidden;
 }
+
+button{
+  cursor: pointer;
+}

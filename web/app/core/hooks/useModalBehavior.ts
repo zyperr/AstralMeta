@@ -51,8 +51,11 @@ export function useModalBehavior({
         return;
       }
       if (!trapFocus || e.key !== "Tab") return;
-      const focusables = containerRef?.current?.querySelectorAll<HTMLElement>(focusableSelector);
-      if (!focusables || focusables.length === 0) return;
+      const candidates = containerRef?.current?.querySelectorAll<HTMLElement>(focusableSelector);
+      if (!candidates) return;
+      // Se descartan los elementos ocultos (display:none): focus() sobre ellos no hace nada y el Tab se trabaría.
+      const focusables = Array.from(candidates).filter((el) => el.getClientRects().length > 0);
+      if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       const current = document.activeElement;

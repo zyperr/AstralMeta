@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   defaultPlan,
+  normalizePlan,
   type ExpTable,
   type MaterialItem,
   type MaterialPlan,
 } from "../../../core/utils/character-materials";
+import { RARITY_STYLE } from "../../../core/utils/game.meta";
 import {
   MATERIAL_RARITY_TEXT,
   type MaterialRarity,
@@ -26,6 +28,9 @@ import {
   formatTeamExportText,
   groupMaterialsByDomain,
   MAX_TEAM_SIZE,
+  parseStoredTeam,
+  serializeTeam,
+  TEAM_STORAGE_KEY,
 } from "../utils/calculator.utils";
 import { CharacterPickerDialog } from "./CharacterPickerDialog";
 import { TeamMemberCard } from "./TeamMemberCard";
@@ -58,7 +63,7 @@ function MaterialRowCard({
   return (
     <Link
       href={ROUTES.material(itemId)}
-      className={`group flex items-center gap-3 rounded-xs border border-line bg-void/65 p-2.5 transition-colors hover:border-brass/70 hover:bg-hull-2 ${FOCUS_RING}`}
+      className={`group flex min-w-0 items-center gap-3 rounded-xs border border-line bg-void/65 p-2.5 transition-colors hover:border-brass/70 hover:bg-hull-2 ${FOCUS_RING}`}
     >
       <div className="relative size-10 shrink-0 overflow-hidden rounded-xs border border-line bg-hull">
         {item?.icon ? (
@@ -107,7 +112,86 @@ export function TeamCalculator({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<ResultView>("domains");
   const [copied, setCopied] = useState(false);
+  // Arranca en true en servidor y cliente (misma salida al hidratar); el efecto de restauración lo apaga.
+  const [restoring, setRestoring] = useState(true);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Si la restauración falla en parte, evita que el primer guardado pise lo que había en localStorage.
+  const skipNextSave = useRef(false);
+
+  // Restaura el equipo guardado: solo al montar, en el cliente (nunca durante el render).
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(TEAM_STORAGE_KEY);
+    } catch {
+      raw = null; // Almacenamiento no disponible (p. ej. modo privado).
+    }
+
+    const byId = new Map(characters.map((character) => [character.id, character]));
+    const saved = parseStoredTeam(raw).flatMap((entry) => {
+      const character = byId.get(entry.characterId);
+      return character ? [{ character, plan: entry.plan }] : [];
+    });
+
+    void (async () => {
+      const results = await Promise.allSettled(
+        saved.map(({ character }) => fetchCharacterMaterialCosts(character.id, signal)),
+      );
+      if (signal.aborted) return;
+
+      const members: TeamMember[] = [];
+      let failed = 0;
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          const { character, plan } = saved[index];
+          members.push({
+            character,
+            costs: result.value,
+            plan: normalizePlan(plan, result.value),
+          });
+        } else {
+          failed += 1;
+        }
+      });
+
+      if (failed > 0) {
+        // Se activa antes de setTeam/setRestoring: ambos se agrupan en un solo render, y el efecto
+        // de guardado de esa pasada se saltea para no borrar los personajes que no se pudieron cargar.
+        skipNextSave.current = true;
+        setLoadError(
+          failed === 1
+            ? "No se pudo cargar 1 personaje de tu equipo guardado. Recarga la página para reintentar."
+            : `No se pudieron cargar ${failed} personajes de tu equipo guardado. Recarga la página para reintentar.`,
+        );
+      }
+      setTeam(members);
+      setRestoring(false);
+    })();
+
+    return () => controller.abort();
+  }, [characters]);
+
+  // Guarda el equipo cada vez que cambia, una vez terminada la restauración.
+  useEffect(() => {
+    if (restoring) return;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
+    }
+    try {
+      if (team.length === 0) {
+        window.localStorage.removeItem(TEAM_STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(TEAM_STORAGE_KEY, serializeTeam(team));
+      }
+    } catch {
+      // Sin almacenamiento disponible: la calculadora sigue funcionando sin persistir.
+    }
+  }, [team, restoring]);
 
   const selectedIds = useMemo(
     () => team.map((member) => member.character.id),
@@ -125,23 +209,17 @@ export function TeamCalculator({
   );
 
   async function handleAddCharacter(character: CalculatorCharacter) {
-    if (team.length >= MAX_TEAM_SIZE || selectedIds.includes(character.id)) return;
+    if (restoring || team.length >= MAX_TEAM_SIZE || selectedIds.includes(character.id)) return;
     setLoadingId(character.id);
     setLoadError(null);
     try {
       const costs = await fetchCharacterMaterialCosts(character.id);
-      let nextCount = team.length;
       setTeam((prev) => {
         if (prev.length >= MAX_TEAM_SIZE || prev.some((m) => m.character.id === character.id)) {
-          nextCount = prev.length;
           return prev;
         }
-        nextCount = prev.length + 1;
         return [...prev, { character, costs, plan: defaultPlan(costs) }];
       });
-      if (nextCount >= MAX_TEAM_SIZE) {
-        setPickerOpen(false);
-      }
     } catch (err) {
       setLoadError(
         err instanceof Error
@@ -202,20 +280,54 @@ export function TeamCalculator({
     URL.revokeObjectURL(url);
   }
 
+  const teamFull = team.length >= MAX_TEAM_SIZE;
   const emptySlots = Math.max(0, MAX_TEAM_SIZE - team.length);
 
   return (
-    <div className="mt-8 grid gap-10">
-      <section aria-labelledby="team-heading">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="team-heading" className="font-display text-2xl font-semibold text-ivory">
-            Equipo
-            <span className="ml-2.5 align-middle font-mono text-base font-medium text-brass">
-              {team.length}/{MAX_TEAM_SIZE}
-            </span>
-          </h2>
+    <div className="mt-8 grid grid-cols-1 gap-10">
+      <section aria-labelledby="team-heading" className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5">
+            <h2 id="team-heading" className="font-display text-2xl font-semibold text-ivory">
+              Equipo
+              <span className="ml-2.5 align-middle font-mono text-base font-medium text-brass">
+                {team.length}/{MAX_TEAM_SIZE}
+              </span>
+            </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
+            {team.length > 0 && (
+              <ul aria-label="Integrantes del equipo" className="flex min-w-0 flex-wrap items-center gap-1.5">
+                {team.map((member) => (
+                  <li key={member.character.id}>
+                    <a
+                      href={`#integrante-${member.character.id}`}
+                      title={member.character.name}
+                      aria-label={`Ir a ${member.character.name}`}
+                      className={`relative block size-9 overflow-hidden rounded-xs border border-line bg-void/70 bg-gradient-to-t ${RARITY_STYLE[member.character.rarity].strip} to-transparent transition-colors hover:border-brass/70 ${FOCUS_RING}`}
+                    >
+                      <Image
+                        src={member.character.icon}
+                        alt=""
+                        width={36}
+                        height={36}
+                        sizes="36px"
+                        className="size-full object-cover"
+                      />
+                    </a>
+                  </li>
+                ))}
+                {Array.from({ length: emptySlots }).map((_, index) => (
+                  <li
+                    key={`slot-${index}`}
+                    aria-hidden="true"
+                    className="size-9 rounded-xs border border-dashed border-line"
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {team.length > 0 && (
               <button
                 type="button"
@@ -227,10 +339,14 @@ export function TeamCalculator({
             )}
             <button
               type="button"
-              disabled={team.length >= MAX_TEAM_SIZE}
-              onClick={() => setPickerOpen(true)}
+              disabled={teamFull}
+              aria-disabled={restoring || teamFull ? true : undefined}
+              onClick={() => {
+                if (restoring) return;
+                setPickerOpen(true);
+              }}
               className={`h-9 rounded-xs border px-3.5 text-sm font-medium transition-colors ${
-                team.length >= MAX_TEAM_SIZE
+                restoring || teamFull
                   ? "cursor-not-allowed border-line bg-hull/50 text-faint"
                   : "border-brass bg-hull text-brass hover:bg-hull-2"
               } ${FOCUS_RING}`}
@@ -249,38 +365,64 @@ export function TeamCalculator({
           </p>
         )}
 
-        <div className="mt-5 grid items-start gap-4 md:grid-cols-2">
-          {team.map((member) => (
-            <TeamMemberCard
-              key={member.character.id}
-              member={member}
-              onChangePlan={(plan) => handleChangePlan(member.character.id, plan)}
-              onRemove={() => handleRemove(member.character.id)}
-            />
-          ))}
+        {team.length > 0 && (
+          <div className="mt-5 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+            {team.map((member) => (
+              <div
+                key={member.character.id}
+                id={`integrante-${member.character.id}`}
+                className="min-w-0 scroll-mt-24"
+              >
+                <TeamMemberCard
+                  member={member}
+                  onChangePlan={(plan) => handleChangePlan(member.character.id, plan)}
+                  onRemove={() => handleRemove(member.character.id)}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
-          {Array.from({ length: emptySlots }).map((_, index) => (
-            <button
-              key={`empty-${index}`}
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className={`flex min-h-[126px] flex-col items-center justify-center gap-1.5 rounded-xs border border-dashed border-line-strong bg-hull/40 p-4 text-center transition-colors hover:border-brass/70 hover:bg-hull ${FOCUS_RING}`}
-            >
-              <span className="font-display text-lg font-semibold text-brass">+</span>
-              <span className="text-sm font-medium text-soft">
-                Añadir personaje ({team.length + index + 1}/{MAX_TEAM_SIZE})
-              </span>
-              <span className="text-xs text-mute">
-                Elige hasta {MAX_TEAM_SIZE} personajes para sumar sus materiales
-              </span>
-            </button>
-          ))}
-        </div>
+        {restoring && team.length === 0 ? (
+          <p
+            role="status"
+            className="mt-5 flex min-h-[126px] items-center justify-center rounded-xs border border-dashed border-line bg-hull/40 p-4 text-center text-sm text-mute"
+          >
+            Restaurando tu equipo…
+          </p>
+        ) : team.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className={`mt-5 flex min-h-[126px] w-full min-w-0 flex-col items-center justify-center gap-1.5 rounded-xs border border-dashed border-line-strong bg-hull/40 p-4 text-center transition-colors hover:border-brass/70 hover:bg-hull ${FOCUS_RING}`}
+          >
+            <span aria-hidden="true" className="font-display text-lg font-semibold text-brass">
+              +
+            </span>
+            <span className="text-sm font-medium text-soft">
+              Añadir personaje (1/{MAX_TEAM_SIZE})
+            </span>
+            <span className="text-xs text-mute">
+              Elige hasta {MAX_TEAM_SIZE} personajes para sumar sus materiales
+            </span>
+          </button>
+        ) : !teamFull ? (
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className={`mt-4 flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-xs border border-dashed border-line-strong bg-hull/40 px-4 py-2 text-center text-sm font-medium text-soft transition-colors hover:border-brass/70 hover:bg-hull ${FOCUS_RING}`}
+          >
+            <span aria-hidden="true" className="font-display text-base font-semibold text-brass">
+              +
+            </span>
+            Añadir personaje ({team.length + 1}/{MAX_TEAM_SIZE})
+          </button>
+        ) : null}
       </section>
 
-      <section aria-labelledby="results-heading">
+      <section aria-labelledby="results-heading" className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-          <div>
+          <div className="min-w-0">
             <h2 id="results-heading" className="font-display text-2xl font-semibold text-ivory">
               Materiales necesarios
             </h2>
@@ -296,7 +438,7 @@ export function TeamCalculator({
           </div>
 
           {team.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div
                 role="tablist"
                 aria-label="Modo de visualización"
@@ -379,17 +521,17 @@ export function TeamCalculator({
             Con el rango actual no necesitas materiales adicionales.
           </p>
         ) : view === "domains" ? (
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {domainGroups.map((group) => (
-              <div key={group.key} className="relative p-px">
+              <div key={group.key} className="relative min-w-0 p-px">
                 <span aria-hidden="true" className="chamfer absolute inset-0 block bg-line-strong" />
-                <div className="chamfer relative flex h-full flex-col bg-hull p-4">
+                <div className="chamfer relative flex h-full min-w-0 flex-col bg-hull p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-mono text-[11px] tracking-wide text-brass uppercase">
                         {group.typeLabel}
                       </p>
-                      <h3 className="mt-0.5 font-display text-lg font-semibold text-ivory">
+                      <h3 className="mt-0.5 font-display text-lg font-semibold text-ivory [overflow-wrap:anywhere]">
                         {group.name}
                       </h3>
                     </div>
@@ -399,12 +541,12 @@ export function TeamCalculator({
                   </div>
 
                   {group.locations.length > 0 && (
-                    <p className="mt-2.5 text-xs text-mute">
+                    <p className="mt-2.5 text-xs text-mute [overflow-wrap:anywhere]">
                       {group.locations.map((l) => `${l.world} (${l.area})`).join(" · ")}
                     </p>
                   )}
 
-                  <div className="mt-3 grid gap-2">
+                  <div className="mt-3 grid grid-cols-1 gap-2">
                     {group.items.map((entry) => (
                       <MaterialRowCard
                         key={entry.itemId}
@@ -419,7 +561,7 @@ export function TeamCalculator({
             ))}
           </div>
         ) : (
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {summary.total.map((stack) => (
               <MaterialRowCard
                 key={stack.itemId}
@@ -438,6 +580,7 @@ export function TeamCalculator({
         selectedIds={selectedIds}
         loadingId={loadingId}
         onSelect={handleAddCharacter}
+        onRemove={handleRemove}
         onClose={() => setPickerOpen(false)}
       />
     </div>

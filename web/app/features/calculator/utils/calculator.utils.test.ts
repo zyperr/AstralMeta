@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   CharacterMaterialCosts,
   ExpTable,
+  MaterialPlan,
 } from "../../../core/utils/character-materials";
 import type {
   CalculatorCharacter,
@@ -13,6 +14,10 @@ import {
   combineTeamMaterials,
   formatTeamExportText,
   groupMaterialsByDomain,
+  MAX_TEAM_SIZE,
+  parseStoredTeam,
+  serializeTeam,
+  TEAM_STORAGE_VERSION,
 } from "./calculator.utils";
 
 const char = (id: number, name: string): CalculatorCharacter => ({
@@ -178,5 +183,84 @@ describe("groupMaterialsByDomain y formatTeamExportText", () => {
     expect(text).toContain("[Sombra estancada: Forma del cuanto]");
     expect(text).toContain("Hierro del Vacío x6");
     expect(text).toContain("Total general:");
+  });
+});
+
+describe("serializeTeam y parseStoredTeam", () => {
+  const planA: MaterialPlan = {
+    current: { level: 1, ascension: 0, skills: { Point01: 1, Point02: 1 } },
+    target: { level: 80, ascension: 6, skills: { Point01: 6, Point02: 10 } },
+    includeTraces: true,
+  };
+  const planB: MaterialPlan = {
+    current: { level: 20, ascension: 1, skills: {} },
+    target: { level: 40, ascension: 3, skills: {} },
+    includeTraces: false,
+  };
+  const memberOf = (id: number, plan = planA): TeamMember => ({
+    character: char(id, `Personaje ${id}`),
+    costs: costsOf({ ascItem: 110406, dropItem: 111011 }),
+    plan,
+  });
+  const raw = (members: unknown, version: unknown = TEAM_STORAGE_VERSION) =>
+    JSON.stringify({ version, members });
+
+  it("conserva id y plan en la ida y vuelta", () => {
+    const stored = parseStoredTeam(serializeTeam([memberOf(1102, planA), memberOf(1006, planB)]));
+    expect(stored).toEqual([
+      { characterId: 1102, plan: planA },
+      { characterId: 1006, plan: planB },
+    ]);
+  });
+
+  it("no guarda los costos ni el personaje completo", () => {
+    const text = serializeTeam([memberOf(1102)]);
+    expect(text).not.toContain("costs");
+    expect(text).not.toContain("icon");
+  });
+
+  it("devuelve [] sin datos, con JSON corrupto o con otra versión", () => {
+    expect(parseStoredTeam(null)).toEqual([]);
+    expect(parseStoredTeam("{no es json")).toEqual([]);
+    expect(parseStoredTeam("null")).toEqual([]);
+    expect(parseStoredTeam(raw([{ characterId: 1, plan: planA }], 99))).toEqual([]);
+    expect(parseStoredTeam(JSON.stringify({ version: 1, members: "x" }))).toEqual([]);
+  });
+
+  it("descarta las entradas inválidas y conserva las válidas", () => {
+    const stored = parseStoredTeam(
+      raw([
+        { characterId: "1102", plan: planA },
+        { characterId: 0, plan: planA },
+        { characterId: -3, plan: planA },
+        { characterId: 1.5, plan: planA },
+        { characterId: 2, plan: { ...planA, includeTraces: "si" } },
+        { characterId: 3, plan: { ...planA, target: undefined } },
+        { characterId: 4, plan: { ...planA, current: { level: "1", ascension: 0, skills: {} } } },
+        { characterId: 5, plan: { ...planA, current: { level: 1, ascension: 0, skills: { a: "1" } } } },
+        { characterId: 6, plan: { ...planA, current: { level: 1, ascension: 0, skills: [1] } } },
+        null,
+        "texto",
+        { characterId: 1006, plan: planB },
+      ]),
+    );
+    expect(stored).toEqual([{ characterId: 1006, plan: planB }]);
+  });
+
+  it("deduplica por personaje conservando el primero", () => {
+    const stored = parseStoredTeam(
+      raw([
+        { characterId: 1102, plan: planA },
+        { characterId: 1102, plan: planB },
+      ]),
+    );
+    expect(stored).toEqual([{ characterId: 1102, plan: planA }]);
+  });
+
+  it("recorta el equipo al máximo permitido", () => {
+    const members = [1, 2, 3, 4, 5, 6].map((characterId) => ({ characterId, plan: planA }));
+    const stored = parseStoredTeam(raw(members));
+    expect(stored).toHaveLength(MAX_TEAM_SIZE);
+    expect(stored.map((e) => e.characterId)).toEqual([1, 2, 3, 4]);
   });
 });

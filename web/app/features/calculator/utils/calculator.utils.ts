@@ -4,7 +4,9 @@ import {
   mergeStacks,
   sortMaterials,
   type ExpTable,
+  type CharacterProgress,
   type MaterialItem,
+  type MaterialPlan,
   type MaterialStack,
   type MaterialWarning,
 } from "../../../core/utils/character-materials";
@@ -20,6 +22,85 @@ import type {
 } from "../interfaces/calculator.interface";
 
 export const MAX_TEAM_SIZE = 4;
+
+export const TEAM_STORAGE_KEY = "astralmeta:calculadora:equipo";
+export const TEAM_STORAGE_VERSION = 1;
+
+/** Lo único que se guarda de cada integrante: su id y el plan (los costos se vuelven a pedir a la API). */
+export interface StoredTeamEntry {
+  characterId: number;
+  plan: MaterialPlan;
+}
+
+/** Serializa solo id + plan del equipo (nunca los costos). */
+export function serializeTeam(team: readonly TeamMember[]): string {
+  return JSON.stringify({
+    version: TEAM_STORAGE_VERSION,
+    members: team.map((member) => ({
+      characterId: member.character.id,
+      plan: member.plan,
+    })),
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isProgress(value: unknown): value is CharacterProgress {
+  if (!isRecord(value)) return false;
+  if (typeof value.level !== "number" || !Number.isFinite(value.level)) return false;
+  if (typeof value.ascension !== "number" || !Number.isFinite(value.ascension)) return false;
+  if (!isRecord(value.skills)) return false;
+  return Object.values(value.skills).every(
+    (level) => typeof level === "number" && Number.isFinite(level),
+  );
+}
+
+function isPlan(value: unknown): value is MaterialPlan {
+  return (
+    isRecord(value) &&
+    typeof value.includeTraces === "boolean" &&
+    isProgress(value.current) &&
+    isProgress(value.target)
+  );
+}
+
+/**
+ * Lee el equipo guardado. Devuelve [] si no hay nada, el JSON está corrupto o la versión no
+ * coincide; descarta entradas inválidas y repetidas y recorta a MAX_TEAM_SIZE. Nunca lanza.
+ * Solo valida la forma: normalizar el plan es responsabilidad de quien lo usa.
+ */
+export function parseStoredTeam(raw: string | null): StoredTeamEntry[] {
+  if (raw === null) return [];
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!isRecord(data) || data.version !== TEAM_STORAGE_VERSION) return [];
+    if (!Array.isArray(data.members)) return [];
+
+    const seen = new Set<number>();
+    const entries: StoredTeamEntry[] = [];
+    for (const entry of data.members as unknown[]) {
+      if (!isRecord(entry)) continue;
+      const { characterId, plan } = entry;
+      if (
+        typeof characterId !== "number" ||
+        !Number.isInteger(characterId) ||
+        characterId <= 0 ||
+        seen.has(characterId) ||
+        !isPlan(plan)
+      ) {
+        continue;
+      }
+      seen.add(characterId);
+      entries.push({ characterId, plan });
+      if (entries.length >= MAX_TEAM_SIZE) break;
+    }
+    return entries;
+  } catch {
+    return [];
+  }
+}
 
 export interface MemberWarningSummary {
   characterId: number;

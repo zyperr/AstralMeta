@@ -9,6 +9,9 @@ interface ElementChipsProps {
   count: (value: ElementId | "all") => number;
   options?: readonly ElementId[];
   label?: string;
+  /** Extiende la fila hasta el borde de la barra de filtros. Desactívalo dentro de un contenedor propio. */
+  bleed?: boolean;
+  className?: string;
 }
 
 export function ElementChips({
@@ -17,9 +20,11 @@ export function ElementChips({
   count,
   options = ELEMENT_ORDER,
   label = "Filtrar por elemento",
+  bleed = true,
+  className,
 }: ElementChipsProps) {
   return (
-    <ChipRow label={label}>
+    <ChipRow label={label} bleed={bleed} className={className}>
       <Chip pressed={value === null} onClick={() => onChange(null)} count={count("all")}>
         Todos
       </Chip>
