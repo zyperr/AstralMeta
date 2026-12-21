@@ -19,6 +19,9 @@
   --breakpoint-menu: 75rem;
 }
 
+/* Filtros del selector siempre visibles: ancho ≥ md y alto suficiente para que la lista tenga ≥ 300 px. */
+@custom-variant filtros-abiertos (@media (width >= 48rem) and (height >= 58rem));
+
 /* Tipografía: Sora para títulos e Instrument Sans para texto (las carga layout.tsx con next/font).
    "inline" para que var(--font-sora) se resuelva en el elemento que define la fuente */
 @theme inline {

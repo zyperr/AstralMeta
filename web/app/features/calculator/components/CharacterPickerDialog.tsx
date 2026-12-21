@@ -249,7 +249,7 @@ export function CharacterPickerDialog({
               aria-expanded={filtersOpen}
               aria-controls="picker-filters"
               onClick={() => setFiltersOpen((v) => !v)}
-              className={`h-11 shrink-0 cursor-pointer rounded-xs border px-3 text-sm font-medium transition-colors md:hidden ${
+              className={`h-11 shrink-0 cursor-pointer rounded-xs border px-3 text-sm font-medium transition-colors filtros-abiertos:hidden ${
                 activeFacets > 0 || filtersOpen
                   ? "border-brass/70 bg-brass/10 text-brass"
                   : "border-line text-mute hover:border-line-strong hover:text-ivory"
@@ -259,10 +259,10 @@ export function CharacterPickerDialog({
             </button>
           </div>
 
-          {/* Plegado por debajo de md; el margen y el padding iguales dejan sitio al anillo de foco, que la máscara recortaría. */}
+          {/* Panel plegado salvo con ancho ≥ md y alto ≥ 58rem (variante `filtros-abiertos` de globals.css); el margen y el padding iguales dejan sitio al anillo de foco, que la máscara recortaría. */}
           <div
             id="picker-filters"
-            className={`${filtersOpen ? "grid" : "hidden"} mt-1.5 min-w-0 grid-cols-1 gap-3 max-sm:-mx-1.5 max-sm:px-1.5 max-sm:py-1.5 max-sm:[mask-image:linear-gradient(to_right,black_88%,transparent)] sm:mt-3 md:grid [&>*]:min-w-0`}
+            className={`${filtersOpen ? "grid" : "hidden"} mt-1.5 min-w-0 grid-cols-1 gap-3 max-sm:-mx-1.5 max-sm:px-1.5 max-sm:py-1.5 max-sm:[mask-image:linear-gradient(to_right,black_88%,transparent)] sm:mt-3 filtros-abiertos:grid [&>*]:min-w-0`}
           >
             <ElementChips
               value={filters.element}
