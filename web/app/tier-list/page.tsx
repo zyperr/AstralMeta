@@ -3,11 +3,13 @@ import { TierListBrowser } from "../features/tier-list/components/TierListBrowse
 import { getTierModes } from "../features/tier-list/services/tier-list.service";
 import { parseFilters } from "../features/tier-list/utils/tier-list.adapter";
 import type { SearchParams } from "../core/utils/search-params";
+import { ROUTES } from "../core/utils/routes";
 
 export const metadata: Metadata = {
-  title: "Tier list | AstralMeta",
+  title: "Tier list",
   description:
     "Tier list de Honkai: Star Rail por modo de juego: Recuerdo turbulento, Pura ficción y Espejismo apocalíptico. Filtra por elemento o vía y abre cada personaje.",
+  alternates: { canonical: ROUTES.tierList },
 };
 
 interface TierListPageProps {

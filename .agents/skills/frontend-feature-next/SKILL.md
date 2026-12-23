@@ -41,7 +41,7 @@ web/app/
 - **Interactividad** (filtros, sliders de nivel, tilt de cartas): componente cliente que recibe el catálogo
   ya cargado como prop y filtra en memoria; el backlog pide filtrar sin recarga y en < 300 ms.
 - **SEO** (US-13): cada `page.tsx` exporta `metadata` (o `generateMetadata` en rutas dinámicas como
-  `characters/[id]`) con `title: "<Algo> | AstralMeta"` y descripción en español. Un solo `<h1>` por página,
+  `characters/[id]`) con `title: "<Algo>"` (el layout agrega " | AstralMeta" con su template), `alternates.canonical` y, en los detalles, Open Graph extendiendo `BASE_OPEN_GRAPH` de `core/utils/site.ts`, y descripción en español. Un solo `<h1>` por página,
   `<h2>` por sección.
 - **Código compartido**: lo común entre features (meta del juego, componentes de filtro, hooks) vive en
   `web/app/core/`; una feature nunca importa de otra.

@@ -3,11 +3,13 @@ import { LightConeBrowser } from "../features/light-cones/components/LightConeBr
 import { one, type SearchParams } from "../core/utils/search-params";
 import { getLightCones } from "../features/light-cones/services/light-cone.service";
 import { parseFilters } from "../features/light-cones/utils/light-cone.adapter";
+import { ROUTES } from "../core/utils/routes";
 
 export const metadata: Metadata = {
-  title: "Conos de luz | AstralMeta",
+  title: "Conos de luz",
   description:
     "Catálogo de conos de luz de Honkai: Star Rail con efectos pasivos por superposición, estadísticas base y mejores portadores.",
+  alternates: { canonical: ROUTES.lightCones },
 };
 
 interface LightConesPageProps {

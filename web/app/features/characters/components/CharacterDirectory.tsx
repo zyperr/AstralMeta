@@ -162,13 +162,16 @@ export function CharacterDirectory({ characters, initialFilters }: CharacterDire
       resultsRef={resultsRef}
     >
       {visible.length > 0 ? (
-        <CardGrid>
-          {visible.map((c, i) => (
-            <li key={c.id}>
-              <CharacterCard character={c} priority={i < 6} />
-            </li>
-          ))}
-        </CardGrid>
+        <>
+          <h2 className="sr-only">Personajes</h2>
+          <CardGrid>
+            {visible.map((c, i) => (
+              <li key={c.id}>
+                <CharacterCard character={c} priority={i < 6} />
+              </li>
+            ))}
+          </CardGrid>
+        </>
       ) : (
         <EmptyState
           title="Ningún personaje coincide con esos filtros."

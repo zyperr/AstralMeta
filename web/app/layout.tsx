@@ -5,6 +5,7 @@ import { SiteHeader } from "./core/components/SiteHeader";
 import { SearchNavButton } from "./features/search/components/SearchNavButton";
 import { SearchProvider } from "./features/search/components/SearchProvider";
 import { SearchTrigger } from "./features/search/components/SearchTrigger";
+import { BASE_OPEN_GRAPH, SITE_URL } from "./core/utils/site";
 import "./globals.css";
 
 const sora = Sora({
@@ -20,8 +21,10 @@ const instrument = Instrument_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "AstralMeta",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "AstralMeta", template: "%s | AstralMeta" },
   description: "Builds, tier lists y datos de Honkai: Star Rail.",
+  openGraph: BASE_OPEN_GRAPH,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

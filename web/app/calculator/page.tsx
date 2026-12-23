@@ -3,11 +3,13 @@ import { SkyOrbits } from "../core/components/SkyOrbits";
 import { PageHeader } from "../core/components/filters/PageHeader";
 import { TeamCalculator } from "../features/calculator/components/TeamCalculator";
 import { getCalculatorCatalog } from "../features/calculator/services/calculator.service";
+import { ROUTES } from "../core/utils/routes";
 
 export const metadata: Metadata = {
-  title: "Calculadora de materiales | AstralMeta",
+  title: "Calculadora de materiales",
   description:
     "Calcula los materiales de ascensión, nivel, habilidades y rastros para un equipo de hasta 4 personajes y expórtalos agrupados por dominio.",
+  alternates: { canonical: ROUTES.calculator },
 };
 
 export default async function CalculatorPage() {

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SkyOrbits } from "./core/components/SkyOrbits";
-import { SITE_SECTIONS } from "./core/utils/routes";
+import { ROUTES, SITE_SECTIONS } from "./core/utils/routes";
 import { FOCUS_RING } from "./core/utils/ui";
 
 export const metadata: Metadata = {
-  title: "AstralMeta | Builds y datos de Honkai: Star Rail",
+  title: { absolute: "AstralMeta | Builds y datos de Honkai: Star Rail" },
   description:
     "Consulta personajes y conos de luz de Honkai: Star Rail con sus estadísticas base y efectos. Busca cualquiera con Ctrl K.",
+  alternates: { canonical: ROUTES.home },
 };
 
 const KBD =

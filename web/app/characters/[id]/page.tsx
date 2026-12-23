@@ -18,6 +18,7 @@ import { SkyOrbits } from "../../core/components/SkyOrbits";
 import type { SearchParams } from "../../core/utils/search-params";
 import { ELEMENTS, PATHS, RARITY_STYLE } from "../../core/utils/game.meta";
 import { ROUTES } from "../../core/utils/routes";
+import { BASE_OPEN_GRAPH } from "../../core/utils/site";
 import { FOCUS_RING } from "../../core/utils/ui";
 
 interface CharacterPageProps {
@@ -37,13 +38,24 @@ const CHIP =
 export async function generateMetadata({ params }: Pick<CharacterPageProps, "params">): Promise<Metadata> {
   const { id } = await params;
   const character = ID_PATTERN.test(id) ? await getCharacterById(parseInt(id, 10)) : null;
-  if (!character) return { title: "Personaje no encontrado | AstralMeta" };
+  if (!character) return { title: "Personaje no encontrado", robots: { index: false } };
 
   const element = ELEMENTS[character.element].label;
   const path = PATHS[character.path].label;
+  const title = `${character.name} (${path}, ${element})`;
+  const description = `Perfil de ${character.name} en Honkai: Star Rail: personaje de ${character.rarity}★, elemento ${element} y vía ${path}. Estadísticas base de PV, ATQ, DEF y VEL del nivel 1 al 80.`;
+  const canonical = ROUTES.character(character.id);
   return {
-    title: `${character.name} (${path}, ${element}) | AstralMeta`,
-    description: `Perfil de ${character.name} en Honkai: Star Rail: personaje de ${character.rarity}★, elemento ${element} y vía ${path}. Estadísticas base de PV, ATQ, DEF y VEL del nivel 1 al 80.`,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      ...BASE_OPEN_GRAPH,
+      title,
+      description,
+      url: canonical,
+      images: character.image ? [{ url: character.image, alt: character.name }] : undefined,
+    },
   };
 }
 

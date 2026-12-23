@@ -3,11 +3,13 @@ import { MaterialBrowser } from "../features/materials/components/MaterialBrowse
 import { getMaterials } from "../features/materials/services/material.service";
 import { parseFilters } from "../features/materials/utils/material.adapter";
 import type { SearchParams } from "../core/utils/search-params";
+import { ROUTES } from "../core/utils/routes";
 
 export const metadata: Metadata = {
-  title: "Materiales de progresión | AstralMeta",
+  title: "Materiales de progresión",
   description:
     "Catálogo de materiales de progresión de Honkai: Star Rail. Busca un material y descubre en qué dominios, niveles de Equilibrio y enemigos puedes conseguirlo.",
+  alternates: { canonical: ROUTES.materials },
 };
 
 interface MaterialsPageProps {

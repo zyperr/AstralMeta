@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SkyOrbits } from "../../core/components/SkyOrbits";
 import { gameTextToParagraphs } from "../../core/utils/game-text";
 import { ROUTES } from "../../core/utils/routes";
+import { BASE_OPEN_GRAPH } from "../../core/utils/site";
 import { FOCUS_RING } from "../../core/utils/ui";
 import { MaterialCharacters } from "../../features/materials/components/MaterialCharacters";
 import { MaterialDescription } from "../../features/materials/components/MaterialDescription";
@@ -26,14 +27,25 @@ const CHIP =
 export async function generateMetadata({ params }: MaterialPageProps): Promise<Metadata> {
   const { id } = await params;
   const material = ID_PATTERN.test(id) ? await getMaterialById(parseInt(id, 10)) : null;
-  if (!material) return { title: "Material no encontrado | AstralMeta" };
+  if (!material) return { title: "Material no encontrado", robots: { index: false } };
 
   const clean = material.description ? gameTextToParagraphs(material.description).join(" ") : "";
+  const title = material.name;
+  const description =
+    clean ||
+    `${material.name}: material de ${material.rarity}★ del grupo "${GROUP_LABEL[material.group]}" en Honkai: Star Rail. Consulta en qué dominios y enemigos puedes conseguirlo.`;
+  const canonical = ROUTES.material(material.id);
   return {
-    title: `${material.name} | AstralMeta`,
-    description:
-      clean ||
-      `${material.name}: material de ${material.rarity}★ del grupo "${GROUP_LABEL[material.group]}" en Honkai: Star Rail. Consulta en qué dominios y enemigos puedes conseguirlo.`,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      ...BASE_OPEN_GRAPH,
+      title,
+      description,
+      url: canonical,
+      images: material.icon ? [{ url: material.icon, alt: material.name }] : undefined,
+    },
   };
 }
 
