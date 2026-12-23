@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect } from "react";
 import { useImageLoaded } from "../../../core/hooks/useImageLoaded";
 
@@ -8,6 +9,10 @@ interface LightConeImageProps {
   /** Color oscuro de la vía: fondo del placeholder mientras carga. */
   deepColor: string;
   className?: string;
+  /** Atributo `sizes` de next/image: ancho real con el que se muestra la imagen. */
+  sizes: string;
+  /** Las primeras tarjetas visibles se cargan con prioridad (LCP). */
+  priority?: boolean;
   /** Se llama una vez que la imagen cargó. */
   onLoaded?: () => void;
 }
@@ -16,7 +21,14 @@ interface LightConeImageProps {
  * Imagen del cono con placeholder animado y aparición con fade.
  * El placeholder es `absolute inset-0`: el contenedor debe ser `relative`.
  */
-export function LightConeImage({ src, deepColor, className, onLoaded }: LightConeImageProps) {
+export function LightConeImage({
+  src,
+  deepColor,
+  className,
+  sizes,
+  priority = false,
+  onLoaded,
+}: LightConeImageProps) {
   const { loaded, checkCached, onLoad, onError } = useImageLoaded(src);
 
   useEffect(() => {
@@ -32,17 +44,18 @@ export function LightConeImage({ src, deepColor, className, onLoaded }: LightCon
           style={{ backgroundColor: deepColor }}
         />
       )}
-      {/* El estilo inline gana a cualquier opacity-* que llegue por className. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      {/* El estilo inline gana a cualquier opacity-* que llegue por className. Las de prioridad (LCP) no se ocultan: se pintan apenas llegan. */}
+      <Image
         ref={checkCached}
         onLoad={onLoad}
         onError={onError}
         src={src}
         alt=""
-        loading="lazy"
+        fill
+        sizes={sizes}
+        priority={priority}
         className={`${className ?? ""} transition-opacity duration-300`}
-        style={loaded ? undefined : { opacity: 0 }}
+        style={loaded || priority ? undefined : { opacity: 0 }}
       />
     </>
   );

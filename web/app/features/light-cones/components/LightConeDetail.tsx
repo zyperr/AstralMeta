@@ -51,7 +51,11 @@ export function LightConeDetail({
       />
       <div className="chamfer relative m-px block overflow-hidden bg-[linear-gradient(180deg,var(--color-hull-2),var(--color-hull)_320px)]">
         <div className="relative aspect-[16/11] overflow-hidden after:absolute after:inset-0 after:bg-linear-to-t after:from-hull-2 after:from-[6%] after:to-transparent after:to-[72%]">
-          <LightConeArt cone={cone} className="absolute inset-0 block size-full object-cover" />
+          <LightConeArt
+            cone={cone}
+            sizes="(min-width: 1200px) 400px, (min-width: 560px) 560px, 100vw"
+            className="absolute inset-0 block size-full object-cover"
+          />
           {onClose && (
             <button
               type="button"

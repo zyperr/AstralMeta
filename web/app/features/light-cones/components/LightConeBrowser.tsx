@@ -267,12 +267,13 @@ export function LightConeBrowser({
       >
         {visible.length > 0 ? (
           <CardGrid>
-            {visible.map((cone) => (
+            {visible.map((cone, i) => (
               <li key={cone.id}>
                 <LightConeCard
                   cone={cone}
                   selected={cone.id === selected?.id}
                   onSelect={handleSelect}
+                  priority={i < 4}
                 />
               </li>
             ))}

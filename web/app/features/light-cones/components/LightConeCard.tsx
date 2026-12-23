@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useState } from "react";
 import type { CSSProperties } from "react";
 import { TILT_GLARE, TILT_PERSPECTIVE, TILT_SURFACE, useTilt } from "../../../core/hooks/useTilt";
@@ -10,6 +11,9 @@ import { FOCUS_RING } from "../../../core/utils/ui";
 import type { LightCone } from "../interfaces/light-cone.interface";
 import { SOURCE_LABEL } from "../utils/light-cone.utils";
 import { LightConeArt } from "./LightConeArt";
+
+/** Ancho real de la tarjeta: 2 columnas en móvil, grilla auto-fill desde md y columna de detalle desde 1200px. */
+export const SIZES = "(min-width: 1200px) 220px, (min-width: 768px) 30vw, 48vw";
 
 /** Emblema de la vía. Se dibuja dos veces: en la carta y, con hover, encima del arte que sale del marco. */
 function PathBadge({ path, className }: { path: LightCone["path"]; className: string }) {
@@ -37,9 +41,11 @@ interface LightConeCardProps {
   cone: LightCone;
   selected: boolean;
   onSelect: (id: string) => void;
+  /** Las primeras tarjetas visibles se cargan con prioridad (LCP). */
+  priority?: boolean;
 }
 
-export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) {
+export function LightConeCard({ cone, selected, onSelect, priority = false }: LightConeCardProps) {
   const path = PATHS[cone.path];
   const rarity = RARITY_STYLE[cone.rarity];
 
@@ -77,6 +83,8 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
             <span className="relative block aspect-[3/3.7] overflow-hidden">
               <LightConeArt
                 cone={cone}
+                sizes={SIZES}
+                priority={priority}
                 onImageLoad={handleArtLoad}
                 className={`absolute inset-0 block size-full object-cover transition-opacity duration-300 ${popOut ? "opacity-25" : ""}`}
               />
@@ -125,8 +133,17 @@ export function LightConeCard({ cone, selected, onSelect }: LightConeCardProps) 
               className="pop-in pointer-events-none absolute -top-2 -inset-x-2 block aspect-[3/3.7] drop-shadow-[0_18px_20px_rgba(0,0,0,0.6)] [transform:translateZ(70px)]"
             >
               <span className="chamfer relative block size-full overflow-hidden [mask-image:linear-gradient(#000_58%,transparent_88%)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cone.image} alt="" className="block size-full object-cover" />
+                {/* Mismo src y sizes que la tarjeta: el navegador reutiliza la URL de /_next/image ya en caché. */}
+                {cone.image && (
+                  <Image
+                    src={cone.image}
+                    alt=""
+                    fill
+                    sizes={SIZES}
+                    loading="eager"
+                    className="block size-full object-cover"
+                  />
+                )}
                 <span className={TILT_GLARE} />
               </span>
               <PathBadge path={cone.path} className="top-[23px] left-[23px]" />

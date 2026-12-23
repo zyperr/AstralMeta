@@ -24,6 +24,10 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 interface LightConeArtProps {
   cone: LightCone;
   className?: string;
+  /** Atributo `sizes` de next/image (el arte SVG provisional lo ignora). */
+  sizes: string;
+  /** Carga con prioridad (LCP); el arte SVG provisional lo ignora. */
+  priority?: boolean;
   /** Se llama cuando la imagen del cono terminó de cargar (no aplica al arte provisional). */
   onImageLoad?: () => void;
 }
@@ -32,7 +36,7 @@ interface LightConeArtProps {
  * Arte del cono. Si el cono trae `image` se muestra; si no, se dibuja un arte
  * provisional con el color de su vía (órbitas, haces de luz y destellos).
  */
-export function LightConeArt({ cone, className, onImageLoad }: LightConeArtProps) {
+export function LightConeArt({ cone, className, sizes, priority, onImageLoad }: LightConeArtProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
   if (cone.image) {
@@ -41,6 +45,8 @@ export function LightConeArt({ cone, className, onImageLoad }: LightConeArtProps
         src={cone.image}
         deepColor={PATHS[cone.path].deep}
         className={className}
+        sizes={sizes}
+        priority={priority}
         onLoaded={onImageLoad}
       />
     );
