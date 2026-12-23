@@ -146,6 +146,21 @@ describe('SearchService.getIndex', () => {
     await service.getIndex();
     expect(characterFind).toHaveBeenCalledTimes(3);
   });
+
+  it('vuelve a consultar los tres repositorios tras invalidateIndex()', async () => {
+    await service.getIndex();
+    await service.getIndex();
+    expect(characterFind).toHaveBeenCalledTimes(1);
+    expect(lightConeFind).toHaveBeenCalledTimes(1);
+    expect(itemFind).toHaveBeenCalledTimes(1);
+
+    service.invalidateIndex();
+    await service.getIndex();
+
+    expect(characterFind).toHaveBeenCalledTimes(2);
+    expect(lightConeFind).toHaveBeenCalledTimes(2);
+    expect(itemFind).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('SearchService.globalSearch', () => {

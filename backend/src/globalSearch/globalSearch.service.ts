@@ -39,10 +39,10 @@ export class SearchService {
    * Índice compacto de personajes, conos de luz y materiales de progresión
    * para filtrar en el cliente.
    *
-   * Se cachea en memoria con un TTL de `INDEX_TTL_MS`. Ese TTL es lo que
-   * garantiza que los datos de un `/sync` se vean a más tardar 5 minutos
-   * después: no se conectó la invalidación a los servicios de sync para no
-   * acoplar módulos (`invalidateIndex()` queda disponible para el futuro).
+   * Se cachea en memoria con un TTL de `INDEX_TTL_MS`. Además, los controllers
+   * de sync de personajes, conos de luz e ítems llaman a `invalidateIndex()`
+   * al terminar bien, antes de revalidar el tag `search-index` de la web. El
+   * TTL queda como respaldo (p. ej. cambios hechos fuera de esos endpoints).
    */
   async getIndex(): Promise<SearchIndexResponse> {
     if (this.cachedIndex && Date.now() - this.cachedAt < INDEX_TTL_MS) {
@@ -67,7 +67,10 @@ export class SearchService {
     return pending;
   }
 
-  /** Descarta el índice cacheado; el próximo pedido lo vuelve a armar. */
+  /**
+   * Descarta el índice cacheado; el próximo pedido lo vuelve a armar.
+   * Lo llaman los controllers de sync de personajes, conos de luz e ítems.
+   */
   invalidateIndex(): void {
     this.cachedIndex = null;
     this.cachedAt = 0;

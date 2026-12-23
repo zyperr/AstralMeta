@@ -12,6 +12,7 @@ import { CharacterRank } from '../entities/character-rank.entity.js';
 import { Item } from '../entities/items.entity.js';
 import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
 import { WebCacheModule } from '../webCache/web-cache.module.js';
+import { SearchModule } from '../globalSearch/globalSearch.module.js';
 
 @Module({
  imports: [
@@ -28,6 +29,7 @@ import { WebCacheModule } from '../webCache/web-cache.module.js';
     SkillsModule,
     DimbreathModule,
     WebCacheModule,
+    SearchModule,
   ],
   controllers: [CharacterController],
   providers: [CharacterService],

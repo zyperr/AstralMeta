@@ -4,6 +4,7 @@ import { WebCacheService } from '../webCache/web-cache.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { CharacterQueryDto } from './dto/character-query.dto.js';
+import { SearchService } from '../globalSearch/globalSearch.service.js';
 
 
 @Controller('characters')
@@ -11,12 +12,16 @@ export class CharacterController {
   constructor(
     private readonly characterService: CharacterService,
     private readonly webCache: WebCacheService,
+    private readonly searchService: SearchService,
   ) {}
 
   @AdminOnly()
   @Post('sync')
   async syncData() {
     const result = await this.characterService.syncCharactersFromApi();
+    // Primero se descarta el índice del buscador y después se avisa a la web,
+    // para que al volver a pedirlo reciba el índice nuevo.
+    this.searchService.invalidateIndex();
     await this.webCache.revalidate(['characters', 'search-index', 'tiers']);
     return result;
   }

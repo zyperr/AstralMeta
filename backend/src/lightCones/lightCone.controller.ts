@@ -5,18 +5,23 @@ import { WebCacheService } from '../webCache/web-cache.service.js';
 import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { LightConeQueryDto } from './dto/light-cone-query.dto.js';
+import { SearchService } from '../globalSearch/globalSearch.service.js';
 
 @Controller('light-cones')
 export class LightConesController {
   constructor(
     private readonly lightConesService: LightConesService,
     private readonly webCache: WebCacheService,
+    private readonly searchService: SearchService,
   ) {}
 
   @AdminOnly()
   @Post('sync')
   async syncLightCones() {
     const result = await this.lightConesService.syncLightConesData();
+    // Primero se descarta el índice del buscador y después se avisa a la web,
+    // para que al volver a pedirlo reciba el índice nuevo.
+    this.searchService.invalidateIndex();
     await this.webCache.revalidate(['light-cones', 'search-index']);
     return result;
   }

@@ -10,5 +10,6 @@ import { LightCones } from '../lightCones/lightCone.entity.js';
   imports: [TypeOrmModule.forFeature([Character, LightCones, Item])],
   controllers: [SearchController],
   providers: [SearchService],
+  exports: [SearchService],
 })
 export class SearchModule {}

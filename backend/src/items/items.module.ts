@@ -12,10 +12,11 @@ import { DomainStage } from "../domains/entities/domain-stage.entity.js";
 import { DomainLocation } from "../domains/entities/domain-location.entity.js";
 import { DomainEnemy } from "../domains/entities/domain-enemy.entity.js";
 import { WebCacheModule } from "../webCache/web-cache.module.js";
+import { SearchModule } from "../globalSearch/globalSearch.module.js";
 
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Item, PromotionMaterial, DomainItem, EnemyItem, DomainStage, DomainLocation, DomainEnemy]), WebCacheModule],
+    imports: [TypeOrmModule.forFeature([Item, PromotionMaterial, DomainItem, EnemyItem, DomainStage, DomainLocation, DomainEnemy]), WebCacheModule, SearchModule],
     controllers: [ItemsController],
     providers: [ItemsService],
 })

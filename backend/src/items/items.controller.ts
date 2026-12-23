@@ -5,19 +5,24 @@ import { WebCacheService } from '../webCache/web-cache.service.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { ItemsQueryDto } from './dto/items-query.dto.js';
 import { MaterialsQueryDto } from './dto/materials-query.dto.js';
+import { SearchService } from '../globalSearch/globalSearch.service.js';
 
 @Controller('items')
 export class ItemsController {
   constructor(
     private readonly itemsService: ItemsService,
     private readonly webCache: WebCacheService,
+    private readonly searchService: SearchService,
   ) {}
 
   @AdminOnly()
   @Post('sync')
   async syncData() {
     const result = await this.itemsService.syncItemsFromApi();
-    await this.webCache.revalidate(['materials']);
+    // Primero se descarta el índice del buscador y después se avisa a la web,
+    // para que al volver a pedirlo reciba el índice nuevo.
+    this.searchService.invalidateIndex();
+    await this.webCache.revalidate(['materials', 'search-index']);
     return result;
   }
 
