@@ -186,6 +186,28 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   fuente bloquea al servidor, se usa otra o queda `null`.
 - Costo: el uso y los créditos de Cloudinary se ven en su dashboard, sección Usage/Billing.
 
+## Sets de reliquias
+
+- Fuente: `relic_sets.json` de StarRailRes (mismo repo y carpeta `es`). Tabla `relic_sets` (id del juego, `name`, `desc_two`, `desc_four`,
+  `properties_two`, `properties_four` en jsonb, `icon` relativo, `is_planar`). Un set con una sola descripción es un ornamento planetario
+  (`desc_four` y `properties_four` null); en las cavernas con bonus de 4 piezas condicional `properties_four` es `[]` y solo hay texto.
+- Se sincroniza dentro de `POST /relics/sync` y es OPCIONAL: si la descarga falla, el sync loguea `No se pudieron sincronizar los sets de
+  reliquias: ... Se conservan los guardados`, las piezas se guardan igual y la respuesta trae `sets: null` (si no, `sets` = cantidad guardada).
+  Parser puro en `backend/src/relics/utils/relic-sets.ts`.
+- Estadísticas principales (US-05): también dentro de `POST /relics/sync`, desde `relic_main_affixes.json` (grupos de afijos por pieza, con
+  `base` y `step`) y `properties.json` (nombre en español y si es porcentual), ambos de StarRailRes. Tabla `relic_main_affixes` (PK `group_id` +
+  `affix_id`; `property`, `name`, `is_percent`, `base`, `step`): el valor a nivel L es `base + step × L`. Se guarda con `upsert` por
+  `['group_id','affix_id']`. Es OPCIONAL: si cualquiera de las dos descargas falla o no queda ninguna fila válida, loguea `No se pudieron
+  sincronizar las estadísticas principales: ... Se conservan las guardadas`, no borra nada y la respuesta trae `main_affixes: null` (si no, la
+  cantidad guardada). Parser puro en `backend/src/relics/utils/relic-main-affixes.ts`.
+- Principal recomendada por personaje: tabla `character_main_stats` (PK `character_id` + `slot` BODY|FOOT|NECK|OBJECT, `property`). No sale del
+  sync y no depende del set: en el juego la principal es de la pieza.
+- GET públicos: `GET /relics/sets?page=&limit=&name=&planar=true|false` (paginado, orden por id) y `GET /relics/sets/:id` (404 si no existe).
+- Recomendaciones curadas (US-05): tabla `character_builds` (conos, cavernas y planares por personaje, con prioridad S/A/B, posición y nota).
+  No salen del sync: las carga un admin con `PUT /characters/:id/builds` (header `x-api-key`), que reemplaza todo; la lista vacía las borra.
+- `GET /characters/:id` trae `builds` con el impacto de los bonus fijos calculado (nivel 80, con el primer cono recomendado como base).
+  El PUT invalida el tag `characters` de la web.
+
 ## Iconos y materiales de personajes
 
 - Los iconos de `items` se guardan con URL completa (helper `toStarRailResUrl` en `backend/src/common/star-rail-res.ts`,
@@ -207,7 +229,7 @@ Los GET siguen públicos. Es una protección provisoria hasta US-08 (JWT + bcryp
 ## Caché de la web
 
 - Al terminar un sync exitoso, el backend llama `POST <WEB_URL>/api/revalidate` (servicio `WebCacheService` en `backend/src/webCache/`, invocado desde los controladores) para que la web invalide al instante su caché de datos de Next (`revalidateTag` con `{ expire: 0 }`).
-- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y domains → `materials`; relics no invalida nada (no sale en la web cacheada ni en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
+- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y domains → `materials`; relics → `characters` (los sets se ven en las builds del detalle de personaje; no entra en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
 - Variables: `WEB_URL` (backend, por defecto `http://localhost:4000`) y `REVALIDATE_SECRET` (el mismo valor en el `.env` de la raíz y en `web/.env.local`).
 - Es tolerante a fallos: si la web está apagada o falta el secreto, el sync responde OK y queda un warn en el log; la web se actualizará igual cuando venza el `revalidate` (1 h, o 5 min el índice de búsqueda).
 - Ojo: el backend además cachea en memoria el índice de búsqueda 5 min (`INDEX_TTL_MS` en `globalSearch.service.ts`), así que el buscador puede tardar hasta 5 min en reflejar el sync.
