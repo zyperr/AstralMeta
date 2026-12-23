@@ -17,7 +17,7 @@ export class CharacterController {
   @Post('sync')
   async syncData() {
     const result = await this.characterService.syncCharactersFromApi();
-    await this.webCache.revalidate(['characters', 'search-index']);
+    await this.webCache.revalidate(['characters', 'search-index', 'tiers']);
     return result;
   }
 

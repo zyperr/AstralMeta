@@ -12,7 +12,8 @@ export type WebCacheTag =
   | 'light-cones'
   | 'search-index'
   | 'progression'
-  | 'materials';
+  | 'materials'
+  | 'tiers';
 
 @Injectable()
 export class WebCacheService {
