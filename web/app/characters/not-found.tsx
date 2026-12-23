@@ -1,5 +1,5 @@
-import { NotFoundCard } from "../../core/components/NotFoundCard";
-import { ROUTES } from "../../core/utils/routes";
+import { NotFoundCard } from "../core/components/NotFoundCard";
+import { ROUTES } from "../core/utils/routes";
 
 export default function CharacterNotFound() {
   return (

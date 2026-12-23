@@ -265,26 +265,29 @@ export function LightConeBrowser({
           ),
         }}
       >
-        {visible.length > 0 ? (
-          <CardGrid>
-            {visible.map((cone, i) => (
-              <li key={cone.id}>
-                <LightConeCard
-                  cone={cone}
-                  selected={cone.id === selected?.id}
-                  onSelect={handleSelect}
-                  priority={i < 4}
-                />
-              </li>
-            ))}
-          </CardGrid>
-        ) : (
-          <EmptyState
-            title="Ningún cono coincide con esos filtros."
-            hint="Quita algún filtro o prueba con otro nombre."
-            onReset={resetFilters}
-          />
-        )}
+        <>
+          <h2 className="sr-only">Catálogo de conos de luz</h2>
+          {visible.length > 0 ? (
+            <CardGrid>
+              {visible.map((cone, i) => (
+                <li key={cone.id}>
+                  <LightConeCard
+                    cone={cone}
+                    selected={cone.id === selected?.id}
+                    onSelect={handleSelect}
+                    priority={i < 4}
+                  />
+                </li>
+              ))}
+            </CardGrid>
+          ) : (
+            <EmptyState
+              title="Ningún cono coincide con esos filtros."
+              hint="Quita algún filtro o prueba con otro nombre."
+              onReset={resetFilters}
+            />
+          )}
+        </>
       </CatalogLayout>
 
       {sheetOpen && selected && (

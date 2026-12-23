@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { MaterialBrowser } from "../features/materials/components/MaterialBrowser";
-import { getMaterials } from "../features/materials/services/material.service";
-import { parseFilters } from "../features/materials/utils/material.adapter";
-import type { SearchParams } from "../core/utils/search-params";
-import { ROUTES } from "../core/utils/routes";
+import { MaterialBrowser } from "../../features/materials/components/MaterialBrowser";
+import { getMaterials } from "../../features/materials/services/material.service";
+import { parseFilters } from "../../features/materials/utils/material.adapter";
+import type { SearchParams } from "../../core/utils/search-params";
+import { ROUTES } from "../../core/utils/routes";
 
 export const metadata: Metadata = {
   title: "Materiales de progresión",

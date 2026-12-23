@@ -136,10 +136,21 @@
   }
 }
 
-/* Placeholder animado mientras carga una imagen. La base (degradado) es estática y NO fija
-   background-color: cada uso pone su propio fondo. El barrido solo se anima si el usuario
-   no pidió reducir movimiento. */
+/* Placeholder animado mientras carga una imagen. La base es estática y NO fija
+   background-color: cada uso pone su propio fondo. El barrido va en ::before para que
+   `content-visibility: auto` lo salte cuando el placeholder está fuera de pantalla (si no,
+   cientos de placeholders de imágenes lazy repintan sin parar). El barrido solo se anima si
+   el usuario no pidió reducir movimiento. No poner `position` aquí: una regla sin capa le
+   ganaría a las utilidades de Tailwind (por ejemplo `absolute inset-0`) por la cascada;
+   `content-visibility: auto` ya contiene el pintado y es bloque contenedor del ::before. */
 .skeleton-shimmer {
+  content-visibility: auto;
+}
+
+.skeleton-shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: linear-gradient(
     100deg,
     transparent 30%,
@@ -151,7 +162,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-shimmer {
+  .skeleton-shimmer::before {
     animation: skeleton-shimmer 1.4s linear infinite;
   }
 }

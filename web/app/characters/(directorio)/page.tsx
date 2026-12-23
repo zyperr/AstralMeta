@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { CharacterDirectory } from "../features/characters/components/CharacterDirectory";
-import { getCharacterGallery } from "../features/characters/services/character.service";
-import { parseFilters } from "../features/characters/utils/character.adapter";
-import type { SearchParams } from "../core/utils/search-params";
-import { ROUTES } from "../core/utils/routes";
+import { CharacterDirectory } from "../../features/characters/components/CharacterDirectory";
+import { getCharacterGallery } from "../../features/characters/services/character.service";
+import { parseFilters } from "../../features/characters/utils/character.adapter";
+import type { SearchParams } from "../../core/utils/search-params";
+import { ROUTES } from "../../core/utils/routes";
 
 export const metadata: Metadata = {
   title: "Directorio de personajes",
