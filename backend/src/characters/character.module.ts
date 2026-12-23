@@ -13,6 +13,7 @@ import { Item } from '../entities/items.entity.js';
 import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
 import { WebCacheModule } from '../webCache/web-cache.module.js';
 import { SearchModule } from '../globalSearch/globalSearch.module.js';
+import { BuildsModule } from '../builds/builds.module.js';
 
 @Module({
  imports: [
@@ -30,6 +31,7 @@ import { SearchModule } from '../globalSearch/globalSearch.module.js';
     DimbreathModule,
     WebCacheModule,
     SearchModule,
+    BuildsModule,
   ],
   controllers: [CharacterController],
   providers: [CharacterService],

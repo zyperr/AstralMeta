@@ -7,20 +7,112 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, Repository } from 'typeorm';
+import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { Relic } from '../entities/relics.entity.js';
 import { containsPattern } from '../common/like.js';
+import { RelicSet } from './relic-set.entity.js';
+import { RelicMainAffix } from './relic-main-affix.entity.js';
+import { parseRelicSets, type ParsedRelicSet } from './utils/relic-sets.js';
+import {
+  parseRelicMainAffixes,
+  type ParsedRelicMainAffix,
+} from './utils/relic-main-affixes.js';
+import type { ApiRelicSet } from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
+import type { PaginatedResult } from '../interfaces/pagination/pagination.interface.js';
+import type { RelicSetQueryDto } from './dto/relic-set-query.dto.js';
 
 @Injectable()
 export class RelicService {
   private readonly logger = new Logger(RelicService.name);
   private readonly STAR_RAIL_RES_URL =
     'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/relics.json';
+  private readonly RELIC_SETS_URL =
+    'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/relic_sets.json';
+  private readonly RELIC_MAIN_AFFIXES_URL =
+    'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/relic_main_affixes.json';
+  private readonly PROPERTIES_URL =
+    'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/properties.json';
 
   constructor(
     @InjectRepository(Relic)
     private readonly relicRepository: Repository<Relic>, // Inyecta el repositorio de TypeORM para la entidad Relic
+    @InjectRepository(RelicSet)
+    private readonly relicSetRepository: Repository<RelicSet>,
+    @InjectRepository(RelicMainAffix)
+    private readonly mainAffixRepository: Repository<RelicMainAffix>,
   ) {}
+
+  /**
+   * Descarga y parsea los sets de reliquias. Es opcional: si algo falla
+   * devuelve null y deja un warn, sin cortar el sync de piezas.
+   */
+  private async fetchRelicSets(): Promise<ParsedRelicSet[] | null> {
+    try {
+      const response = await fetch(this.RELIC_SETS_URL);
+      if (!response.ok) {
+        throw new Error(`la API respondió ${response.status}`);
+      }
+      const raw = (await response.json()) as Record<string, ApiRelicSet>;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('el JSON no tiene el formato esperado');
+      }
+      const { sets, skipped } = parseRelicSets(raw);
+      if (skipped.length > 0) {
+        this.logger.warn(
+          `Sets de reliquias omitidos por id inválido: ${skipped.join(', ')}`,
+        );
+      }
+      return sets;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `No se pudieron sincronizar los sets de reliquias: ${reason}. Se conservan los guardados`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Descarga y parsea las estadísticas principales de las reliquias. Es
+   * opcional: si algo falla (o no queda ninguna fila) devuelve null y deja
+   * un warn, sin cortar el sync de piezas ni tocar lo guardado.
+   */
+  private async fetchMainAffixes(): Promise<ParsedRelicMainAffix[] | null> {
+    try {
+      const [affixesRes, propertiesRes] = await Promise.all([
+        fetch(this.RELIC_MAIN_AFFIXES_URL),
+        fetch(this.PROPERTIES_URL),
+      ]);
+      for (const res of [affixesRes, propertiesRes]) {
+        if (!res.ok) {
+          throw new Error(`la API respondió ${res.status}`);
+        }
+      }
+      const [rawAffixes, rawProperties] = (await Promise.all([
+        affixesRes.json(),
+        propertiesRes.json(),
+      ])) as [unknown, unknown];
+      const { rows, skipped } = parseRelicMainAffixes(
+        rawAffixes,
+        rawProperties,
+      );
+      if (skipped.length > 0) {
+        this.logger.warn(
+          `Estadísticas principales omitidas por datos inválidos: ${skipped.join(', ')}`,
+        );
+      }
+      if (rows.length === 0) {
+        throw new Error('el JSON no tiene estadísticas válidas');
+      }
+      return rows;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `No se pudieron sincronizar las estadísticas principales: ${reason}. Se conservan las guardadas`,
+      );
+      return null;
+    }
+  }
 
   async syncRelicsFromApi() {
     this.logger.log(
@@ -28,7 +120,11 @@ export class RelicService {
     );
 
     try {
-      const response = await fetch(this.STAR_RAIL_RES_URL);
+      const [response, relicSets, mainAffixes] = await Promise.all([
+        fetch(this.STAR_RAIL_RES_URL),
+        this.fetchRelicSets(),
+        this.fetchMainAffixes(),
+      ]);
 
       if (!response.ok) {
         throw new HttpException(
@@ -38,8 +134,6 @@ export class RelicService {
       }
 
       const data = await response.json();
-
-      this.logger.log('Datos de la API', data);
 
       const parsedRelics = []; // Array para almacenar las reliquias procesadas y luego guardarlas en la base de datos
 
@@ -65,9 +159,30 @@ export class RelicService {
         'Reliquias sincronizadas con éxito:' + parsedRelics.length,
       );
 
+      let savedSets: number | null = null;
+      if (relicSets) {
+        await this.relicSetRepository.upsert(relicSets, ['id']);
+        savedSets = relicSets.length;
+        this.logger.log(`Sets de reliquias sincronizados: ${savedSets}`);
+      }
+
+      let savedMainAffixes: number | null = null;
+      if (mainAffixes) {
+        await this.mainAffixRepository.upsert(mainAffixes, [
+          'group_id',
+          'affix_id',
+        ]);
+        savedMainAffixes = mainAffixes.length;
+        this.logger.log(
+          `Estadísticas principales sincronizadas: ${savedMainAffixes}`,
+        );
+      }
+
       return {
         message: 'Sincronización exitosa',
         total: parsedRelics.length,
+        sets: savedSets,
+        main_affixes: savedMainAffixes,
       };
     } catch (error) {
       this.logger.error(
@@ -138,5 +253,40 @@ export class RelicService {
       );
     }
     return relics;
+  }
+
+  async getRelicSets({
+    page,
+    limit,
+    name,
+    planar,
+  }: RelicSetQueryDto): Promise<PaginatedResult<RelicSet>> {
+    const where: FindOptionsWhere<RelicSet> = {};
+    if (name) where.name = ILike(containsPattern(name));
+    if (planar !== undefined) where.is_planar = planar;
+
+    const [data, total] = await this.relicSetRepository.findAndCount({
+      where,
+      order: { id: 'ASC' },
+      take: limit,
+      skip: (page - 1) * limit,
+    });
+
+    return {
+      data,
+      meta: { total, page, last_page: Math.ceil(total / limit) || 1 },
+    };
+  }
+
+  async getRelicSetById(id: number) {
+    const set = await this.relicSetRepository.findOneBy({ id });
+
+    if (!set) {
+      throw new NotFoundException(
+        `No se encontró ningún set de reliquias con el ID ${id}`,
+      );
+    }
+
+    return set;
   }
 }

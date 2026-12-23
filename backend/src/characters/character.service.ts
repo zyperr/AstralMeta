@@ -23,6 +23,7 @@ import { buildSkillCombatMap } from './utils/skill-combat.js';
 import { dedupeTrailblazers } from './utils/trailblazer.js';
 import { buildMaterialsInfo, collectMaterialItemIds, type MaterialInfo } from './utils/materials-info.js';
 import { Item } from '../entities/items.entity.js';
+import { BuildsService } from '../builds/builds.service.js';
 import { STAR_RAIL_RES_BASE_URL } from '../common/star-rail-res.js';
 
 import { buildCharacters, type ParsedCharacter } from './utils/character-entity.js';
@@ -59,7 +60,8 @@ export class CharacterService  extends BaseService<Character>{
         private readonly itemsRepository: Repository<Item>,
         private readonly skillService: SkillService,           
         private readonly skillTreeService: SkillTreeService,
-        private readonly dimbreathService: DimbreathService
+        private readonly dimbreathService: DimbreathService,
+        private readonly buildsService: BuildsService
     ) {
         // Inicializamos la clase padre pasándole el repositorio
         super(characterRepository);
@@ -325,6 +327,8 @@ export class CharacterService  extends BaseService<Character>{
             }
         }
 
-        return { ...character, intro: extra?.intro ?? null, materials_info: materialsInfo };
+        const builds = await this.buildsService.getForCharacter(character);
+
+        return { ...character, intro: extra?.intro ?? null, materials_info: materialsInfo, builds };
     }
 }

@@ -14,6 +14,7 @@ import { LightConesModule } from './lightCones/lightCone.module.js';
 import { ProgressionModule } from './progression/progression.module.js';
 import { DomainsModule } from './domains/domains.module.js';
 import { TiersModule } from './tiers/tiers.module.js';
+import { BuildsModule } from './builds/builds.module.js';
 import { dbOptions } from './database/data-options.js';
 import { createValidationPipe } from './common/validation.js';
 @Module({
@@ -33,6 +34,7 @@ import { createValidationPipe } from './common/validation.js';
     ProgressionModule,
     DomainsModule,
     TiersModule,
+    BuildsModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: () => ({
