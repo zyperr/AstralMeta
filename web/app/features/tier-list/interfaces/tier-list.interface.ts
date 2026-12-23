@@ -1,4 +1,5 @@
 import type { ElementId, PathId } from "../../../core/utils/game.meta";
+import type { TierRank } from "../../../core/utils/tier-style";
 
 /** Personaje dentro de una entrada de la tier list. `icon` y `preview` ya son URLs completas de StarRailRes. */
 export interface TierCharacterSummaryApi {
@@ -34,7 +35,7 @@ export interface TierModeListApi {
 
 export type TierModeId = "moc" | "pure-fiction" | "apocalyptic-shadow";
 
-export type TierRank = "SS" | "S" | "A" | "B" | "C";
+export type { TierRank };
 
 /** Personaje tal como se pinta en la tier list. */
 export interface TierCharacter {
