@@ -35,8 +35,8 @@ const ITEMS: readonly NavItem[] = [
     ),
   },
   {
-    href: ROUTES.lightCones,
-    label: "Conos",
+    href: ROUTES.tierList,
+    label: "Tier list",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -45,8 +45,7 @@ const ITEMS: readonly NavItem[] = [
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M12 3l6.5 6.5L12 21 5.5 9.5 12 3z" />
-        <path d="M12 3v18" />
+        <path d="M4 6h16M4 12h11M4 18h6" />
       </svg>
     ),
   },

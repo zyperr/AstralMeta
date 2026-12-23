@@ -6,6 +6,7 @@ import {
   type ElementId,
   type PathId,
 } from "../../../core/utils/game.meta";
+import { displayName } from "../../../core/utils/character-name";
 import type { Gender } from "../../../core/utils/game-text";
 import { one, type SearchParams } from "../../../core/utils/search-params";
 import type {
@@ -22,13 +23,7 @@ import type { CharacterRarity } from "./character.meta";
 import { toMaterialCosts } from "./character.materials.adapter";
 import { splitSkillSets } from "./character.skills";
 
-/** El Trazacaminos viene con el marcador del juego en lugar de nombre. */
-const PLAYER_NAME = "{NICKNAME}";
-
-/** Nombre para mostrar: reemplaza el marcador del Trazacaminos. */
-export function displayName(name: string): string {
-  return name.includes(PLAYER_NAME) ? "Trazacaminos" : name;
-}
+export { displayName } from "../../../core/utils/character-name";
 
 /**
  * Arte de la versión femenina del Trazacaminos. Devuelve null si no hay `alt_preview`.

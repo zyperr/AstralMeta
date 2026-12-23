@@ -2,6 +2,7 @@ export const ROUTES = {
   home: "/",
   characters: "/characters",
   character: (id: number | string) => `/characters/${id}`,
+  tierList: "/tier-list",
   lightCones: "/light-cones",
   /** Lista de conos filtrada por nombre y con el cono abierto. */
   lightCone: (id: number, name: string) =>
@@ -23,6 +24,12 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     href: ROUTES.characters,
     label: "Personajes",
     description: "Explora el directorio y filtra por elemento, vía y rareza.",
+  },
+  {
+    href: ROUTES.tierList,
+    label: "Tier list",
+    description:
+      "Compara a los personajes por modo: Recuerdo turbulento, Pura ficción y Espejismo apocalíptico.",
   },
   {
     href: ROUTES.lightCones,
