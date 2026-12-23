@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
+import { CharacterBuilds } from "../../features/characters/components/CharacterBuilds";
 import { CharacterEidolons } from "../../features/characters/components/CharacterEidolons";
 import { CharacterIntro } from "../../features/characters/components/CharacterIntro";
 import { CharacterMaterials } from "../../features/characters/components/CharacterMaterials";
@@ -220,13 +221,22 @@ export default async function CharacterDetailPage({
 
         <section className="mt-10" aria-labelledby="relics-heading">
           <h2 id="relics-heading" className={H2}>
-            Reliquias recomendadas
+            Build recomendada
           </h2>
-          <div className="mt-5 border border-dashed border-line-strong bg-hull/50 p-5">
-            <p className="text-soft">Todavía no hay builds recomendadas para este personaje.</p>
-            <p className="mt-1 text-sm text-mute">
-              Las recomendaciones de reliquias llegarán con las builds óptimas.
-            </p>
+          <div className="mt-5">
+            {character.builds ? (
+              <CharacterBuilds
+                builds={character.builds}
+                characterName={character.name}
+                characterElement={character.element}
+              />
+            ) : (
+              <div className="border border-dashed border-line-strong bg-hull/50 p-5">
+                <p className="text-soft">
+                  Todavía no hay una build recomendada para este personaje.
+                </p>
+              </div>
+            )}
           </div>
         </section>
       </main>

@@ -45,6 +45,23 @@ describe("toCharacterDetail: intro", () => {
   });
 });
 
+describe("toCharacterDetail: builds", () => {
+  it("es null si la API no trae builds", () => {
+    expect(toCharacterDetail(api())?.builds).toBeNull();
+    expect(toCharacterDetail(api({ builds: null }))?.builds).toBeNull();
+  });
+
+  it("es null si las tres listas vienen vacías", () => {
+    const builds = {
+      basis: { level: 80, character: null, light_cone_id: null, light_cone: null },
+      light_cones: [],
+      relic_sets: [],
+      planars: [],
+    };
+    expect(toCharacterDetail(api({ builds }))?.builds).toBeNull();
+  });
+});
+
 function rank(n: number, extra: Partial<CharacterRankApi> = {}): CharacterRankApi {
   return {
     id: 110200 + n,

@@ -202,24 +202,27 @@ export type Rarity = 3 | 4 | 5;
 /** Clases por rareza: franja de la carta, color de las estrellas y barra de uso. */
 export const RARITY_STYLE: Record<
   Rarity,
-  { strip: string; star: string; bar: string; chip: string }
+  { strip: string; star: string; bar: string; chip: string; border: string }
 > = {
   5: {
     strip: "from-gold/80",
     star: "text-[#ffe7a6]",
     bar: "from-[#b8802a] to-gold",
     chip: "text-gold",
+    border: "border-gold",
   },
   4: {
     strip: "from-amethyst/70",
     star: "text-[#e0d0ff]",
     bar: "from-[#6f4bc4] to-amethyst",
     chip: "text-amethyst",
+    border: "border-amethyst",
   },
   3: {
     strip: "from-azure/70",
     star: "text-[#d4e6ff]",
     bar: "from-[#3f77c4] to-azure",
     chip: "text-azure",
+    border: "border-azure",
   },
 };

@@ -20,6 +20,7 @@ import type {
   PromotionStats,
 } from "../interfaces/character.interface";
 import type { CharacterRarity } from "./character.meta";
+import { toCharacterBuilds } from "./character.builds.adapter";
 import { toMaterialCosts } from "./character.materials.adapter";
 import { splitSkillSets } from "./character.skills";
 
@@ -120,6 +121,7 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     enhancedSkills: enhanced,
     eidolons,
     materialCosts: toMaterialCosts(api),
+    builds: toCharacterBuilds(api.builds),
   };
 }
 
