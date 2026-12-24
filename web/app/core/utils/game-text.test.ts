@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatGameParam, gameTextToParagraphs, gameTextToPlain, parseGameText } from "./game-text";
+import {
+  formatGameParam,
+  gameTextToParagraphs,
+  gameTextToPlain,
+  parseGameText,
+  resolveNickname,
+} from "./game-text";
 
 const text = (t: string) => ({ kind: "text", text: t });
 const dyn = (t: string) => ({ kind: "value", text: t, dynamic: true });
@@ -255,5 +261,17 @@ describe("gameTextToParagraphs", () => {
   it("vacío o solo saltos devuelve []", () => {
     expect(gameTextToParagraphs("")).toEqual([]);
     expect(gameTextToParagraphs("\n \r\n\n")).toEqual([]);
+  });
+});
+
+describe("resolveNickname", () => {
+  it("cambia todos los marcadores y conserva el resto del texto", () => {
+    expect(resolveNickname("{NICKNAME} y {NICKNAME}: #1[i]% {F#a}{M#o}")).toBe(
+      "Trazacaminos y Trazacaminos: #1[i]% {F#a}{M#o}",
+    );
+  });
+
+  it("no toca un texto sin marcador", () => {
+    expect(resolveNickname("Kafka")).toBe("Kafka");
   });
 });

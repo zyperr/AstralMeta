@@ -178,6 +178,12 @@ export interface SkillTreeApi {
   pre_points: number[];
   icon: string | null;
   levels: SkillTreeLevelApi[];
+  /** Nombre del rastro. Puede faltar en backends viejos, igual que desc y params. */
+  name?: string | null;
+  /** Descripción con placeholders (#1[i]%…); vacía o null en los rastros menores. */
+  desc?: string | null;
+  /** Una fila por nivel (los rastros solo usan la primera). */
+  params?: number[][];
 }
 
 /**
@@ -479,6 +485,37 @@ export interface CharacterBuilds {
   mainStats: BuildMainStat[];
 }
 
+/** Rastro mayor listo para la pantalla (modelo interno). */
+export interface MajorTrace {
+  id: number;
+  name: string;
+  /** Descripción con los marcadores del juego, salvo {NICKNAME}, ya resuelto. */
+  desc: string;
+  params: number[];
+  icon: string;
+  /** Ascensión que lo desbloquea; null si no tiene requisito. */
+  requiredAscension: number | null;
+}
+
+/** Suma de los rastros menores de una misma propiedad (modelo interno). */
+export interface TraceBonus {
+  /** Property del juego ("AttackAddedRatio", "SpeedDelta"…). */
+  type: string;
+  label: string;
+  icon: string;
+  /** Fracción (0.28 = 28 %) si isPercent; valor plano si no. */
+  total: number;
+  isPercent: boolean;
+}
+
+/** Rastros de un set (normal o mejorado). */
+export interface CharacterTraces {
+  major: MajorTrace[];
+  bonuses: TraceBonus[];
+  /** Cantidad de rastros menores incluidos en las sumas. */
+  minorCount: number;
+}
+
 /** Lo que usa la pantalla de detalle (modelo interno). */
 export interface CharacterDetail {
   id: number;
@@ -501,6 +538,10 @@ export interface CharacterDetail {
   skills: CharacterSkill[];
   /** Versión mejorada de las habilidades; null si el personaje no la tiene. */
   enhancedSkills: CharacterSkill[] | null;
+  /** Rastros del set normal; null si la API no los trae. */
+  traces: CharacterTraces | null;
+  /** Rastros de la versión mejorada; null si el personaje no la tiene. */
+  enhancedTraces: CharacterTraces | null;
   /** Eidolones 1..6 ordenados por rango; [] si la API no los trae. */
   eidolons: CharacterEidolon[];
   /** Costos de materiales de ascensión, habilidades y rastros. */

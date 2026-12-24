@@ -3,14 +3,19 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { Gender } from "../../../core/utils/game-text";
 import { FOCUS_RING } from "../../../core/utils/ui";
-import type { CharacterSkill } from "../interfaces/character.interface";
+import type { CharacterSkill, CharacterTraces as Traces } from "../interfaces/character.interface";
 import { skillTabLabel } from "../utils/character.skills";
+import { CharacterTraces } from "./CharacterTraces";
 import { SkillCard } from "./SkillCard";
 
 interface CharacterSkillsProps {
   skills: CharacterSkill[];
   /** Versión mejorada de las habilidades; null si el personaje no la tiene. */
   enhancedSkills: CharacterSkill[] | null;
+  /** Rastros del set normal; null si no hay. */
+  traces: Traces | null;
+  /** Rastros de la versión mejorada; null si no los tiene. */
+  enhancedTraces: Traces | null;
   /** Energía necesaria para la definitiva. */
   energy: number | null;
   /** Color del elemento (variable CSS), para los sliders de nivel. */
@@ -39,6 +44,9 @@ function groupByType(skills: CharacterSkill[]): SkillGroup[] {
   return groups;
 }
 
+/** Clave de la pestaña de rastros; ningún type_text del juego tiene esta forma. */
+const TRACES_TAB = "__traces__";
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 // Foco hacia adentro: el contenedor con scroll horizontal recortaría el anillo exterior.
@@ -48,6 +56,8 @@ const TAB_FOCUS =
 export function CharacterSkills({
   skills,
   enhancedSkills,
+  traces,
+  enhancedTraces,
   energy,
   elementColor,
   characterName,
@@ -61,7 +71,9 @@ export function CharacterSkills({
 
   const current = enhanced && enhancedSkills ? enhancedSkills : skills;
 
-  if (current.length === 0) {
+  const currentTraces = enhanced && enhancedTraces ? enhancedTraces : traces;
+
+  if (current.length === 0 && !currentTraces) {
     return (
       <p className="border border-line bg-hull p-5 text-soft">
         Este personaje todavía no tiene habilidades cargadas.
@@ -70,22 +82,29 @@ export function CharacterSkills({
   }
 
   const groups = groupByType(current);
+  const tabs = groups.map((group) => ({
+    key: group.type,
+    label: skillTabLabel(group.type),
+    count: group.items.length,
+  }));
+  if (currentTraces) tabs.push({ key: TRACES_TAB, label: "Rastros", count: 0 });
   const activeIndex = Math.max(
     0,
-    groups.findIndex((g) => g.type === activeType),
+    tabs.findIndex((tab) => tab.key === activeType),
   );
-  const active = groups[activeIndex];
+  // undefined en la pestaña de rastros, que va después de todos los grupos.
+  const active: SkillGroup | undefined = groups[activeIndex];
   const ultimateId = current.find((s) => s.kind === "ultimate")?.id ?? null;
   const panelId = `${baseId}-panel`;
   const tabId = (index: number) => `${baseId}-tab-${index}`;
 
   const selectTab = (index: number) => {
-    setActiveType(groups[index].type);
+    setActiveType(tabs[index].key);
     tabRefs.current[index]?.focus();
   };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const last = groups.length - 1;
+    const last = tabs.length - 1;
     let next: number;
     switch (event.key) {
       case "ArrowRight":
@@ -133,7 +152,9 @@ export function CharacterSkills({
             Versión mejorada
           </button>
           <p className="text-xs text-mute">
-            Cambia multiplicadores y descripciones de todas las habilidades.
+            {enhancedTraces
+              ? "Cambia multiplicadores y descripciones de las habilidades y los rastros."
+              : "Cambia multiplicadores y descripciones de todas las habilidades."}
           </p>
         </div>
       )}
@@ -143,11 +164,11 @@ export function CharacterSkills({
         aria-label="Tipos de habilidad"
         className="flex overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {groups.map((group, index) => {
+        {tabs.map((tab, index) => {
           const selected = index === activeIndex;
           return (
             <button
-              key={group.type}
+              key={tab.key}
               ref={(el) => {
                 tabRefs.current[index] = el;
               }}
@@ -157,7 +178,7 @@ export function CharacterSkills({
               aria-selected={selected}
               aria-controls={panelId}
               tabIndex={selected ? 0 : -1}
-              onClick={() => setActiveType(group.type)}
+              onClick={() => setActiveType(tab.key)}
               onKeyDown={onTabKeyDown}
               className={`relative inline-flex min-h-11 flex-none items-center gap-1.5 px-4 text-sm font-medium whitespace-nowrap transition-colors ${TAB_FOCUS} ${
                 selected
@@ -165,9 +186,9 @@ export function CharacterSkills({
                   : "text-mute hover:text-ivory"
               }`}
             >
-              {skillTabLabel(group.type)}
-              {group.items.length > 1 && (
-                <span className="font-mono text-[11px] text-mute">{group.items.length}</span>
+              {tab.label}
+              {tab.count > 1 && (
+                <span className="font-mono text-[11px] text-mute">{tab.count}</span>
               )}
             </button>
           );
@@ -180,7 +201,15 @@ export function CharacterSkills({
         aria-labelledby={tabId(activeIndex)}
         className="mt-4 flex flex-col gap-4"
       >
-        {active.items.map(({ skill, key }) => {
+        {!active && currentTraces && (
+          <CharacterTraces
+            key={enhanced ? "e" : "n"}
+            traces={currentTraces}
+            characterName={characterName}
+            gender={gender}
+          />
+        )}
+        {active?.items.map(({ skill, key }) => {
           const level = clamp(levels[key] ?? skill.defaultLevel, 1, skill.maxLevel);
           return (
             <SkillCard

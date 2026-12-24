@@ -23,6 +23,7 @@ import type { CharacterRarity } from "./character.meta";
 import { toCharacterBuilds } from "./character.builds.adapter";
 import { toMaterialCosts } from "./character.materials.adapter";
 import { splitSkillSets } from "./character.skills";
+import { toCharacterTraces } from "./character.traces";
 
 export { displayName } from "../../../core/utils/character-name";
 
@@ -93,6 +94,8 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
 
   const { normal, enhanced } = splitSkillSets(api.id, api.skills ?? []);
 
+  const traces = toCharacterTraces(api.id, api.skill_trees ?? []);
+
   const eidolons: CharacterEidolon[] = (api.ranks ?? [])
     .filter((r) => Number.isInteger(r.rank) && r.rank >= 1 && r.rank <= 6 && r.desc?.trim())
     .map((r) => ({
@@ -119,6 +122,8 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     promotions,
     skills: normal,
     enhancedSkills: enhanced,
+    traces: traces.normal,
+    enhancedTraces: traces.enhanced,
     eidolons,
     materialCosts: toMaterialCosts(api),
     builds: toCharacterBuilds(api.builds),

@@ -164,6 +164,11 @@ const NICKNAME_MARKER = /\{NICKNAME\}/g;
 /** Nombre con el que se muestra al jugador (el Trazacaminos). */
 const PLAYER_DISPLAY_NAME = "Trazacaminos";
 
+/** Cambia {NICKNAME} por el nombre del jugador sin tocar el resto del texto. */
+export function resolveNickname(text: string): string {
+  return text.replace(NICKNAME_MARKER, PLAYER_DISPLAY_NAME);
+}
+
 /**
  * Texto narrativo (introducción del personaje) en párrafos sin marcadores: quita las etiquetas,
  * resuelve el género y {NICKNAME}, y divide por saltos de línea. No resalta valores.
@@ -172,8 +177,7 @@ export function gameTextToParagraphs(
   text: string,
   options?: { gender?: Gender },
 ): string[] {
-  return cleanDesc(text, options?.gender ?? "male")
-    .replace(NICKNAME_MARKER, PLAYER_DISPLAY_NAME)
+  return resolveNickname(cleanDesc(text, options?.gender ?? "male"))
     .split(/\r?\n|\\n/)
     .map((p) => p.replace(/\s+/g, " ").trim())
     .filter((p) => p.length > 0);

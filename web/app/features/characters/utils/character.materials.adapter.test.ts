@@ -4,6 +4,7 @@ import { toExpTable, toMaterialCosts } from "./character.materials.adapter";
 import { toCharacterDetail } from "./character.adapter";
 import acheron from "./__fixtures__/character-1308.json";
 import aglaea from "./__fixtures__/character-1402.json";
+import kafka from "./__fixtures__/character-1005.json";
 import expFixture from "./__fixtures__/progression-exp-1.json";
 
 /** Completa los campos que el fixture no trae (solo se usan los de materiales). */
@@ -93,7 +94,7 @@ describe("toMaterialCosts: casos límite", () => {
     const api = apiFrom(acheron, acheron, {
       skill_trees: [
         {
-          id: 1,
+          id: 1308002,
           anchor: "Point02",
           max_level: 2,
           pre_points: [],
@@ -147,6 +148,29 @@ describe("toMaterialCosts: Aglaea (1402, vía Recuerdo)", () => {
     const memoTalent = costs.skills.find((s) => s.kind === "memoTalent");
     expect(memoSkill).toMatchObject({ anchor: "Point19", maxLevel: 6, label: "Habilidad de mnemoduende" });
     expect(memoTalent).toMatchObject({ anchor: "Point20", maxLevel: 6, label: "Talento de mnemoduende" });
+  });
+});
+
+describe("toMaterialCosts: versión mejorada", () => {
+  const enhancedTrees = acheronApi.skill_trees.map((t) => ({ ...t, id: Number(`1${t.id}`) }));
+
+  it.each([
+    ["después", [...acheronApi.skill_trees, ...enhancedTrees]],
+    ["antes", [...enhancedTrees, ...acheronApi.skill_trees]],
+  ])("no suma la copia mejorada si llega %s de los nodos normales", (_, skill_trees) => {
+    const api = apiFrom(acheron, acheron, { skill_trees });
+    expect(toMaterialCosts(api)).toEqual(toMaterialCosts(acheronApi));
+  });
+
+  it("Kafka (1005): 4 habilidades, 13 rastros y 802.500 créditos en rastros", () => {
+    const costs = toMaterialCosts(apiFrom(kafka, kafka));
+    const traceCredits = costs.traces
+      .flatMap((t) => t.materials)
+      .filter((m) => m.itemId === 2)
+      .reduce((total, m) => total + m.quantity, 0);
+    expect(costs.skills).toHaveLength(4);
+    expect(costs.traces).toHaveLength(13);
+    expect(traceCredits).toBe(802_500);
   });
 });
 

@@ -179,3 +179,29 @@ describe("genderToSearch", () => {
     expect(genderToSearch("female")).toBe("?genero=femenino");
   });
 });
+
+describe("toCharacterDetail: rastros", () => {
+  const node = (id: number) => ({
+    id,
+    anchor: "Point07",
+    max_level: 1,
+    pre_points: [],
+    icon: "rastro.png",
+    name: "Saqueo",
+    desc: "Recupera #1[i] de energía.",
+    params: [[5]],
+    levels: [{ level: 0, promotion: 4, materials: [] }],
+  });
+
+  it("es null si no hay rastros", () => {
+    const detail = toCharacterDetail(api());
+    expect(detail?.traces).toBeNull();
+    expect(detail?.enhancedTraces).toBeNull();
+  });
+
+  it("separa los rastros normales y mejorados", () => {
+    const detail = toCharacterDetail(api({ skill_trees: [node(1102102), node(11102102)] }));
+    expect(detail?.traces?.major.map((t) => t.id)).toEqual([1102102]);
+    expect(detail?.enhancedTraces?.major.map((t) => t.id)).toEqual([11102102]);
+  });
+});

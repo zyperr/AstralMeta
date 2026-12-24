@@ -11,6 +11,7 @@ import type {
   UpgradeSkillKind,
 } from "../interfaces/character.interface";
 import { mergeStacks, toExpTable } from "../../../core/utils/character-materials";
+import { splitByVersion } from "./character.versions";
 
 export { toExpTable };
 
@@ -97,6 +98,8 @@ function toItem(key: string, info: MaterialInfoApi): MaterialItem | null {
  * respuesta de GET /characters/:id. Los componentes nunca ven los `skill_trees` crudos.
  * Descarta cantidades no positivas, ignora la técnica (Point05) y los anchors desconocidos, y
  * agrupa los ítems repetidos dentro de un mismo paso. Si falta `materials_info`, `items` queda vacío.
+ * De `skill_trees` solo suma el juego normal: la versión mejorada repite los mismos anchors con los
+ * mismos costos (se paga una sola vez), y los nodos de prefijo desconocido tampoco se suman.
  */
 export function toMaterialCosts(api: CharacterDetailApi): CharacterMaterialCosts {
   const ascensions: MaterialStack[][] = Array.from({ length: ASCENSION_STEPS }, (_, i) => {
@@ -106,8 +109,8 @@ export function toMaterialCosts(api: CharacterDetailApi): CharacterMaterialCosts
 
   const skills: SkillUpgradeCost[] = [];
   const traces: TraceCost[] = [];
-  const trees = (api.skill_trees ?? [])
-    .map((tree) => ({ tree, number: anchorNumber(tree.anchor) }))
+  const trees = splitByVersion(api.id, api.skill_trees ?? [], 3)
+    .normal.map((tree) => ({ tree, number: anchorNumber(tree.anchor) }))
     .filter((e): e is { tree: SkillTreeApi; number: number } => e.number !== null)
     .sort((a, b) => a.number - b.number);
 

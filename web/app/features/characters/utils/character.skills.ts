@@ -3,6 +3,7 @@ import type {
   CharacterSkillApi,
   SkillKind,
 } from "../interfaces/character.interface";
+import { splitByVersion } from "./character.versions";
 
 const KIND_BY_TYPE: Record<string, SkillKind> = {
   "ATQ básico": "basic",
@@ -75,31 +76,24 @@ function sortSkills(skills: CharacterSkill[]): CharacterSkill[] {
 }
 
 /**
- * Separa las habilidades de un personaje en el set normal y el mejorado.
- * El prefijo del set es el id sin sus dos últimos dígitos: el id del personaje (normal) o
- * "1" + id (mejorado). Ese segundo set solo es una versión mejorada si trae algún tipo
- * principal; si solo trae habilidades extra (mnemoduende…), se suman al set normal.
+ * Separa las habilidades de un personaje en el set normal y el mejorado (ver `splitByVersion`).
+ * El set "1" + id solo es una versión mejorada si trae algún tipo principal; si solo trae
+ * habilidades extra (mnemoduende…), se suman al set normal.
  */
 export function splitSkillSets(
   characterId: number,
   skills: CharacterSkillApi[],
 ): { normal: CharacterSkill[]; enhanced: CharacterSkill[] | null } {
-  const normalPrefix = String(characterId);
-  const extraPrefix = `1${characterId}`;
-  const normal: CharacterSkill[] = [];
-  const extra: CharacterSkill[] = [];
-
-  for (const api of skills) {
-    if (!api.type_text) continue;
-    const prefix = String(api.id).slice(0, -2);
-    if (prefix === normalPrefix) {
-      normal.push(toCharacterSkill(api));
-    } else if (prefix === extraPrefix) {
-      extra.push(toCharacterSkill(api));
-    } else {
-      console.warn(`Habilidad omitida (${api.id}): prefijo desconocido para el personaje ${characterId}`);
-    }
+  const sets = splitByVersion(
+    characterId,
+    skills.filter((api) => api.type_text),
+    2,
+  );
+  for (const api of sets.unknown) {
+    console.warn(`Habilidad omitida (${api.id}): prefijo desconocido para el personaje ${characterId}`);
   }
+  const normal = sets.normal.map(toCharacterSkill);
+  const extra = sets.enhanced.map(toCharacterSkill);
 
   if (extra.some((s) => s.kind !== "other")) {
     // Set mejorado; las habilidades extra que traiga también valen para el set normal.

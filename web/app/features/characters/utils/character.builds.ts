@@ -50,7 +50,7 @@ function statusOf(applies: boolean | null): ImpactStatus {
   return "unknown";
 }
 
-const percentText = (percent: number) => `${formatNumber(percent)}${NBSP}%`;
+export const percentText = (percent: number) => `${formatNumber(percent)}${NBSP}%`;
 
 /**
  * Describe un impacto calculado para mostrarlo. Devuelve null si no hay nada fiable que decir
@@ -157,6 +157,8 @@ export const MAIN_STAT_SHORT_LABEL: Record<string, string> = {
   SPRatioBase: "Energía",
   HealRatioBase: "Curación",
   StatusProbabilityBase: "Acierto",
+  StatusResistanceBase: "RES de efecto",
+  ElationDamageAddedRatioBase: "Daño de Exultación",
 };
 
 const ELEMENT_DAMAGE_SUFFIX = "AddedRatio";

@@ -50,6 +50,20 @@ export function CharacterDetailSkeleton() {
             <div className={`${HEADING_RULE} pb-3`}>
               <span className={`${TITLE_BAR} h-8 w-48`} />
             </div>
+            <div className="mt-5 border border-dashed border-line-strong bg-hull/50 p-5">
+              <div className="flex h-6 items-center">
+                <span className={`${BAR} h-4 w-3/4`} />
+              </div>
+              <div className="mt-1 flex h-5 items-center">
+                <span className={`${BAR} h-3 w-1/2`} />
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-10">
+            <div className={`${HEADING_RULE} pb-3`}>
+              <span className={`${TITLE_BAR} h-8 w-48`} />
+            </div>
             <div className="mt-5">
               <div className="relative [--cut:18px]">
                 <span className="chamfer absolute inset-0 block bg-line-strong" />
@@ -132,20 +146,6 @@ export function CharacterDetailSkeleton() {
                   </div>
                   <span className="mt-4 block h-11 rounded-xs bg-void/60" />
                 </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="mt-10">
-            <div className={`${HEADING_RULE} pb-3`}>
-              <span className={`${TITLE_BAR} h-8 w-48`} />
-            </div>
-            <div className="mt-5 border border-dashed border-line-strong bg-hull/50 p-5">
-              <div className="flex h-6 items-center">
-                <span className={`${BAR} h-4 w-3/4`} />
-              </div>
-              <div className="mt-1 flex h-5 items-center">
-                <span className={`${BAR} h-3 w-1/2`} />
               </div>
             </div>
           </section>

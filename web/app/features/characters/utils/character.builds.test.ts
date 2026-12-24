@@ -11,6 +11,7 @@ import {
   mainStatOptionsDetail,
   mainStatOptionsLabel,
   mainStatShortLabel,
+  BUILD_STAT_LABEL,
   pieceFor,
   RELIC_SLOT_LABEL,
   splitPrimaryBuild,
@@ -217,6 +218,11 @@ describe("RELIC_SLOT_LABEL", () => {
 });
 
 describe("mainStatShortLabel", () => {
+  it("abrevia la RES de efecto y el daño de Exultación como BUILD_STAT_LABEL", () => {
+    expect(mainStatShortLabel("StatusResistanceBase")).toBe(BUILD_STAT_LABEL.effect_res);
+    expect(mainStatShortLabel("ElationDamageAddedRatioBase")).toBe(BUILD_STAT_LABEL.elation_dmg);
+  });
+
   it("abrevia por tipo", () => {
     expect(mainStatShortLabel("HPDelta")).toBe("PV");
     expect(mainStatShortLabel("HPAddedRatio")).toBe("PV");

@@ -161,6 +161,27 @@ export default async function CharacterDetailPage({
           </div>
         </section>
 
+        <section className="mt-10" aria-labelledby="relics-heading">
+          <h2 id="relics-heading" className={H2}>
+            Build recomendada
+          </h2>
+          <div className="mt-5">
+            {character.builds ? (
+              <CharacterBuilds
+                builds={character.builds}
+                characterName={character.name}
+                characterElement={character.element}
+              />
+            ) : (
+              <div className="border border-dashed border-line-strong bg-hull/50 p-5">
+                <p className="text-soft">
+                  Todavía no hay una build recomendada para este personaje.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
         <section className="mt-10" aria-labelledby="stats-heading">
           <h2 id="stats-heading" className={H2}>
             Estadísticas base
@@ -178,6 +199,8 @@ export default async function CharacterDetailPage({
             <CharacterSkills
               skills={character.skills}
               enhancedSkills={character.enhancedSkills}
+              traces={character.traces}
+              enhancedTraces={character.enhancedTraces}
               characterName={character.name}
               elementColor={element.color}
               energy={character.energy}
@@ -218,27 +241,6 @@ export default async function CharacterDetailPage({
             </div>
           </section>
         )}
-
-        <section className="mt-10" aria-labelledby="relics-heading">
-          <h2 id="relics-heading" className={H2}>
-            Build recomendada
-          </h2>
-          <div className="mt-5">
-            {character.builds ? (
-              <CharacterBuilds
-                builds={character.builds}
-                characterName={character.name}
-                characterElement={character.element}
-              />
-            ) : (
-              <div className="border border-dashed border-line-strong bg-hull/50 p-5">
-                <p className="text-soft">
-                  Todavía no hay una build recomendada para este personaje.
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
       </main>
     </div>
   );
