@@ -172,6 +172,7 @@ describe('BuildsService.replaceForCharacter', () => {
         priority: 'S',
         position: 1,
         note: 'Insuperable',
+        patch: null,
       },
       {
         character_id: 1102,
@@ -180,6 +181,7 @@ describe('BuildsService.replaceForCharacter', () => {
         priority: 'S',
         position: 1,
         note: null,
+        patch: null,
       },
       {
         character_id: 1102,
@@ -188,12 +190,64 @@ describe('BuildsService.replaceForCharacter', () => {
         priority: 'A',
         position: 2,
         note: null,
+        patch: null,
       },
     ]);
     expect(manager.delete.mock.invocationCallOrder[0]).toBeLessThan(
       manager.save.mock.invocationCallOrder[0],
     );
     expect(result.basis.level).toBe(80);
+  });
+
+  it('guarda el patch recibido en todas las filas', async () => {
+    const { service, manager } = buildService({
+      coneIds: [23001],
+      sets: [{ id: 102, is_planar: false }],
+    });
+
+    await service.replaceForCharacter(1102, {
+      patch: '3.8',
+      builds: [
+        coneBuild,
+        { kind: 'relic_set', itemId: 102, priority: 'S', position: 1 },
+      ],
+    });
+
+    expect(manager.save).toHaveBeenCalledWith(CharacterBuild, [
+      expect.objectContaining({ item_id: 23001, patch: '3.8' }),
+      expect.objectContaining({ item_id: 102, patch: '3.8' }),
+    ]);
+  });
+
+  it.each([
+    ['ausente', {}],
+    ['null', { patch: null as unknown as string }],
+  ])('guarda patch null si está %s', async (_label, extra) => {
+    const { service, manager } = buildService({ coneIds: [23001] });
+
+    await service.replaceForCharacter(1102, {
+      ...extra,
+      builds: [coneBuild],
+    });
+
+    expect(manager.save).toHaveBeenCalledWith(CharacterBuild, [
+      expect.objectContaining({ patch: null }),
+    ]);
+  });
+
+  it('con lista vacía no guarda el patch enviado', async () => {
+    const { service, manager } = buildService();
+
+    const result = await service.replaceForCharacter(1102, {
+      patch: '3.8',
+      builds: [],
+    });
+
+    expect(manager.delete).toHaveBeenCalledWith(CharacterBuild, {
+      character_id: 1102,
+    });
+    expect(manager.save).not.toHaveBeenCalled();
+    expect(result.patch).toBeNull();
   });
 
   it('con lista vacía borra todo y no inserta ni consulta conos o sets', async () => {

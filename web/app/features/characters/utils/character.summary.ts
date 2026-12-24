@@ -5,6 +5,7 @@ import type {
   SummaryCardData,
   SummaryIcon,
 } from "../interfaces/character.interface";
+import { latestPatch } from "../../../core/utils/patch";
 import { splitPrimaryBuild } from "./character.builds";
 
 const toText = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
@@ -20,12 +21,7 @@ export function toCharacterSummary(
   const pros = toTexts(api.pros);
   const cons = toTexts(api.cons);
   if (pros.length === 0 && cons.length === 0) return null;
-  return {
-    pros,
-    cons,
-    patch: toText(api.patch) || null,
-    updatedAt: toText(api.updated_at) || null,
-  };
+  return { pros, cons, patch: toText(api.patch) || null };
 }
 
 /** Íconos de la build principal (la misma que muestra CharacterBuilds), solo los que existan. */
@@ -56,5 +52,7 @@ export function toSummaryCard(
   const pros = summary?.pros ?? [];
   const cons = summary?.cons ?? [];
   if (icons.length === 0 && pros.length === 0 && cons.length === 0) return null;
-  return { icons, pros, cons, patch: summary?.patch ?? null };
+  // El parche de la build solo cuenta si la tarjeta muestra alguna de sus piezas.
+  const patch = latestPatch([icons.length > 0 ? builds?.patch : null, summary?.patch]);
+  return { icons, pros, cons, patch };
 }

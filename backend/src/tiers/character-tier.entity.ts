@@ -8,6 +8,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
+import { MAX_PATCH_LENGTH } from '../common/patch.js';
 import { Character } from '../entities/character.entity.js';
 import { TIER_MODES, TIER_RANKS } from './tier.constants.js';
 import type { TierMode, TierRank } from './tier.constants.js';
@@ -36,7 +37,7 @@ export class CharacterTier {
   @Column({ type: 'int' })
   position: number;
 
-  @Column({ type: 'varchar', length: 10 })
+  @Column({ type: 'varchar', length: MAX_PATCH_LENGTH })
   patch: string;
 
   @UpdateDateColumn({ type: 'timestamptz' })

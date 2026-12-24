@@ -4,17 +4,22 @@ import {
   IsArray,
   IsIn,
   IsInt,
-  IsString,
-  Matches,
-  MaxLength,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PATCH_MESSAGE, PATCH_PATTERN } from '../../common/patch.js';
+import { int4Message, MAX_INT4 } from '../../common/int4.js';
+import { IsPatch } from '../../common/patch.js';
 import { TIER_RANKS } from '../tier.constants.js';
 import type { TierRank } from '../tier.constants.js';
 
 export class TierEntryDto {
+  @Max(MAX_INT4, {
+    message: int4Message(
+      'characterId debe ser menor o igual a 2147483647',
+      'characterId debe ser un número entero',
+    ),
+  })
   @IsInt({ message: 'characterId debe ser un número entero' })
   @Min(1, { message: 'characterId debe ser mayor o igual a 1' })
   characterId: number;
@@ -30,9 +35,7 @@ export class TierEntryDto {
 }
 
 export class ReplaceTiersDto {
-  @IsString({ message: 'patch debe ser un texto' })
-  @Matches(PATCH_PATTERN, { message: PATCH_MESSAGE })
-  @MaxLength(10, { message: 'patch admite como máximo 10 caracteres' })
+  @IsPatch()
   patch: string;
 
   @IsArray({ message: 'entries debe ser una lista' })

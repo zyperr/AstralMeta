@@ -29,6 +29,7 @@ export interface BuildRow {
   priority: BuildPriority;
   position: number;
   note: string | null;
+  patch: string | null;
 }
 
 export interface LightConeSource {
@@ -109,6 +110,8 @@ export interface BuildSetEntry {
 }
 
 export interface BuildsResult {
+  /** Parche en el que se escribieron las recomendaciones; null si no se cargó. */
+  patch: string | null;
   basis: {
     level: number;
     character: BaseStats | null;
@@ -312,6 +315,8 @@ export function groupBuilds(input: GroupBuildsInput): {
   };
 
   const builds: BuildsResult = {
+    // Todas las filas llevan el mismo parche; si difirieran, manda la primera que lo tenga.
+    patch: rows.find((row) => row.patch)?.patch ?? null,
     basis: {
       level: MAX_LEVEL,
       character: roundCharacter(character.stats),

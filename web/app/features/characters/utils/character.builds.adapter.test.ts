@@ -221,6 +221,26 @@ describe("toCharacterBuilds: base del cálculo", () => {
   });
 });
 
+describe("toCharacterBuilds: parche", () => {
+  it("lo toma recortado de la respuesta", () => {
+    const api = fixture();
+    api.patch = " 3.8 ";
+    expect(toCharacterBuilds(api)?.patch).toBe("3.8");
+  });
+
+  it("es null si la respuesta no trae el campo (backend viejo)", () => {
+    const api = fixture();
+    delete api.patch;
+    expect(toCharacterBuilds(api)?.patch).toBeNull();
+  });
+
+  it.each([null, "", "   ", 3.8])("es null si viene %j", (patch) => {
+    const api = fixture();
+    api.patch = patch as unknown as string;
+    expect(toCharacterBuilds(api)?.patch).toBeNull();
+  });
+});
+
 describe("toCharacterBuilds: estadísticas principales", () => {
   it("mapea las seis ranuras en el orden de la API", () => {
     const builds = toCharacterBuilds(fixture());

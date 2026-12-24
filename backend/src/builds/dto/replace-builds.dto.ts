@@ -8,10 +8,13 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { int4Message, MAX_INT4 } from '../../common/int4.js';
+import { IsPatch } from '../../common/patch.js';
 import {
   BUILD_KINDS,
   BUILD_PRIORITIES,
@@ -25,6 +28,12 @@ export class BuildEntryDto {
   })
   kind: BuildKind;
 
+  @Max(MAX_INT4, {
+    message: int4Message(
+      'itemId debe ser menor o igual a 2147483647',
+      'itemId debe ser un número entero',
+    ),
+  })
   @IsInt({ message: 'itemId debe ser un número entero' })
   @Min(1, { message: 'itemId debe ser mayor o igual a 1' })
   itemId: number;
@@ -144,4 +153,9 @@ export class ReplaceBuildsDto {
   @ValidateNested()
   @Type(() => MainStatsDto)
   mainStats?: MainStatsDto;
+
+  /** Parche en el que se escribió la build; sin él queda sin parche. */
+  @IsOptional()
+  @IsPatch()
+  patch?: string;
 }

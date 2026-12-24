@@ -236,6 +236,7 @@ export class BuildsService {
             priority: entry.priority,
             position: entry.position,
             note: entry.note ?? null,
+            patch: dto.patch ?? null,
           }),
         ),
       );

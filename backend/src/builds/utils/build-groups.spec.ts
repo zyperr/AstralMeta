@@ -61,8 +61,9 @@ function row(
   priority: BuildRow['priority'],
   position: number,
   note: string | null = null,
+  patch: string | null = null,
 ): BuildRow {
-  return { kind, item_id, priority, position, note };
+  return { kind, item_id, priority, position, note, patch };
 }
 
 function piece(
@@ -202,6 +203,7 @@ describe('groupBuilds', () => {
 
     expect(missing).toEqual([]);
     expect(builds).toEqual({
+      patch: null,
       basis: {
         level: 80,
         character: { hp: 931.39, atk: 640.33, def: 363.83, spd: 115 },
@@ -212,6 +214,35 @@ describe('groupBuilds', () => {
       relic_sets: [],
       planars: [],
       main_stats: [],
+    });
+  });
+
+  describe('patch', () => {
+    const patchOf = (rows: BuildRow[]) =>
+      groupBuilds({
+        rows,
+        lightCones: new Map([[1, cone(1)]]),
+        relicSets: new Map(),
+        character,
+      }).builds.patch;
+
+    it('lo toma de las filas', () => {
+      expect(patchOf([row('light_cone', 1, 'S', 1, null, '3.8')])).toBe('3.8');
+    });
+
+    it('es null sin filas o si las filas no tienen parche', () => {
+      expect(patchOf([])).toBeNull();
+      expect(patchOf([row('light_cone', 1, 'S', 1)])).toBeNull();
+    });
+
+    it('con valores distintos usa el primero no nulo en el orden de sortBuilds', () => {
+      const rows = [
+        row('light_cone', 3, 'B', 1, null, '3.6'),
+        row('relic_set', 102, 'A', 1, null, '3.7'),
+        row('light_cone', 1, 'S', 1),
+      ];
+
+      expect(patchOf(rows)).toBe('3.7');
     });
   });
 

@@ -20,7 +20,6 @@ function summary(extra: Partial<CharacterSummary> = {}): CharacterSummary {
     pros: ["Mucho daño"],
     cons: ["Frágil"],
     patch: "3.7",
-    updatedAt: "2026-12-24T00:00:00.000Z",
     ...extra,
   };
 }
@@ -134,6 +133,37 @@ describe("toSummaryCard", () => {
     expect(icons({ lightCones: [] })).toEqual([relic, planar]);
     expect(icons({ relicSets: [] })).toEqual([cone, planar]);
     expect(icons({ planars: [] })).toEqual([cone, relic]);
+  });
+
+  it.each([
+    ["la build es más nueva", "3.8", "3.7", "3.8"],
+    ["los pros y contras son más nuevos", "3.6", "3.7", "3.7"],
+    ["3.10 es posterior a 3.8 (build)", "3.10", "3.8", "3.10"],
+    ["3.10 es posterior a 3.8 (resumen)", "3.8", "3.10", "3.10"],
+    ["el de la build es inválido y gana el del resumen", "v9", "3.7", "3.7"],
+    ["el del resumen es inválido y gana el de la build", "3.6", "v9", "3.6"],
+  ])("muestra el parche más reciente: %s", (_case, buildPatch, summaryPatch, expected) => {
+    const card = toSummaryCard(builds({ patch: buildPatch }), summary({ patch: summaryPatch }));
+    expect(card?.patch).toBe(expected);
+  });
+
+  it("usa el parche de la build si es el único", () => {
+    expect(toSummaryCard(builds({ patch: "3.8" }), null)?.patch).toBe("3.8");
+    expect(toSummaryCard(builds({ patch: "3.8" }), summary({ patch: null }))?.patch).toBe("3.8");
+  });
+
+  it("usa el parche del resumen si es el único", () => {
+    expect(toSummaryCard(builds({ patch: null }), summary())?.patch).toBe("3.7");
+  });
+
+  it("sin ningún parche queda en null", () => {
+    expect(toSummaryCard(builds({ patch: null }), summary({ patch: null }))?.patch).toBeNull();
+  });
+
+  it("ignora el parche de una build sin piezas que mostrar", () => {
+    const empty = builds({ patch: "4.0", lightCones: [], relicSets: [], planars: [] });
+    expect(toSummaryCard(empty, summary())?.patch).toBe("3.7");
+    expect(toSummaryCard(empty, summary({ patch: null }))?.patch).toBeNull();
   });
 
   it("es null si no hay íconos ni pros ni contras", () => {

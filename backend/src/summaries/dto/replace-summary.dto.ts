@@ -5,10 +5,9 @@ import {
   IsArray,
   IsNotEmpty,
   IsString,
-  Matches,
   MaxLength,
 } from 'class-validator';
-import { PATCH_MESSAGE, PATCH_PATTERN } from '../../common/patch.js';
+import { IsPatch } from '../../common/patch.js';
 import {
   MAX_SUMMARY_POINT_LENGTH,
   MAX_SUMMARY_POINTS,
@@ -57,8 +56,6 @@ export class ReplaceSummaryDto {
   @IsSummaryList('cons')
   cons: string[];
 
-  @IsString({ message: 'patch debe ser un texto' })
-  @Matches(PATCH_PATTERN, { message: PATCH_MESSAGE })
-  @MaxLength(10, { message: 'patch admite como máximo 10 caracteres' })
+  @IsPatch()
   patch: string;
 }
