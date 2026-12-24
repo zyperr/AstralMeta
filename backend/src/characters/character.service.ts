@@ -24,6 +24,7 @@ import { dedupeTrailblazers } from './utils/trailblazer.js';
 import { buildMaterialsInfo, collectMaterialItemIds, type MaterialInfo } from './utils/materials-info.js';
 import { Item } from '../entities/items.entity.js';
 import { BuildsService } from '../builds/builds.service.js';
+import { SummariesService } from '../summaries/summaries.service.js';
 import { STAR_RAIL_RES_BASE_URL } from '../common/star-rail-res.js';
 
 import { buildCharacters, type ParsedCharacter } from './utils/character-entity.js';
@@ -61,7 +62,8 @@ export class CharacterService  extends BaseService<Character>{
         private readonly skillService: SkillService,           
         private readonly skillTreeService: SkillTreeService,
         private readonly dimbreathService: DimbreathService,
-        private readonly buildsService: BuildsService
+        private readonly buildsService: BuildsService,
+        private readonly summariesService: SummariesService
     ) {
         // Inicializamos la clase padre pasándole el repositorio
         super(characterRepository);
@@ -327,8 +329,11 @@ export class CharacterService  extends BaseService<Character>{
             }
         }
 
-        const builds = await this.buildsService.getForCharacter(character);
+        const [builds, summary] = await Promise.all([
+            this.buildsService.getForCharacter(character),
+            this.summariesService.getForCharacter(id)
+        ]);
 
-        return { ...character, intro: extra?.intro ?? null, materials_info: materialsInfo, builds };
+        return { ...character, intro: extra?.intro ?? null, materials_info: materialsInfo, builds, summary };
     }
 }

@@ -1,6 +1,6 @@
 const BAR = "block rounded-xs bg-line";
 const TITLE_BAR = "block rounded-xs bg-hull-2";
-const CHIP_WIDTHS = ["w-24", "w-28", "w-20", "w-44"];
+const CHIP_WIDTHS = ["w-16 md:w-24", "w-20 md:w-28", "w-14 md:w-20", "w-24 md:w-44"];
 const STAT_BOXES = [0, 1, 2, 3];
 const TAB_WIDTHS = ["w-16", "w-14", "w-16", "w-14", "w-14"];
 
@@ -19,27 +19,29 @@ export function CharacterDetailSkeleton() {
     >
       <span className="sr-only">Cargando perfil del personaje…</span>
       <div className="sky-orbits" aria-hidden="true" />
-      <main aria-hidden="true" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main aria-hidden="true" className="mx-auto max-w-5xl px-4 pt-2 pb-6 sm:px-6 sm:pb-8 md:pt-8">
         <div className="motion-safe:animate-pulse">
           <div className="inline-flex h-10 w-44 items-center">
             <span className={`${TITLE_BAR} h-4 w-full`} />
           </div>
 
-          <section className="mt-4 grid items-center gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-sm [--cut:22px] md:max-w-none">
+          {/* Misma grilla que la cabecera de la página [id]. La tarjeta Resumen no se dibuja: la
+              mayoría de los personajes todavía no la tiene (igual que la build, que va vacía). */}
+          <section className="mt-2 grid grid-cols-[clamp(88px,32vw,116px)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 md:mt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+            <div className="relative row-span-2 aspect-[3/4] w-full [--cut:14px] md:row-span-1 md:[--cut:22px]">
               <span className="chamfer absolute inset-0 block bg-line-strong" />
               <span className="chamfer absolute inset-px block bg-hull-2" />
             </div>
 
-            <div>
-              <div className={`${HEADING_RULE} pb-5`}>
-                <span className={`${TITLE_BAR} h-10 w-2/3 md:h-12`} />
+            <div className="contents md:flex md:flex-col">
+              <div className={`${HEADING_RULE} min-w-0 self-end pb-3 md:self-auto md:pb-5`}>
+                <span className={`${TITLE_BAR} h-8 w-2/3 md:h-12`} />
               </div>
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="flex min-w-0 flex-wrap gap-1.5 self-start md:mt-6 md:gap-2 md:self-auto">
                 {CHIP_WIDTHS.map((width, i) => (
                   <span
                     key={i}
-                    className={`block h-[34px] rounded-xs border border-line bg-hull ${width}`}
+                    className={`block h-7 rounded-xs border border-line bg-hull md:h-[34px] ${width}`}
                   />
                 ))}
               </div>

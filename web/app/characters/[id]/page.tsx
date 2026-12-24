@@ -9,10 +9,12 @@ import { CharacterMaterials } from "../../features/characters/components/Charact
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterSkills } from "../../features/characters/components/CharacterSkills";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
+import { CharacterSummary } from "../../features/characters/components/CharacterSummary";
 import { GenderSelector } from "../../features/characters/components/GenderSelector";
 import { getCharacterById } from "../../features/characters/services/character.service";
 import { getExpTable } from "../../features/characters/services/progression.service";
 import { parseGender } from "../../features/characters/utils/character.adapter";
+import { toSummaryCard } from "../../features/characters/utils/character.summary";
 import { PathGlyph } from "../../core/components/PathGlyph";
 import { Stars } from "../../core/components/Stars";
 import { SkyOrbits } from "../../core/components/SkyOrbits";
@@ -34,7 +36,7 @@ const HEADING_RULE =
   "relative before:absolute before:bottom-[-4px] before:left-0 before:size-[9px] before:rotate-45 before:bg-brass after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-linear-to-r after:from-brass after:via-line after:via-35% after:to-transparent";
 const H2 = `font-display text-2xl font-semibold pb-3 ${HEADING_RULE}`;
 const CHIP =
-  "inline-flex h-[34px] items-center gap-1.5 rounded-xs border border-line bg-hull px-3 text-[13.5px] text-soft";
+  "inline-flex h-7 items-center gap-1 rounded-xs border border-line bg-hull px-2 text-xs text-soft md:h-[34px] md:gap-1.5 md:px-3 md:text-[13.5px]";
 
 export async function generateMetadata({ params }: Pick<CharacterPageProps, "params">): Promise<Metadata> {
   const { id } = await params;
@@ -81,6 +83,7 @@ export default async function CharacterDetailPage({
 
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
+  const summaryCard = toSummaryCard(character.builds, character.summary);
 
   // Solo el Trazacaminos tiene versión femenina: el resto ignora el parámetro.
   const gender = character.altImages ? parseGender(await searchParams) : "male";
@@ -93,7 +96,7 @@ export default async function CharacterDetailPage({
   return (
     <div className="relative isolate min-h-screen overflow-x-clip text-[15px] leading-normal">
       <SkyOrbits />
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-5xl px-4 pt-2 pb-6 sm:px-6 sm:pb-8 md:pt-8">
         <Link
           href={ROUTES.characters}
           className={`inline-flex h-10 items-center gap-1.5 text-sm text-mute transition-colors hover:text-ivory ${FOCUS_RING}`}
@@ -103,9 +106,9 @@ export default async function CharacterDetailPage({
 
         <section
           style={{ "--el": element.color } as CSSProperties}
-          className="mt-4 grid items-center gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10"
+          className={`mt-2 grid grid-cols-[clamp(88px,32vw,116px)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 md:mt-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10${summaryCard ? " md:items-start" : ""}`}
         >
-          <div className="relative mx-auto aspect-[3/4] w-full max-w-sm [--cut:22px] md:max-w-none">
+          <div className="relative row-span-2 aspect-[3/4] w-full [--cut:14px] md:row-span-1 md:[--cut:22px]">
             <span aria-hidden="true" className="chamfer absolute inset-0 block bg-line-strong" />
             <div className="chamfer absolute inset-px overflow-hidden bg-hull">
               <div
@@ -116,23 +119,23 @@ export default async function CharacterDetailPage({
             </div>
           </div>
 
-          <div>
-            <h1
-              className={`font-display text-4xl font-bold [text-wrap:balance] md:text-5xl ${HEADING_RULE} pb-5`}
-            >
-              {character.name}
-            </h1>
-            {character.altImages && (
-              <div className="mt-5">
-                <GenderSelector characterId={character.id} gender={gender} />
-              </div>
-            )}
-            {character.intro && (
-              <div className="mt-5">
-                <CharacterIntro intro={character.intro} gender={gender} />
-              </div>
-            )}
-            <ul className="mt-5 flex flex-wrap items-center gap-2">
+          {/* En móvil estos hijos son celdas de la grilla (contents); desde md forman la columna
+              derecha y la descripción sube con `order`. No cambia el orden del foco: la
+              descripción y el resumen no tienen elementos enfocables. */}
+          <div className="contents md:flex md:flex-col">
+            <div className="min-w-0 self-end md:self-auto">
+              <h1
+                className={`font-display text-[clamp(1.25rem,7vw,1.625rem)] leading-tight font-bold break-words [text-wrap:balance] md:text-5xl md:leading-none ${HEADING_RULE} pb-3 md:pb-5`}
+              >
+                {character.name}
+              </h1>
+              {character.altImages && (
+                <div className="mt-3 md:mt-5">
+                  <GenderSelector characterId={character.id} gender={gender} />
+                </div>
+              )}
+            </div>
+            <ul className="flex min-w-0 flex-wrap items-center gap-1.5 self-start md:order-2 md:mt-5 md:gap-2 md:self-auto">
               <li className={CHIP}>
                 <span aria-hidden="true" className="size-2.5 rounded-full bg-(--el)" />
                 {element.label}
@@ -153,11 +156,23 @@ export default async function CharacterDetailPage({
               </li>
               {character.energy !== null && (
                 <li className={CHIP} title="Energía necesaria para la definitiva">
-                  <span className="text-mute">Energía de definitiva</span>
+                  <span className="text-mute">
+                    Energía<span className="max-md:sr-only"> de definitiva</span>
+                  </span>
                   <span className="font-mono text-ivory">{character.energy}</span>
                 </li>
               )}
             </ul>
+            {summaryCard && (
+              <div className="col-span-2 mt-1 min-w-0 md:order-2 md:mt-5">
+                <CharacterSummary card={summaryCard} />
+              </div>
+            )}
+            {character.intro && (
+              <div className="col-span-2 mt-1 min-w-0 md:order-1 md:mt-5">
+                <CharacterIntro intro={character.intro} gender={gender} />
+              </div>
+            )}
           </div>
         </section>
 

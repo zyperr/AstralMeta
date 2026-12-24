@@ -325,6 +325,17 @@ export interface CharacterBuildsApi {
   main_stats?: BuildMainStatApi[] | null;
 }
 
+/**
+ * Resumen curado (campo `summary` de GET /characters/:id).
+ * Mantener sincronizado con backend/src/summaries/summaries.service.ts.
+ */
+export interface CharacterSummaryApi {
+  pros: string[];
+  cons: string[];
+  patch: string;
+  updated_at: string;
+}
+
 /** Respuesta de GET /characters/:id. */
 export interface CharacterDetailApi extends CharacterBasic {
   /** Eidolones ordenados por rango. Puede faltar en respuestas antiguas. */
@@ -342,6 +353,8 @@ export interface CharacterDetailApi extends CharacterBasic {
   materials_info?: Record<string, MaterialInfoApi>;
   /** Builds recomendadas. Puede faltar en respuestas antiguas. */
   builds?: CharacterBuildsApi | null;
+  /** Pros, contras y parche. Puede faltar en backends viejos (equivale a null). */
+  summary?: CharacterSummaryApi | null;
 }
 
 /** Crecimiento de un stat: valor = base + step × (nivel − 1). */
@@ -486,6 +499,36 @@ export interface CharacterBuilds {
   mainStats: BuildMainStat[];
 }
 
+/** Resumen curado del personaje (modelo interno). Trae al menos un pro o un contra. */
+export interface CharacterSummary {
+  pros: string[];
+  cons: string[];
+  /** null si la API no lo trae. */
+  patch: string | null;
+  /** null si la API no la trae. */
+  updatedAt: string | null;
+}
+
+/** Pieza de la build principal que se muestra como ícono en la tarjeta Resumen. */
+export interface SummaryIcon {
+  kind: "lightCone" | "relicSet" | "planar";
+  /** Etiqueta accesible ("Cono de luz"…). */
+  label: string;
+  name: string;
+  /** URL completa; "" si la API no trae el ícono. */
+  icon: string;
+  /** Piezas del set que se equipan; null en el cono de luz. */
+  pieces: 4 | 2 | null;
+}
+
+/** Contenido de la tarjeta Resumen (modelo interno). */
+export interface SummaryCardData {
+  icons: SummaryIcon[];
+  pros: string[];
+  cons: string[];
+  patch: string | null;
+}
+
 /** Rastro mayor listo para la pantalla (modelo interno). */
 export interface MajorTrace {
   id: number;
@@ -549,4 +592,6 @@ export interface CharacterDetail {
   materialCosts: CharacterMaterialCosts;
   /** Builds recomendadas; null si el personaje aún no tiene. */
   builds: CharacterBuilds | null;
+  /** Pros, contras y parche; null si el personaje aún no tiene. */
+  summary: CharacterSummary | null;
 }

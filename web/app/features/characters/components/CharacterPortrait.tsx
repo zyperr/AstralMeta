@@ -28,7 +28,7 @@ export function CharacterPortrait({ src, alt }: CharacterPortraitProps) {
         alt={alt}
         fill
         priority
-        sizes="(min-width: 768px) 40vw, (min-width: 384px) 384px, 100vw"
+        sizes="(min-width: 768px) 40vw, (min-width: 363px) 116px, 32vw"
         className="object-contain object-top"
       />
     </>

@@ -6,9 +6,11 @@ import {
   IsInt,
   IsString,
   Matches,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { PATCH_MESSAGE, PATCH_PATTERN } from '../../common/patch.js';
 import { TIER_RANKS } from '../tier.constants.js';
 import type { TierRank } from '../tier.constants.js';
 
@@ -29,7 +31,8 @@ export class TierEntryDto {
 
 export class ReplaceTiersDto {
   @IsString({ message: 'patch debe ser un texto' })
-  @Matches(/^\d+\.\d+$/, { message: 'patch debe tener el formato 3.8' })
+  @Matches(PATCH_PATTERN, { message: PATCH_MESSAGE })
+  @MaxLength(10, { message: 'patch admite como máximo 10 caracteres' })
   patch: string;
 
   @IsArray({ message: 'entries debe ser una lista' })

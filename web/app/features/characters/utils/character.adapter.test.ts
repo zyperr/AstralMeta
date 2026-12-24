@@ -205,3 +205,25 @@ describe("toCharacterDetail: rastros", () => {
     expect(detail?.enhancedTraces?.major.map((t) => t.id)).toEqual([11102102]);
   });
 });
+
+describe("toCharacterDetail: resumen", () => {
+  it("es null si la API no lo trae", () => {
+    expect(toCharacterDetail(api())?.summary).toBeNull();
+    expect(toCharacterDetail(api({ summary: null }))?.summary).toBeNull();
+  });
+
+  it("rellena pros, contras, parche y fecha", () => {
+    const summary = {
+      pros: ["Mucho daño"],
+      cons: ["Frágil"],
+      patch: "3.7",
+      updated_at: "2026-12-24T00:00:00.000Z",
+    };
+    expect(toCharacterDetail(api({ summary }))?.summary).toEqual({
+      pros: ["Mucho daño"],
+      cons: ["Frágil"],
+      patch: "3.7",
+      updatedAt: "2026-12-24T00:00:00.000Z",
+    });
+  });
+});
