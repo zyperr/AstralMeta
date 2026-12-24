@@ -260,7 +260,8 @@ export function TeamMemberCard({
             {costs.skills.length > 0 && (
               <div className="grid gap-2">
                 <p className="text-xs font-medium text-mute">Habilidades (actual → objetivo)</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {/* Una columna en md: las tarjetas van de a dos y las etiquetas no caben. */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2">
                   {costs.skills.map((skill) => {
                     const cur = plan.current.skills[skill.anchor] ?? 1;
                     const tgt = plan.target.skills[skill.anchor] ?? cur;
@@ -270,7 +271,7 @@ export function TeamMemberCard({
                         key={skill.anchor}
                         className="flex min-w-0 items-center justify-between gap-2 rounded-xs border border-line bg-void/40 px-2.5 py-1.5 text-xs"
                       >
-                        <span className="min-w-0 truncate text-soft" title={skill.label}>
+                        <span className="min-w-0 break-words leading-tight text-soft" title={skill.label}>
                           {skill.label}
                         </span>
                         <div className="flex shrink-0 items-center gap-1">

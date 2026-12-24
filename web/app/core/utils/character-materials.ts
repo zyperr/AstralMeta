@@ -20,7 +20,8 @@ export type UpgradeSkillKind =
   | "ultimate"
   | "talent"
   | "memoSkill"
-  | "memoTalent";
+  | "memoTalent"
+  | "elation";
 
 /** Costo de subir una habilidad a un nivel. */
 export interface SkillUpgradeStep {

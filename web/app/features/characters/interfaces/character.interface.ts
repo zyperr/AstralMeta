@@ -169,7 +169,8 @@ export interface SkillTreeLevelApi {
  * Nodo del árbol de habilidades (habilidades y rastros) tal como lo devuelve GET /characters/:id.
  * Mantener sincronizado con backend/src/entities/chatacter_skill_tree.entity.ts.
  * Anchors: Point01..04 habilidades, Point05 técnica, Point06..08 rastros mayores,
- * Point09..18 rastros menores, Point19..20 habilidad y talento del mnemoduende (vía Recuerdo).
+ * Point09..18 rastros menores, Point19..20 habilidad y talento del mnemoduende (vía Recuerdo),
+ * Point22 Habilidad de Exultación (solo algunos personajes).
  */
 export interface SkillTreeApi {
   id: number;

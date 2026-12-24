@@ -5,6 +5,7 @@ import { toCharacterDetail } from "./character.adapter";
 import acheron from "./__fixtures__/character-1308.json";
 import aglaea from "./__fixtures__/character-1402.json";
 import kafka from "./__fixtures__/character-1005.json";
+import sparxie from "./__fixtures__/character-1501.json";
 import expFixture from "./__fixtures__/progression-exp-1.json";
 
 /** Completa los campos que el fixture no trae (solo se usan los de materiales). */
@@ -148,6 +149,52 @@ describe("toMaterialCosts: Aglaea (1402, vía Recuerdo)", () => {
     const memoTalent = costs.skills.find((s) => s.kind === "memoTalent");
     expect(memoSkill).toMatchObject({ anchor: "Point19", maxLevel: 6, label: "Habilidad de mnemoduende" });
     expect(memoTalent).toMatchObject({ anchor: "Point20", maxLevel: 6, label: "Talento de mnemoduende" });
+  });
+});
+
+describe("toMaterialCosts: Chispa (1501, Habilidad de Exultación)", () => {
+  const sparxieApi = apiFrom(sparxie, sparxie);
+  const costs = toMaterialCosts(sparxieApi);
+
+  it("trae 5 habilidades; Point22 es la de Exultación, con 10 niveles", () => {
+    expect(costs.skills.map((s) => s.anchor)).toEqual([
+      "Point01",
+      "Point02",
+      "Point03",
+      "Point04",
+      "Point22",
+    ]);
+    const elation = costs.skills[4];
+    expect(elation).toMatchObject({
+      kind: "elation",
+      label: "Habilidad de Exultación",
+      maxLevel: 10,
+    });
+    expect(elation.steps.map((s) => s.requiredAscension)).toEqual([0, 1, 2, 3, 4, 4, 5, 5, 6, 6]);
+    const credits = elation.steps
+      .flatMap((s) => s.materials)
+      .filter((m) => m.itemId === 2)
+      .reduce((total, m) => total + m.quantity, 0);
+    expect(credits).toBe(520_000);
+  });
+
+  it.each([
+    ["Acheron", acheronApi],
+    ["Kafka", apiFrom(kafka, kafka)],
+  ])("%s no tiene Habilidad de Exultación", (_, api) => {
+    expect(toMaterialCosts(api).skills.some((s) => s.kind === "elation")).toBe(false);
+  });
+
+  it("Point21 y Point23 no agregan habilidades ni rastros", () => {
+    const free = { max_level: 1, pre_points: [], icon: null, levels: [{ level: 0, promotion: 0, materials: [] }] };
+    const api = apiFrom(sparxie, sparxie, {
+      skill_trees: [
+        ...sparxieApi.skill_trees,
+        { ...free, id: 1501421, anchor: "Point21" },
+        { ...free, id: 1501423, anchor: "Point23" },
+      ],
+    });
+    expect(toMaterialCosts(api)).toEqual(costs);
   });
 });
 

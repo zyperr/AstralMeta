@@ -23,6 +23,7 @@ const SKILL_ANCHORS: Record<string, { kind: UpgradeSkillKind; label: string }> =
   Point04: { kind: "talent", label: "Talento" },
   Point19: { kind: "memoSkill", label: "Habilidad de mnemoduende" },
   Point20: { kind: "memoTalent", label: "Talento de mnemoduende" },
+  Point22: { kind: "elation", label: "Habilidad de Exultación" },
 };
 
 const MAJOR_TRACE_RANGE = { from: 6, to: 8 };

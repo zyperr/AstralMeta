@@ -22,10 +22,12 @@ import {
 import { toExpTable, toMaterialCosts } from "./character.materials.adapter";
 import acheron from "./__fixtures__/character-1308.json";
 import aglaea from "./__fixtures__/character-1402.json";
+import sparxie from "./__fixtures__/character-1501.json";
 import expFixture from "./__fixtures__/progression-exp-1.json";
 
 const acheronCosts: CharacterMaterialCosts = toMaterialCosts(acheron as unknown as CharacterDetailApi);
 const aglaeaCosts: CharacterMaterialCosts = toMaterialCosts(aglaea as unknown as CharacterDetailApi);
+const sparxieCosts: CharacterMaterialCosts = toMaterialCosts(sparxie as unknown as CharacterDetailApi);
 const expTable = toExpTable(expFixture as unknown as ProgressionExpApi);
 
 const qty = (stacks: MaterialStack[], itemId: number): number =>
@@ -499,6 +501,32 @@ describe("calculateMaterials: avisos", () => {
   it("nivel 80 / A6 con todo no avisa", () => {
     const r = calculateMaterials(acheronCosts, expTable, defaultPlan(acheronCosts));
     expect(r.warnings).toEqual([]);
+  });
+});
+
+describe("calculateMaterials: Habilidad de Exultación (Chispa)", () => {
+  it("el plan por defecto lleva Point22 de 1 a 10 y suma sus 520.000 créditos", () => {
+    const full = defaultPlan(sparxieCosts);
+    expect(full.current.skills.Point22).toBe(1);
+    expect(full.target.skills.Point22).toBe(10);
+
+    const withElation = calculateMaterials(sparxieCosts, expTable, full);
+    const withoutElation = calculateMaterials(sparxieCosts, expTable, {
+      ...full,
+      target: { ...full.target, skills: { ...full.target.skills, Point22: 1 } },
+    });
+    expect(withElation.credits.skills - withoutElation.credits.skills).toBe(520_000);
+  });
+
+  it("un plan guardado sin Point22 se normaliza a 1 → 1", () => {
+    const stored = plan(
+      { skills: { Point01: 1, Point02: 1, Point03: 1, Point04: 1 } },
+      { level: 80, ascension: 6, skills: { Point01: 6, Point02: 10, Point03: 10, Point04: 10 } },
+    );
+    const n = normalizePlan(stored, sparxieCosts);
+    expect(n.current.skills.Point22).toBe(1);
+    expect(n.target.skills.Point22).toBe(1);
+    expect(n.target.skills.Point02).toBe(10);
   });
 });
 
