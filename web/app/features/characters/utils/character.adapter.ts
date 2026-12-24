@@ -23,6 +23,7 @@ import type { CharacterRarity } from "./character.meta";
 import { toCharacterBuilds } from "./character.builds.adapter";
 import { toMaterialCosts } from "./character.materials.adapter";
 import { splitSkillSets } from "./character.skills";
+import { toCharacterSummary } from "./character.summary";
 import { toCharacterTraces } from "./character.traces";
 
 export { displayName } from "../../../core/utils/character-name";
@@ -127,6 +128,7 @@ export function toCharacterDetail(api: CharacterDetailApi): CharacterDetail | nu
     eidolons,
     materialCosts: toMaterialCosts(api),
     builds: toCharacterBuilds(api.builds),
+    summary: toCharacterSummary(api.summary),
   };
 }
 
