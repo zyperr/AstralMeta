@@ -73,6 +73,9 @@ export interface ApiSkillTree {
   pre_points: string[];
   levels: ApiSkillTreeLevel[];
   icon: string;
+  name: string;
+  desc: string;
+  params: number[][];
 }
 
 // --- SETS DE RELIQUIAS (US-05) ---

@@ -11,6 +11,14 @@ export interface CharacterSkillTreeDraft {
   pre_points: number[];
   levels: CharacterSkillTreeLevelDraft[];
   icon: string | null;
+  name: string | null;
+  desc: string | null;
+  params: number[][];
+}
+
+/** Los textos vacíos de la fuente (habilidades y bonificaciones menores) se guardan como null. */
+function textOrNull(text: string | undefined): string | null {
+  return text?.trim() ? text : null;
 }
 
 /** Arma el árbol de rastros de un personaje en el orden de `treeIds`; los ausentes en `trees` se saltean. */
@@ -36,6 +44,9 @@ export function buildCharacterSkillTrees(
         })),
       })),
       icon: t.icon ? baseUrl + t.icon : null,
+      name: textOrNull(t.name),
+      desc: textOrNull(t.desc),
+      params: t.params ?? [],
     });
   }
   return result;

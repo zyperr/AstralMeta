@@ -28,6 +28,17 @@ export class CharacterSkillTree {
   @Column({ type: 'varchar', nullable: true })
   icon: string | null;
 
+  // name, desc y params quedan vacíos (null, null y []) hasta volver a sincronizar los personajes
+  @Column({ type: 'varchar', nullable: true })
+  name: string | null;
+
+  // Texto crudo con marcadores (#1[i]); la web los resuelve con params
+  @Column({ type: 'text', nullable: true })
+  desc: string | null;
+
+  @Column({ type: 'jsonb', default: [] })
+  params: number[][];
+
   @ManyToOne(() => Character, (character) => character.skill_trees, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'character_id' })
   character?: Relation<Character>;

@@ -129,6 +129,9 @@ describe('buildCharacters', () => {
       pre_points: [],
       levels: [{ materials: [] }],
       icon: '',
+      name: 'Saqueo',
+      desc: '',
+      params: [[5]],
     },
   };
 
@@ -147,5 +150,8 @@ describe('buildCharacters', () => {
     expect(result[1].skills).toEqual([]);
     expect(result[1].skill_trees.map((t) => t.id)).toEqual([2001]);
     expect(result[1].skill_trees[0].icon).toBeNull();
+    expect(result[1].skill_trees[0].name).toBe('Saqueo');
+    expect(result[1].skill_trees[0].desc).toBeNull();
+    expect(result[1].skill_trees[0].params).toEqual([[5]]);
   });
 });
