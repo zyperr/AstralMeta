@@ -4,17 +4,34 @@ import {AdminOnly} from '../auth/admin-only.decorator.js';
 import {IdParamDto} from '../common/dto/id-param.dto.js';
 import {RelicQueryDto} from './dto/relic-query.dto.js';
 import {RelicSetParamDto} from './dto/relic-set-param.dto.js';
+import {RelicSetQueryDto} from './dto/relic-set-query.dto.js';
+import {WebCacheService} from '../webCache/web-cache.service.js';
 
 
 @Controller('relics')
     export class RelicController{
-        constructor(private readonly relicService: RelicService){}
+        constructor(
+            private readonly relicService: RelicService,
+            private readonly webCache: WebCacheService,
+        ){}
 
 
         @AdminOnly()
         @Post('sync')
         async syncData(){
-            return this.relicService.syncRelicsFromApi();
+            const result = await this.relicService.syncRelicsFromApi();
+            // Los sets se ven en las builds del detalle de personaje.
+            await this.webCache.revalidate(['characters']);
+            return result;
+        }
+
+        @Get('sets')
+        async getRelicSets(@Query() query: RelicSetQueryDto){
+            return this.relicService.getRelicSets(query);
+        }
+        @Get('sets/:id')
+        async getRelicSetById(@Param() { id }: IdParamDto){
+            return this.relicService.getRelicSetById(id);
         }
 
 

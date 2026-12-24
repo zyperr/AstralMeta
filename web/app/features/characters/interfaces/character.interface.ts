@@ -1,4 +1,4 @@
-import type { ElementId, PathId } from "../../../core/utils/game.meta";
+import type { ElementId, PathId, Rarity } from "../../../core/utils/game.meta";
 import type { CharacterRarity } from "../utils/character.meta";
 
 /**
@@ -204,6 +204,120 @@ export type {
   UpgradeSkillKind,
 } from "../../../core/utils/character-materials";
 
+/**
+ * Impacto de un bonus de set sobre un stat.
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts y build-impact.ts.
+ */
+export interface StatImpactApi {
+  type: string;
+  stat: string | null;
+  kind: "percent_of_base" | "percent_points" | "element_damage" | "flat" | "unknown";
+  value: number;
+  percent: number | null;
+  base: number | null;
+  gained: number | null;
+  applies: boolean | null;
+  /** Solo en element_damage ("Quantum"…). */
+  element?: string;
+}
+
+/**
+ * Cono de luz recomendado. Las rutas icon/preview/portrait son RELATIVAS (se resuelven con ASSET_BASE).
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts y build-impact.ts.
+ */
+export interface BuildLightConeEntryApi {
+  priority: string;
+  position: number;
+  note: string | null;
+  light_cone: {
+    id: number;
+    name: string;
+    rarity: number;
+    path: string;
+    icon: string;
+    preview: string;
+    portrait: string;
+    stats_lv80: { hp: number; atk: number; def: number } | null;
+  };
+}
+
+/** Ranura de una pieza de reliquia u ornamento (RelicType del juego). */
+export type RelicSlot = "HEAD" | "HAND" | "BODY" | "FOOT" | "NECK" | "OBJECT";
+
+/**
+ * Pieza de un set (una por ranura). El icono es una ruta RELATIVA.
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts
+ */
+export interface BuildSetPieceApi {
+  slot: string;
+  name: string;
+  icon: string;
+  rarity: number;
+}
+
+/**
+ * Set de reliquias u ornamento planetario recomendado. El icono es una ruta RELATIVA.
+ * impact.four es [] si el 4 piezas es condicional y null en ornamentos planetarios.
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts y build-impact.ts.
+ */
+export interface BuildSetEntryApi {
+  priority: string;
+  position: number;
+  note: string | null;
+  set: {
+    id: number;
+    name: string;
+    icon: string;
+    desc_two: string;
+    desc_four: string | null;
+    is_planar: boolean;
+    /** Piezas por ranura; puede venir incompleto, [] o faltar en backends viejos. */
+    pieces?: BuildSetPieceApi[];
+  };
+  impact: { two: StatImpactApi[]; four: StatImpactApi[] | null };
+}
+
+/**
+ * Una estadística principal posible de una ranura (valor a +15, pieza 5★) con su impacto calculado.
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts y build-impact.ts.
+ */
+export interface BuildMainStatOptionApi {
+  /** Property del juego ("CriticalChanceBase", "QuantumAddedRatio"…). */
+  type: string;
+  name: string;
+  is_percent: boolean;
+  /** Fracción (0.324 = 32,4 %) si is_percent; valor plano si no. */
+  value_at_15: number;
+  impact: StatImpactApi;
+}
+
+/**
+ * Estadísticas principales recomendadas de una ranura: alternativas equivalentes (máx. 3, en orden).
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts y build-impact.ts.
+ */
+export interface BuildMainStatApi {
+  slot: string;
+  options: BuildMainStatOptionApi[];
+}
+
+/**
+ * Builds recomendadas de GET /characters/:id (campo `builds`).
+ * Mantener sincronizado con backend/src/builds/utils/build-groups.ts y build-impact.ts.
+ */
+export interface CharacterBuildsApi {
+  basis: {
+    level: number;
+    character: { hp: number; atk: number; def: number; spd: number } | null;
+    light_cone_id: number | null;
+    light_cone: { hp: number; atk: number; def: number } | null;
+  };
+  light_cones: BuildLightConeEntryApi[];
+  relic_sets: BuildSetEntryApi[];
+  planars: BuildSetEntryApi[];
+  /** Principal por ranura (HEAD…OBJECT). Puede faltar en respuestas antiguas o venir vacío. */
+  main_stats?: BuildMainStatApi[] | null;
+}
+
 /** Respuesta de GET /characters/:id. */
 export interface CharacterDetailApi extends CharacterBasic {
   /** Eidolones ordenados por rango. Puede faltar en respuestas antiguas. */
@@ -219,6 +333,8 @@ export interface CharacterDetailApi extends CharacterBasic {
   skill_trees: SkillTreeApi[];
   /** Nombre, rareza e ícono de cada material usado (clave = id). Puede faltar en backends viejos. */
   materials_info?: Record<string, MaterialInfoApi>;
+  /** Builds recomendadas. Puede faltar en respuestas antiguas. */
+  builds?: CharacterBuildsApi | null;
 }
 
 /** Crecimiento de un stat: valor = base + step × (nivel − 1). */
@@ -275,6 +391,94 @@ export interface CharacterEidolon {
   icon: string;
 }
 
+export type BuildPriority = "S" | "A" | "B";
+
+export interface BuildImpact {
+  kind: "percent_of_base" | "percent_points" | "element_damage" | "flat" | "unknown";
+  stat: string | null;
+  percent: number | null;
+  base: number | null;
+  gained: number | null;
+  applies: boolean | null;
+  element: ElementId | null;
+}
+
+export interface BuildLightCone {
+  priority: BuildPriority;
+  note: string | null;
+  id: number;
+  name: string;
+  rarity: Rarity;
+  path: PathId;
+  /** URL completa. */
+  icon: string;
+  /** Retrato vertical (URL completa); "" si la API no lo trae. */
+  portrait: string;
+  /** Estadísticas a nivel 80; null si la API no las trae. */
+  stats: { hp: number; atk: number; def: number } | null;
+}
+
+export interface BuildSetBonus {
+  desc: string;
+  impacts: BuildImpact[];
+}
+
+export interface BuildSetPiece {
+  slot: RelicSlot;
+  name: string;
+  /** URL completa. */
+  icon: string;
+  /** null si la API trae una rareza no reconocida. */
+  rarity: Rarity | null;
+}
+
+export interface BuildSet {
+  priority: BuildPriority;
+  note: string | null;
+  id: number;
+  name: string;
+  /** URL completa. */
+  icon: string;
+  /** Piezas del set, una por ranura; [] si la API no las trae. */
+  pieces: BuildSetPiece[];
+  twoPiece: BuildSetBonus;
+  /** null en ornamentos planetarios y en sets sin bonus de 4 piezas. impacts [] = efecto condicional. */
+  fourPiece: BuildSetBonus | null;
+}
+
+/** Una estadística principal posible de una ranura (modelo interno). */
+export interface BuildMainStatOption {
+  /** Property del juego; define la abreviatura. */
+  type: string;
+  /** Nombre completo en español. */
+  name: string;
+  isPercent: boolean;
+  /** Fracción (0.324 = 32,4 %) si isPercent; valor plano si no. */
+  valueAt15: number;
+  impact: BuildImpact;
+}
+
+/** Estadísticas principales recomendadas de una ranura: alternativas equivalentes, en orden (modelo interno). */
+export interface BuildMainStat {
+  slot: RelicSlot;
+  /** Al menos una opción. */
+  options: BuildMainStatOption[];
+}
+
+/** Builds recomendadas listas para la pantalla (modelo interno). */
+export interface CharacterBuilds {
+  level: number;
+  /** Nombre del cono sobre el que se calcularon los bonus; null si no hubo. */
+  basisLightConeName: string | null;
+  /** true si la API trajo las estadísticas base del personaje (sin ellas no se muestra la línea de base). */
+  hasCharacterStats: boolean;
+  lightCones: BuildLightCone[];
+  relicSets: BuildSet[];
+  planars: BuildSet[];
+  /** Principal por ranura en orden HEAD…OBJECT; [] si la API no la trae. */
+  mainStats: BuildMainStat[];
+}
+
 /** Lo que usa la pantalla de detalle (modelo interno). */
 export interface CharacterDetail {
   id: number;
@@ -301,4 +505,6 @@ export interface CharacterDetail {
   eidolons: CharacterEidolon[];
   /** Costos de materiales de ascensión, habilidades y rastros. */
   materialCosts: CharacterMaterialCosts;
+  /** Builds recomendadas; null si el personaje aún no tiene. */
+  builds: CharacterBuilds | null;
 }

@@ -1,0 +1,338 @@
+{
+  "basis": {
+    "level": 80,
+    "character": {
+      "hp": 931.39,
+      "atk": 640.33,
+      "def": 363.83,
+      "spd": 115
+    },
+    "light_cone_id": 23001,
+    "light_cone": {
+      "hp": 1058.4,
+      "atk": 582.12,
+      "def": 463.05
+    }
+  },
+  "light_cones": [
+    {
+      "priority": "S",
+      "position": 1,
+      "note": "  Su pasiva potencia el daño tras derrotar a un enemigo.  ",
+      "light_cone": {
+        "id": 23001,
+        "name": "En la noche",
+        "rarity": 5,
+        "path": "Rogue",
+        "icon": "icon/light_cone/23001.png",
+        "preview": "image/light_cone_preview/23001.png",
+        "portrait": "image/light_cone_portrait/23001.png",
+        "stats_lv80": {
+          "hp": 1058.4,
+          "atk": 582.12,
+          "def": 463.05
+        }
+      }
+    },
+    {
+      "priority": "A",
+      "position": 2,
+      "note": null,
+      "light_cone": {
+        "id": 21001,
+        "name": "Antes del amanecer",
+        "rarity": 4,
+        "path": "Rogue",
+        "icon": "icon/light_cone/21001.png",
+        "preview": "image/light_cone_preview/21001.png",
+        "portrait": "image/light_cone_portrait/21001.png",
+        "stats_lv80": null
+      }
+    }
+  ],
+  "relic_sets": [
+    {
+      "priority": "S",
+      "position": 1,
+      "note": "Prioriza la velocidad antes de buscar daño crítico.",
+      "set": {
+        "id": 102,
+        "name": "Pistolera de la espiga silvestre",
+        "icon": "icon/relic/102.png",
+        "desc_two": "ATQ +12%.",
+        "desc_four": "La VEL del portador aumenta en un 6%. Cuando el portador ataca a un enemigo con Debilidad elemental, su daño aumenta un 10%.",
+        "is_planar": false,
+        "pieces": [
+          {
+            "slot": "HEAD",
+            "name": "Sombrero con espiga silvestre de la pistolera",
+            "icon": "icon/relic/102_0.png",
+            "rarity": 5
+          },
+          {
+            "slot": "HAND",
+            "name": "Guantes de piel basta de la pistolera",
+            "icon": "icon/relic/102_1.png",
+            "rarity": 5
+          },
+          {
+            "slot": "BODY",
+            "name": "Poncho de caza de la pistolera",
+            "icon": "icon/relic/102_2.png",
+            "rarity": 5
+          },
+          {
+            "slot": "FOOT",
+            "name": "Botas de montar con tachuelas de la pistolera",
+            "icon": "icon/relic/102_3.png",
+            "rarity": 5
+          }
+        ]
+      },
+      "impact": {
+        "two": [
+          {
+            "type": "AttackAddedRatio",
+            "stat": "atk",
+            "kind": "percent_of_base",
+            "value": 0.12,
+            "percent": 12,
+            "base": 1222.45,
+            "gained": 146.69,
+            "applies": true
+          }
+        ],
+        "four": [
+          {
+            "type": "SpeedAddedRatio",
+            "stat": "spd",
+            "kind": "percent_of_base",
+            "value": 0.06,
+            "percent": 6,
+            "base": 115,
+            "gained": 6.9,
+            "applies": true
+          }
+        ]
+      }
+    },
+    {
+      "priority": "B",
+      "position": 2,
+      "note": null,
+      "set": {
+        "id": 105,
+        "name": "Mensajero que atraviesa el cielo",
+        "icon": "icon/relic/105.png",
+        "desc_two": "Daño de Fuego +10%.",
+        "desc_four": "Al usar la definitiva, el daño de ataque aumenta un 12% durante 2 turnos.",
+        "is_planar": false
+      },
+      "impact": {
+        "two": [
+          {
+            "type": "FireAddedRatio",
+            "stat": "fire_dmg",
+            "kind": "element_damage",
+            "value": 0.1,
+            "percent": 10,
+            "base": null,
+            "gained": null,
+            "applies": false,
+            "element": "Fire"
+          }
+        ],
+        "four": []
+      }
+    }
+  ],
+  "planars": [
+    {
+      "priority": "A",
+      "position": 1,
+      "note": null,
+      "set": {
+        "id": 306,
+        "name": "Salsotto inerte",
+        "icon": "icon/relic/306.png",
+        "desc_two": "Aumenta la Prob. CRIT del portador un 8%.",
+        "desc_four": null,
+        "is_planar": true,
+        "pieces": [
+          {
+            "slot": "NECK",
+            "name": "Ciudad móvil de Salsotto",
+            "icon": "icon/relic/306_0.png",
+            "rarity": 5
+          },
+          {
+            "slot": "OBJECT",
+            "name": "Terminador de Salsotto",
+            "icon": "icon/relic/306_1.png",
+            "rarity": 5
+          }
+        ]
+      },
+      "impact": {
+        "two": [
+          {
+            "type": "CriticalChanceBase",
+            "stat": "crit_rate",
+            "kind": "percent_points",
+            "value": 0.08,
+            "percent": 8,
+            "base": null,
+            "gained": null,
+            "applies": true
+          }
+        ],
+        "four": null
+      }
+    }
+  ],
+  "main_stats": [
+    {
+      "slot": "HEAD",
+      "options": [
+        {
+          "type": "HPDelta",
+          "name": "PV",
+          "is_percent": false,
+          "value_at_15": 705.6,
+          "impact": {
+            "type": "HPDelta",
+            "stat": "hp",
+            "kind": "flat",
+            "value": 705.6,
+            "percent": null,
+            "base": null,
+            "gained": 705.6,
+            "applies": true
+          }
+        }
+      ]
+    },
+    {
+      "slot": "HAND",
+      "options": [
+        {
+          "type": "AttackDelta",
+          "name": "ATQ",
+          "is_percent": false,
+          "value_at_15": 352.8,
+          "impact": {
+            "type": "AttackDelta",
+            "stat": "atk",
+            "kind": "flat",
+            "value": 352.8,
+            "percent": null,
+            "base": null,
+            "gained": 352.8,
+            "applies": true
+          }
+        }
+      ]
+    },
+    {
+      "slot": "BODY",
+      "options": [
+        {
+          "type": "CriticalChanceBase",
+          "name": "Prob. CRIT",
+          "is_percent": true,
+          "value_at_15": 0.324,
+          "impact": {
+            "type": "CriticalChanceBase",
+            "stat": "crit_rate",
+            "kind": "percent_points",
+            "value": 0.324,
+            "percent": 32.4,
+            "base": null,
+            "gained": null,
+            "applies": true
+          }
+        },
+        {
+          "type": "CriticalDamageBase",
+          "name": "Daño CRIT",
+          "is_percent": true,
+          "value_at_15": 0.648,
+          "impact": {
+            "type": "CriticalDamageBase",
+            "stat": "crit_dmg",
+            "kind": "percent_points",
+            "value": 0.648,
+            "percent": 64.8,
+            "base": null,
+            "gained": null,
+            "applies": true
+          }
+        }
+      ]
+    },
+    {
+      "slot": "FOOT",
+      "options": [
+        {
+          "type": "SpeedDelta",
+          "name": "VEL",
+          "is_percent": false,
+          "value_at_15": 25.032,
+          "impact": {
+            "type": "SpeedDelta",
+            "stat": "spd",
+            "kind": "flat",
+            "value": 25.032,
+            "percent": null,
+            "base": null,
+            "gained": 25.03,
+            "applies": true
+          }
+        }
+      ]
+    },
+    {
+      "slot": "NECK",
+      "options": [
+        {
+          "type": "QuantumAddedRatio",
+          "name": "Aumento de Daño Cuántico",
+          "is_percent": true,
+          "value_at_15": 0.388803,
+          "impact": {
+            "type": "QuantumAddedRatio",
+            "stat": "quantum_dmg",
+            "kind": "element_damage",
+            "value": 0.388803,
+            "percent": 38.88,
+            "base": null,
+            "gained": null,
+            "applies": true,
+            "element": "Quantum"
+          }
+        }
+      ]
+    },
+    {
+      "slot": "OBJECT",
+      "options": [
+        {
+          "type": "AttackAddedRatio",
+          "name": "ATQ",
+          "is_percent": true,
+          "value_at_15": 0.432,
+          "impact": {
+            "type": "AttackAddedRatio",
+            "stat": "atk",
+            "kind": "percent_of_base",
+            "value": 0.432,
+            "percent": 43.2,
+            "base": 1222.45,
+            "gained": 528.1,
+            "applies": true
+          }
+        }
+      ]
+    }
+  ]
+}

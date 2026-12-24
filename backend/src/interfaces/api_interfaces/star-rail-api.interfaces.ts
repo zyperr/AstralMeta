@@ -74,3 +74,32 @@ export interface ApiSkillTree {
   levels: ApiSkillTreeLevel[];
   icon: string;
 }
+
+// --- SETS DE RELIQUIAS (US-05) ---
+export interface ApiRelicSet {
+  id: string;
+  name: string;
+  desc: string[];
+  properties: { type: string; value: number }[][];
+  icon: string;
+}
+
+// --- ESTADÍSTICAS PRINCIPALES DE RELIQUIAS (US-05) ---
+export interface ApiRelicMainAffix {
+  affix_id: string;
+  property: string;
+  base: number;
+  step: number;
+}
+
+export interface ApiRelicMainAffixGroup {
+  id: string;
+  affixes: Record<string, ApiRelicMainAffix>;
+}
+
+// Entrada de properties.json (solo lo que usamos)
+export interface ApiProperty {
+  type: string;
+  name: string;
+  percent: boolean;
+}
