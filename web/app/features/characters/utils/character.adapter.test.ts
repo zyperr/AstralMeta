@@ -212,7 +212,7 @@ describe("toCharacterDetail: resumen", () => {
     expect(toCharacterDetail(api({ summary: null }))?.summary).toBeNull();
   });
 
-  it("rellena pros, contras, parche y fecha", () => {
+  it("rellena pros, contras y parche", () => {
     const summary = {
       pros: ["Mucho daño"],
       cons: ["Frágil"],
@@ -223,7 +223,6 @@ describe("toCharacterDetail: resumen", () => {
       pros: ["Mucho daño"],
       cons: ["Frágil"],
       patch: "3.7",
-      updatedAt: "2026-12-24T00:00:00.000Z",
     });
   });
 });

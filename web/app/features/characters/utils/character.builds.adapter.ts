@@ -49,8 +49,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const toNumber = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
-function toNote(note: string | null | undefined): string | null {
-  const trimmed = typeof note === "string" ? note.trim() : "";
+function toOptionalText(value: string | null | undefined): string | null {
+  const trimmed = typeof value === "string" ? value.trim() : "";
   return trimmed === "" ? null : trimmed;
 }
 
@@ -96,7 +96,7 @@ function toLightCone(entry: BuildLightConeEntryApi): BuildLightCone | null {
   const def = toNumber(stats?.def);
   return {
     priority: entry.priority,
-    note: toNote(entry.note),
+    note: toOptionalText(entry.note),
     id: cone.id,
     name: cone.name,
     rarity: cone.rarity,
@@ -133,7 +133,7 @@ function toSet(entry: BuildSetEntryApi): BuildSet | null {
   const hasFour = !set.is_planar && typeof set.desc_four === "string" && set.desc_four !== "";
   return {
     priority: entry.priority,
-    note: toNote(entry.note),
+    note: toOptionalText(entry.note),
     id: set.id,
     name: set.name,
     icon: toAssetUrl(set.icon),
@@ -222,5 +222,6 @@ export function toCharacterBuilds(
     relicSets,
     planars,
     mainStats: toMainStats(api.main_stats),
+    patch: toOptionalText(api.patch),
   };
 }

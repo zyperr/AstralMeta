@@ -205,8 +205,11 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
 - GET públicos: `GET /relics/sets?page=&limit=&name=&planar=true|false` (paginado, orden por id) y `GET /relics/sets/:id` (404 si no existe).
 - Recomendaciones curadas (US-05): tabla `character_builds` (conos, cavernas y planares por personaje, con prioridad S/A/B, posición y nota).
   No salen del sync: las carga un admin con `PUT /characters/:id/builds` (header `x-api-key`), que reemplaza todo; la lista vacía las borra.
+  El cuerpo admite `patch` opcional (`"3.8"`, formato mayor.menor, máx. 10 caracteres), que se guarda en
+  `character_builds.patch` (nullable, el mismo valor en todas las filas de la carga). Si no se envía, la build
+  queda sin parche, porque el PUT reemplaza todo.
 - `GET /characters/:id` trae `builds` con el impacto de los bonus fijos calculado (nivel 80, con el primer cono recomendado como base).
-  El PUT invalida el tag `characters` de la web.
+  `builds.patch` devuelve el parche de la build (`null` si no hay). El PUT invalida el tag `characters` de la web.
 - Resumen curado (US-06): tabla `character_summaries` (una fila por personaje: `pros`, `cons`, `patch`, `updated_at`). No sale del sync ni
   lo toca: lo carga un admin con `PUT /characters/:id/summary` (header `x-api-key`), que reemplaza todo. Cuerpo:
   `{ "pros": [...], "cons": [...], "patch": "3.8" }`, con hasta 4 textos de 80 caracteres por lista, sin repetidos. Los tres campos son

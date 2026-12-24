@@ -323,6 +323,8 @@ export interface CharacterBuildsApi {
   planars: BuildSetEntryApi[];
   /** Principal por ranura (HEAD…OBJECT). Puede faltar en respuestas antiguas o venir vacío. */
   main_stats?: BuildMainStatApi[] | null;
+  /** Parche de la build ("3.8"). Puede faltar en respuestas antiguas. */
+  patch?: string | null;
 }
 
 /**
@@ -497,6 +499,8 @@ export interface CharacterBuilds {
   planars: BuildSet[];
   /** Principal por ranura en orden HEAD…OBJECT; [] si la API no la trae. */
   mainStats: BuildMainStat[];
+  /** Parche de la build; null si la API no lo trae. */
+  patch: string | null;
 }
 
 /** Resumen curado del personaje (modelo interno). Trae al menos un pro o un contra. */
@@ -505,8 +509,6 @@ export interface CharacterSummary {
   cons: string[];
   /** null si la API no lo trae. */
   patch: string | null;
-  /** null si la API no la trae. */
-  updatedAt: string | null;
 }
 
 /** Pieza de la build principal que se muestra como ícono en la tarjeta Resumen. */
@@ -526,6 +528,7 @@ export interface SummaryCardData {
   icons: SummaryIcon[];
   pros: string[];
   cons: string[];
+  /** El más reciente entre la build mostrada y los pros y contras; null si no hay. */
   patch: string | null;
 }
 

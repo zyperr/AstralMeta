@@ -51,7 +51,7 @@ La identidad nació en el catálogo de conos de luz y hoy es la de **toda la app
 
 | Nivel | Fuente | Tamaño |
 |---|---|---|
-| H1 (`"[Personaje] - Mejores Builds"`) | Sora Bold (`font-display`) | 36–48 px |
+| H1 (título de página o nombre del personaje) | Sora Bold (`font-display`) | 36–48 px |
 | H2 (secciones) | Sora SemiBold (`font-display`) | 24–30 px |
 | H3 (habilidades, bonus 2 piezas) | Instrument Sans SemiBold (`font-body`) | 18–20 px |
 | Cuerpo | Instrument Sans Regular (`font-body`) | 16 px, line-height 1.6 |
@@ -110,9 +110,15 @@ Aplica a la UI, mensajes de error y metadata.
   hover con brillo sutil del color del elemento.
 - **Tier grid**: filas compactas; columnas Rango, Ícono/Nombre, MoC, PF, AS; dentro de cada tier ordenado
   por winrate; ordenar/filtrar en el cliente sin recarga. Sin winrate real en la API, no lo inventes.
-- **Perfil de personaje**: arriba a la izquierda héroe (ícono, nombre, slider de nivel 1–80, elemento/vía,
-  pros/contras); a la derecha TL;DR con top 2 reliquias y top 2 conos. Debajo, pestañas reactivas
-  (Habilidades, Builds, Equipos). En móvil el TL;DR va **antes** del héroe y entra sin scroll (US-06).
+- **Perfil de personaje** (`app/characters/[id]/page.tsx`):
+  - Móvil (< `md`): "Volver"; foto chica a la izquierda y, a la derecha, nombre (con selector de género), elemento,
+    vía, estrellas y energía; luego la tarjeta Resumen, la descripción y "Build recomendada".
+  - Escritorio (`md`+): foto a la izquierda; a la derecha nombre, descripción, datos y Resumen; debajo,
+    "Build recomendada".
+  - **Resumen**: UN cono, UN set (×4) y UN ornamento (×2) principales; pros y contras en dos columnas con signo
+    además de color; "Actualizado: Parche X.X" con el parche más reciente entre la build y los pros/contras.
+    No se muestra si no hay nada. Con textos largos o pantallas bajas puede pasar de la primera pantalla (aceptado).
+  - Después, en este orden: Estadísticas base, Habilidades (pestañas), Eidolones y Materiales.
 - **Buscador global**: modal centrado con Ctrl+K, typeahead con íconos de personajes, conos y reliquias,
   resultados < 200 ms y estado vacío diseñado (US-01).
 - **Bottom navigation** fija en móvil: Directorio, Tier List, Calculadora, Buscador (US-09).

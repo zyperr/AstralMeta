@@ -75,13 +75,13 @@ export function CharacterSummary({ card }: { card: SummaryCardData }) {
     <section aria-labelledby="summary-heading" className="relative flow-root min-w-0 [--cut:14px]">
       <span aria-hidden="true" className="chamfer absolute inset-0 block bg-line-strong" />
       <div className="chamfer relative m-px min-w-0 bg-hull p-3 text-[13px] leading-snug md:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-2 md:gap-x-2">
           <h2 id="summary-heading" className="font-display text-lg font-semibold text-ivory">
             Resumen
           </h2>
           {patch && (
-            <span className="slant ml-auto min-w-0 border border-line-strong px-3 py-1 font-display text-xs font-semibold break-words text-brass">
-              Parche {patch}
+            <span className="slant min-w-0 border border-line-strong px-1.5 py-1 font-display text-[11px] font-semibold break-words text-brass md:px-3 md:text-xs">
+              Actualizado: Parche {patch}
             </span>
           )}
         </div>
