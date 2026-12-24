@@ -6,6 +6,7 @@ import {
   IsInt,
   IsString,
   Matches,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -31,6 +32,7 @@ export class TierEntryDto {
 export class ReplaceTiersDto {
   @IsString({ message: 'patch debe ser un texto' })
   @Matches(PATCH_PATTERN, { message: PATCH_MESSAGE })
+  @MaxLength(10, { message: 'patch admite como máximo 10 caracteres' })
   patch: string;
 
   @IsArray({ message: 'entries debe ser una lista' })
