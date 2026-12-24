@@ -14,6 +14,7 @@ import { DimbreathModule } from '../dimbreath/dimbreath.module.js';
 import { WebCacheModule } from '../webCache/web-cache.module.js';
 import { SearchModule } from '../globalSearch/globalSearch.module.js';
 import { BuildsModule } from '../builds/builds.module.js';
+import { SummariesModule } from '../summaries/summaries.module.js';
 
 @Module({
  imports: [
@@ -32,6 +33,7 @@ import { BuildsModule } from '../builds/builds.module.js';
     WebCacheModule,
     SearchModule,
     BuildsModule,
+    SummariesModule,
   ],
   controllers: [CharacterController],
   providers: [CharacterService],

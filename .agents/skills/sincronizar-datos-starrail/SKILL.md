@@ -207,6 +207,11 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   No salen del sync: las carga un admin con `PUT /characters/:id/builds` (header `x-api-key`), que reemplaza todo; la lista vacía las borra.
 - `GET /characters/:id` trae `builds` con el impacto de los bonus fijos calculado (nivel 80, con el primer cono recomendado como base).
   El PUT invalida el tag `characters` de la web.
+- Resumen curado (US-06): tabla `character_summaries` (una fila por personaje: `pros`, `cons`, `patch`, `updated_at`). No sale del sync ni
+  lo toca: lo carga un admin con `PUT /characters/:id/summary` (header `x-api-key`), que reemplaza todo. Cuerpo:
+  `{ "pros": [...], "cons": [...], "patch": "3.8" }`, con hasta 4 textos de 80 caracteres por lista, sin repetidos. Los tres campos son
+  obligatorios siempre; `pros` y `cons` vacíos borran el resumen. Responde `{ "summary": {...} | null }` e invalida el tag `characters`.
+- `GET /characters/:id` trae `summary` (`null` si no hay). El listado y `/search/index` no lo incluyen.
 
 ## Iconos y materiales de personajes
 
