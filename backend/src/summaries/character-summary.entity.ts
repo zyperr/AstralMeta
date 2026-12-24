@@ -7,6 +7,7 @@ import {
   type Relation,
   UpdateDateColumn,
 } from 'typeorm';
+import { MAX_PATCH_LENGTH } from '../common/patch.js';
 import { Character } from '../entities/character.entity.js';
 
 /** Pros y contras curados de un personaje, con el parche en el que se escribieron. */
@@ -26,7 +27,7 @@ export class CharacterSummary {
   @Column({ type: 'text', array: true })
   cons: string[];
 
-  @Column({ type: 'varchar', length: 10 })
+  @Column({ type: 'varchar', length: MAX_PATCH_LENGTH })
   patch: string;
 
   @UpdateDateColumn({ type: 'timestamptz' })
