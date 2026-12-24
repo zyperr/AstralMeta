@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CharacterDetailApi, ProgressionExpApi } from "../interfaces/character.interface";
 import { toExpTable, toMaterialCosts } from "./character.materials.adapter";
 import { toCharacterDetail } from "./character.adapter";
@@ -89,6 +89,24 @@ describe("toMaterialCosts: casos límite", () => {
     });
     expect(toMaterialCosts(api).skills).toHaveLength(4);
     expect(toMaterialCosts(api).traces).toHaveLength(13);
+  });
+
+  it("omite con un solo aviso el costo de un nodo de prefijo desconocido", () => {
+    const skill = acheronApi.skill_trees.find((t) => t.anchor === "Point02")!;
+    const api = apiFrom(acheron, acheron, {
+      skill_trees: [...acheronApi.skill_trees, { ...skill, id: 9999001 }],
+    });
+    const expected = toMaterialCosts(acheronApi);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(toMaterialCosts(api)).toEqual(expected);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        "Costo de materiales omitido (9999001): prefijo desconocido para el personaje 1308",
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("descarta cantidades no positivas y agrupa ítems repetidos en un paso", () => {

@@ -3,7 +3,7 @@ import type {
   CharacterSkillApi,
   SkillKind,
 } from "../interfaces/character.interface";
-import { splitByVersion } from "./character.versions";
+import { SKILL_ID_DIGITS, splitByVersion } from "./character.versions";
 
 const KIND_BY_TYPE: Record<string, SkillKind> = {
   "ATQ básico": "basic",
@@ -87,7 +87,7 @@ export function splitSkillSets(
   const sets = splitByVersion(
     characterId,
     skills.filter((api) => api.type_text),
-    2,
+    SKILL_ID_DIGITS,
   );
   for (const api of sets.unknown) {
     console.warn(`Habilidad omitida (${api.id}): prefijo desconocido para el personaje ${characterId}`);

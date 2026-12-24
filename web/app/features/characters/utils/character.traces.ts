@@ -6,10 +6,13 @@ import type {
   TraceBonus,
 } from "../interfaces/character.interface";
 import { formatNumber, mainStatShortLabel, percentText } from "./character.builds";
-import { splitByVersion } from "./character.versions";
-
-const MAJOR_ANCHORS = { from: 6, to: 8 };
-const MINOR_ANCHORS = { from: 9, to: 18 };
+import {
+  anchorNumber,
+  inRange,
+  MAJOR_TRACE_RANGE,
+  MINOR_TRACE_RANGE,
+} from "./character.anchors";
+import { splitByVersion, TREE_NODE_ID_DIGITS } from "./character.versions";
 
 /** Las propiedades terminadas en "Delta" son valores planos (VEL); el resto, fracciones. */
 const FLAT_SUFFIX = "Delta";
@@ -21,8 +24,6 @@ interface TraceNode {
   anchor: number;
   tree: SkillTreeApi;
 }
-
-const inRange = (n: number, range: { from: number; to: number }) => n >= range.from && n <= range.to;
 
 function toMajorTrace({ tree }: TraceNode): MajorTrace | null {
   const name = tree.name?.trim();
@@ -74,19 +75,19 @@ function toTraceSet(trees: SkillTreeApi[]): CharacterTraces | null {
   // Un anchor repetido cuenta una sola vez.
   const byAnchor = new Map<number, SkillTreeApi>();
   for (const tree of trees) {
-    const anchor = Number(tree.anchor.slice("Point".length));
-    if (!byAnchor.has(anchor)) byAnchor.set(anchor, tree);
+    const anchor = anchorNumber(tree.anchor);
+    if (anchor !== null && !byAnchor.has(anchor)) byAnchor.set(anchor, tree);
   }
   const nodes: TraceNode[] = [...byAnchor]
     .map(([anchor, tree]) => ({ anchor, tree }))
     .sort((a, b) => a.anchor - b.anchor);
 
   const major = nodes
-    .filter((n) => inRange(n.anchor, MAJOR_ANCHORS))
+    .filter((n) => inRange(n.anchor, MAJOR_TRACE_RANGE))
     .map(toMajorTrace)
     .filter((t): t is MajorTrace => t !== null);
   const { bonuses, minorCount } = sumMinorTraces(
-    nodes.filter((n) => inRange(n.anchor, MINOR_ANCHORS)),
+    nodes.filter((n) => inRange(n.anchor, MINOR_TRACE_RANGE)),
   );
 
   return major.length === 0 && bonuses.length === 0 ? null : { major, bonuses, minorCount };
@@ -94,10 +95,9 @@ function toTraceSet(trees: SkillTreeApi[]): CharacterTraces | null {
 
 /** true si el anchor es de un rastro (Point06..Point18); el resto del árbol se ignora. */
 function isTraceAnchor(anchor: string): boolean {
-  const match = /^Point(\d+)$/.exec(anchor);
-  if (!match) return false;
-  const number = Number(match[1]);
-  return inRange(number, MAJOR_ANCHORS) || inRange(number, MINOR_ANCHORS);
+  const number = anchorNumber(anchor);
+  if (number === null) return false;
+  return inRange(number, MAJOR_TRACE_RANGE) || inRange(number, MINOR_TRACE_RANGE);
 }
 
 /** Separa los rastros en el set normal y el mejorado (ver `splitByVersion`). */
@@ -108,7 +108,7 @@ export function toCharacterTraces(
   const { normal, enhanced, unknown } = splitByVersion(
     characterId,
     trees.filter((tree) => isTraceAnchor(tree.anchor)),
-    3,
+    TREE_NODE_ID_DIGITS,
   );
   for (const tree of unknown) {
     console.warn(`Rastro omitido (${tree.id}): prefijo desconocido para el personaje ${characterId}`);

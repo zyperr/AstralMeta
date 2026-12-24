@@ -11,7 +11,13 @@ import type {
   UpgradeSkillKind,
 } from "../interfaces/character.interface";
 import { mergeStacks, toExpTable } from "../../../core/utils/character-materials";
-import { splitByVersion } from "./character.versions";
+import {
+  anchorNumber,
+  inRange,
+  MAJOR_TRACE_RANGE,
+  MINOR_TRACE_RANGE,
+} from "./character.anchors";
+import { splitByVersion, TREE_NODE_ID_DIGITS } from "./character.versions";
 
 export { toExpTable };
 
@@ -26,17 +32,8 @@ const SKILL_ANCHORS: Record<string, { kind: UpgradeSkillKind; label: string }> =
   Point22: { kind: "elation", label: "Habilidad de Exultación" },
 };
 
-const MAJOR_TRACE_RANGE = { from: 6, to: 8 };
-const MINOR_TRACE_RANGE = { from: 9, to: 18 };
-
 /** Cantidad de ascensiones con costo (A0→A1 … A5→A6). */
 const ASCENSION_STEPS = 6;
-
-/** Número del anchor ("Point07" → 7); null si no tiene el formato esperado. */
-function anchorNumber(anchor: string): number | null {
-  const match = /^Point(\d+)$/.exec(anchor);
-  return match ? Number(match[1]) : null;
-}
 
 function toStacks(
   materials: { item_id: number; quantity: number }[] | undefined,
@@ -67,9 +64,8 @@ function toSkillCost(tree: SkillTreeApi): SkillUpgradeCost | null {
 }
 
 function toTraceCost(tree: SkillTreeApi, number: number): TraceCost | null {
-  const inRange = (r: { from: number; to: number }) => number >= r.from && number <= r.to;
-  const major = inRange(MAJOR_TRACE_RANGE);
-  if (!major && !inRange(MINOR_TRACE_RANGE)) return null;
+  const major = inRange(number, MAJOR_TRACE_RANGE);
+  if (!major && !inRange(number, MINOR_TRACE_RANGE)) return null;
 
   // Un rastro se desbloquea una sola vez: su costo está en el primer (y único) nivel.
   const level = tree.levels?.[0];
@@ -100,7 +96,7 @@ function toItem(key: string, info: MaterialInfoApi): MaterialItem | null {
  * Descarta cantidades no positivas, ignora la técnica (Point05) y los anchors desconocidos, y
  * agrupa los ítems repetidos dentro de un mismo paso. Si falta `materials_info`, `items` queda vacío.
  * De `skill_trees` solo suma el juego normal: la versión mejorada repite los mismos anchors con los
- * mismos costos (se paga una sola vez), y los nodos de prefijo desconocido tampoco se suman.
+ * mismos costos (se paga una sola vez), y los nodos de prefijo desconocido se omiten con aviso.
  */
 export function toMaterialCosts(api: CharacterDetailApi): CharacterMaterialCosts {
   const ascensions: MaterialStack[][] = Array.from({ length: ASCENSION_STEPS }, (_, i) => {
@@ -110,8 +106,14 @@ export function toMaterialCosts(api: CharacterDetailApi): CharacterMaterialCosts
 
   const skills: SkillUpgradeCost[] = [];
   const traces: TraceCost[] = [];
-  const trees = splitByVersion(api.id, api.skill_trees ?? [], 3)
-    .normal.map((tree) => ({ tree, number: anchorNumber(tree.anchor) }))
+  const { normal, unknown } = splitByVersion(api.id, api.skill_trees ?? [], TREE_NODE_ID_DIGITS);
+  for (const tree of unknown) {
+    console.warn(
+      `Costo de materiales omitido (${tree.id}): prefijo desconocido para el personaje ${api.id}`,
+    );
+  }
+  const trees = normal
+    .map((tree) => ({ tree, number: anchorNumber(tree.anchor) }))
     .filter((e): e is { tree: SkillTreeApi; number: number } => e.number !== null)
     .sort((a, b) => a.number - b.number);
 
