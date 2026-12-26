@@ -1,16 +1,13 @@
 import { isIP } from "node:net";
 
-let warned = false;
+const warnedKinds = new Set<string>();
 
-// Sin esta configuración la API ve a todos los visitantes con la IP del servidor de Next.
-function warnMissingConfig(secret: string | undefined, headerName: string | undefined) {
-  if (warned || process.env.NODE_ENV !== "production") return;
-  warned = true;
-  const missing = [!secret && "WEB_PROXY_SECRET", !headerName && "CLIENT_IP_HEADER"]
-    .filter(Boolean)
-    .join(" y ");
+// Sin una IP de confianza la API ve a todos los visitantes con la IP del servidor de Next.
+function warnOnce(kind: "config" | "name" | "absent" | "not-ip", problem: string) {
+  if (warnedKinds.has(kind) || process.env.NODE_ENV !== "production") return;
+  warnedKinds.add(kind);
   console.warn(
-    `Falta configurar ${missing} en la web: no se envía la IP del visitante a la API y todos los visitantes comparten el límite de intentos de inicio de sesión.`,
+    `${problem}: no se envía la IP del visitante a la API y todos los visitantes comparten el límite de intentos de inicio de sesión.`,
   );
 }
 
@@ -29,7 +26,10 @@ export function buildClientIpHeaders(
   const secret = env.secret?.trim();
   const headerName = env.headerName?.trim();
   if (!secret || !headerName) {
-    warnMissingConfig(secret, headerName);
+    const missing = [!secret && "WEB_PROXY_SECRET", !headerName && "CLIENT_IP_HEADER"]
+      .filter(Boolean)
+      .join(" y ");
+    warnOnce("config", `Falta configurar ${missing} en la web`);
     return {};
   }
 
@@ -38,10 +38,18 @@ export function buildClientIpHeaders(
     value = requestHeaders.get(headerName);
   } catch {
     // Headers.get lanza TypeError si el nombre configurado no es un header válido.
+    warnOnce("name", "CLIENT_IP_HEADER no es un nombre de header válido");
     return {};
   }
 
   const ip = value?.trim();
-  if (!ip || !isIP(ip)) return {};
+  if (!ip) {
+    warnOnce("absent", "El header indicado en CLIENT_IP_HEADER no llega o llega vacío");
+    return {};
+  }
+  if (!isIP(ip)) {
+    warnOnce("not-ip", "El header indicado en CLIENT_IP_HEADER no trae una sola IP");
+    return {};
+  }
   return { "x-client-ip": ip, "x-web-proxy-secret": secret };
 }

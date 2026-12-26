@@ -106,7 +106,65 @@ describe("buildClientIpHeaders", () => {
     const dev = await load();
     dev(new Headers(), {});
     vi.stubEnv("NODE_ENV", "production");
-    dev(new Headers(), ENV);
+    dev(new Headers({ "x-real-ip": "203.0.113.7" }), ENV);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Record<string, string>, string, string]>([
+    ["un nombre de header inválido", {}, "x real ip", "no es un nombre de header válido"],
+    ["un header ausente", {}, "x-real-ip", "no llega o llega vacío"],
+    ["un header vacío", { "x-real-ip": "" }, "x-real-ip", "no llega o llega vacío"],
+    ["ip:puerto", { "x-real-ip": "203.0.113.7:8080" }, "x-real-ip", "no trae una sola IP"],
+    ["una lista", { "x-real-ip": "203.0.113.7, 10.0.0.1" }, "x-real-ip", "no trae una sola IP"],
+    ["texto", { "x-real-ip": "no-es-una-ip" }, "x-real-ip", "no trae una sola IP"],
+  ])("en producción avisa con %s, sin valores", async (_, headers, headerName, problem) => {
+    vi.stubEnv("NODE_ENV", "production");
+    const build = await load();
+    expect(build(new Headers(headers), { secret: SECRET, headerName })).toEqual({});
+
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    const message = String(vi.mocked(console.warn).mock.calls[0]);
+    expect(message).toContain(problem);
+    expect(message).toContain("CLIENT_IP_HEADER");
+    expect(message).toContain("comparten el límite de intentos");
+    expect(message).not.toContain(SECRET);
+    expect(message).not.toContain(headerName);
+    for (const value of Object.values(headers).filter(Boolean)) {
+      expect(message).not.toContain(value);
+    }
+  });
+
+  it("no repite un aviso del mismo tipo aunque cambie el valor", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const build = await load();
+    for (const value of ["texto", "otro-texto", "203.0.113.7:8080", "1.2.3.4, 5.6.7.8", "texto"]) {
+      build(new Headers({ "x-real-ip": value }), ENV);
+    }
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("cada tipo de problema avisa una vez, sin tapar a los demás", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const build = await load();
+    for (let i = 0; i < 2; i++) {
+      build(new Headers(), {});
+      build(new Headers(), { secret: SECRET, headerName: "x real ip" });
+      build(new Headers(), ENV);
+      build(new Headers({ "x-real-ip": "texto" }), ENV);
+    }
+
+    const messages = vi.mocked(console.warn).mock.calls.map(String);
+    expect(messages).toHaveLength(4);
+    expect(new Set(messages).size).toBe(4);
+  });
+
+  it("no avisa en desarrollo de ningún problema", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const build = await load();
+    build(new Headers(), {});
+    build(new Headers(), { secret: SECRET, headerName: "x real ip" });
+    build(new Headers(), ENV);
+    build(new Headers({ "x-real-ip": "texto" }), ENV);
     expect(console.warn).not.toHaveBeenCalled();
   });
 });
