@@ -183,6 +183,8 @@ R18: las consultas `items.service.ts:164` y `lightCone.service.ts:124` ya usan p
 ## 5. Verificación
 
 - `pnpm lint`, `pnpm test`, `pnpm --filter backend run build`, `pnpm --filter web exec tsc --noEmit` y `migration:check`.
+- **Script Lua del límite de login:** `pnpm test:redis` contra un Redis descartable (`REDIS_TEST_URL`): límites, bloqueos, vencimiento, concurrencia y mismo resultado que `calcularEspera`.
+- La CI corre `pnpm lint`, `pnpm test` y `pnpm test:redis`.
 - **Token robado:** copiar el token, cerrar sesión y comprobar que la copia recibe `401`, también después de reiniciar Redis.
 - **Cuenta desactivada:** desactivarla con la sesión abierta y comprobar que la petición siguiente recibe `401`.
 - **Redis caído:** las rutas protegidas dan `503` y los `GET` públicos siguen respondiendo.

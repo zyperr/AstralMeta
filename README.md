@@ -79,5 +79,22 @@ Después entra en `http://localhost:4000/admin/login`.
 
 Otros comandos de la raíz: `pnpm db:up` / `pnpm db:down` (Docker), `pnpm lint`, `pnpm build`, `pnpm test`.
 
+### Tests
+
+```bash
+pnpm test           # backend y web
+pnpm test:backend   # solo el backend
+pnpm test:web       # solo la web
+pnpm test:redis     # script Lua del límite de login, contra un Redis real
+```
+
+`pnpm test:redis` exige `REDIS_TEST_URL` con un Redis descartable (nunca el de desarrollo). Por ejemplo:
+
+```bash
+docker run --rm -d --name redis_pruebas -p 127.0.0.1:6399:6379 redis:7-alpine
+REDIS_TEST_URL=redis://127.0.0.1:6399 pnpm test:redis
+docker stop redis_pruebas
+```
+
 > Instalá dependencias siempre desde la raíz (`pnpm install`): hay un único `pnpm-lock.yaml` para todo el monorepo.
 > Para agregar una dependencia a un proyecto: `pnpm --filter web add <paquete>` o `pnpm --filter backend add <paquete>`.

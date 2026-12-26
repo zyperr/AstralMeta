@@ -23,6 +23,12 @@ Dependencias: `pnpm --filter <web|backend> add <paquete>`. No corras `pnpm insta
 `backend/` ni crees otro `pnpm-workspace.yaml` o lockfile en subcarpetas: el monorepo tiene uno solo.
 Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 
+## Tests
+
+`pnpm test` corre backend y web (`pnpm test:backend` / `pnpm test:web` por separado). `pnpm test:redis` prueba el
+script Lua del límite de login y exige `REDIS_TEST_URL` apuntando a un Redis descartable (ejemplo en el README).
+La variable es solo para tests: no va en el `.env` y nunca debe apuntar al Redis de desarrollo.
+
 ## Variables de entorno (no se commitean, `.env*` está en .gitignore)
 
 - **Un solo `.env` en la raíz** (`cp .env.example .env`): `DB_HOST`, `DB_PORT` (5433), `DB_USER`,

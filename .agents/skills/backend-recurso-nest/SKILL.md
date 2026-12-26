@@ -78,3 +78,5 @@ el módulo más prolijo.
 - Lecturas repetidas (tier lists, catálogos) son candidatas a caché en Redis (TRD), que ya corre en Docker.
 - Lógica de cálculo de stats (escalado por nivel, builds) necesita tests unitarios con Vitest
   (`pnpm test`), según el TRD y US-05.
+- Si cambias el script Lua del límite de login (`SCRIPT_LIMITE_LOGIN`) o `calcularEspera`, corre también
+  `pnpm test:redis` (necesita `REDIS_TEST_URL`, ver la skill `entorno-local`).
