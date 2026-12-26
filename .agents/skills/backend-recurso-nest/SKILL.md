@@ -67,10 +67,14 @@ el módulo más prolijo.
 
 ## Seguridad y requisitos pendientes
 
-- Todo endpoint nuevo que escriba datos (POST/PUT/PATCH/DELETE) lleva `@AdminOnly()`
-  (`backend/src/auth/admin-only.decorator.ts`, header `x-api-key` contra `ADMIN_API_KEY`). Los GET quedan
-  públicos. No uses un guard global.
-- Es provisorio: los endpoints de escritura deben quedar detrás de JWT + bcrypt cuando se implemente US-08.
+- Dos guards globales (`src/auth/`) exigen sesión en toda ruta. Un GET público nuevo lleva `@Public()` y se suma
+  a `GET_PUBLICOS` en `src/auth/rutas.spec.ts`; sin eso responde 401.
+- Todo endpoint nuevo que escriba datos (POST/PUT/PATCH/DELETE) lleva `@AdminOnly()`: acepta una sesión con rol
+  `admin` o el header `x-api-key` con `ADMIN_API_KEY` (scripts). `rutas.spec.ts` falla si falta.
+- Para otros permisos, `@Roles(...)`. El usuario verificado queda en `request.user` (`id`, `email`, `role`).
+- Emails: siempre con `normalizeEmail` (`src/users/utils/`). Cambios de clave, rol o estado: por `UsersService`,
+  que anula las sesiones en el mismo UPDATE.
+- Diseño completo: `docs/specs/us-08-autenticacion.md`.
 - Lecturas repetidas (tier lists, catálogos) son candidatas a caché en Redis (TRD), que ya corre en Docker.
 - Lógica de cálculo de stats (escalado por nivel, builds) necesita tests unitarios con Vitest
   (`pnpm test`), según el TRD y US-05.

@@ -232,7 +232,7 @@ generala con `openssl rand -hex 32`). `sync-all.sh` la toma del entorno o, si no
 curl -X POST -H "x-api-key: $ADMIN_API_KEY" http://localhost:3000/characters/sync
 ```
 
-Los GET siguen públicos. Es una protección provisoria hasta US-08 (JWT + bcrypt).
+Los GET siguen públicos. Los endpoints de escritura también aceptan una sesión de administrador (US-08).
 
 ## Caché de la web
 

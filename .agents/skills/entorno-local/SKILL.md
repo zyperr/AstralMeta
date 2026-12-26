@@ -31,6 +31,15 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
 - `ADMIN_API_KEY` (en el mismo `.env`): protege los `POST /<recurso>/sync`. Generala con
   `openssl rand -hex 32`. La usan el backend (header `x-api-key`) y `pnpm sync` (la lee del `.env`). Sin ella
   todos los sync dan 401; reiniciá el backend tras agregarla.
+- `JWT_SECRET` (`.env` de la raíz, 32 caracteres o más): firma las sesiones. Sin él, el login y las rutas con
+  sesión dan 503; los GET públicos siguen funcionando.
+- `REDIS_URL` (opcional): sin ella el backend usa `redis://127.0.0.1:<REDIS_PORT>`. Redis guarda los tokens
+  anulados y los intentos de login. Si está caído, las rutas con sesión dan 503 y las públicas siguen.
+- `WEB_PROXY_SECRET` (mismo valor en el `.env` de la raíz y en `web/.env.local`) y `CLIENT_IP_HEADER` (solo web):
+  hacen que el límite de intentos use la IP del visitante y no la de Next. En local se pueden omitir. En
+  producción son necesarias: `CLIENT_IP_HEADER` nombra un header que la plataforma sobrescribe siempre
+  (`x-real-ip`, `x-vercel-forwarded-for`), nunca `x-forwarded-for`, y Next no debe ser accesible sin ese proxy.
+- Administradores: `pnpm admin:usuario --help`. Compila el backend, así que puede reiniciar un `pnpm dev` abierto.
 - `DIMBREATH_CACHE_DIR` (vacío = `backend/.cache/dimbreath`) y `DIMBREATH_CACHE_TTL_MINUTES` (60; `0` la desactiva):
   caché en disco de las descargas de Dimbreath para evitar el HTTP 429 de GitLab al sincronizar; la copia
   vencida sirve de respaldo si GitLab falla. Para forzar datos nuevos, borrá `backend/.cache`.
@@ -47,7 +56,8 @@ Los ajustes de pnpm (`allowBuilds`) van en el `pnpm-workspace.yaml` de la raíz.
   quedó corriendo (plan manual, por si el script anterior no alcanza). Buscalo con `ss -ltnp | grep 4000` y cerralo con `kill <PID>`; si no hay proceso pero
   sigue fallando, borrá `web/.next/dev/lock`. Para ver el error real, corré `pnpm dev:web` solo.
 - `port is already allocated` al levantar Docker: otro proyecto u otro servicio usa ese puerto.
-  Cambiá `DB_PORT` o `REDIS_PORT` en `.env` (en esta máquina Redis usa 6380). El backend aún no usa Redis.
+  Cambiá `DB_PORT` o `REDIS_PORT` en `.env` (en esta máquina Redis usa 6380).
+- Los cambios de `docker-compose.yml` se aplican al recrear el contenedor: `docker compose up -d redis`.
 - `docker compose` falla con "Falta DB_PASSWORD en .env" si no existe el `.env` de la raíz.
 - Postgres solo usa `POSTGRES_PASSWORD` al crear el volumen: cambiar la contraseña después requiere
   `docker compose down -v` (borra los datos) o `ALTER USER` dentro de la base.
