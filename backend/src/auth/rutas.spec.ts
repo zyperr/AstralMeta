@@ -1,0 +1,174 @@
+import 'reflect-metadata';
+import { RequestMethod, type Type } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { ES_PUBLICA } from './public.decorator.js';
+import { ROLES } from './roles.decorator.js';
+import { RolesGuard } from './roles.guard.js';
+
+/** Los GET que ya eran públicos antes de la autenticación (R15). */
+const GET_PUBLICOS = [
+  'GET /',
+  'GET /characters',
+  'GET /characters/:id',
+  'GET /domains',
+  'GET /domains/:id',
+  'GET /domains/item-sources',
+  'GET /items',
+  'GET /items/:id',
+  'GET /items/materials',
+  'GET /light-cones',
+  'GET /light-cones/by-id/:id',
+  'GET /progression/exp',
+  'GET /relics',
+  'GET /relics/by-id/:id',
+  'GET /relics/by-set/:setId',
+  'GET /relics/sets',
+  'GET /relics/sets/:id',
+  'GET /search',
+  'GET /search/index',
+  'GET /tiers',
+];
+
+const LOGIN = 'POST /auth/login';
+const LOGOUT = 'POST /auth/logout';
+const LECTURAS = ['GET', 'HEAD', 'OPTIONS'];
+
+type Ruta = {
+  metodo: string;
+  nombre: string;
+  publica: boolean;
+  roles: string[] | undefined;
+};
+
+const controladores = new Set<Type>();
+const guardsGlobales: unknown[] = [];
+let rutas: Ruta[] = [];
+
+/** Recorre los imports sin instanciar nada: solo lee metadata. */
+async function recorrer(entrada: any, vistos = new Set<unknown>()) {
+  let modulo = await entrada;
+  if (modulo?.forwardRef) modulo = await modulo.forwardRef();
+  if (vistos.has(modulo)) return;
+  vistos.add(modulo);
+
+  const dinamico = modulo.module ? modulo : undefined;
+  const clase = dinamico ? dinamico.module : modulo;
+  const declarado = (clave: 'imports' | 'controllers' | 'providers') => [
+    ...((Reflect.getMetadata(clave, clase) as any[]) ?? []),
+    ...((dinamico?.[clave] as any[]) ?? []),
+  ];
+
+  for (const proveedor of declarado('providers')) {
+    if (proveedor?.provide === APP_GUARD) {
+      guardsGlobales.push(proveedor.useClass ?? proveedor);
+    }
+  }
+  for (const controlador of declarado('controllers')) {
+    controladores.add(controlador);
+  }
+  for (const importado of declarado('imports')) {
+    await recorrer(importado, vistos);
+  }
+}
+
+const comoLista = (ruta: string | string[] | undefined) =>
+  Array.isArray(ruta) ? ruta : [ruta ?? ''];
+
+const unir = (...partes: string[]) =>
+  `/${partes
+    .flatMap((parte) => parte.split('/'))
+    .filter(Boolean)
+    .join('/')}`;
+
+function rutasDe(controlador: Type): Ruta[] {
+  const encontradas: Ruta[] = [];
+  const nombres = new Set<string>();
+  for (
+    let prototipo = controlador.prototype;
+    prototipo && prototipo !== Object.prototype;
+    prototipo = Object.getPrototypeOf(prototipo)
+  ) {
+    for (const nombre of Object.getOwnPropertyNames(prototipo)) {
+      const handler = Object.getOwnPropertyDescriptor(prototipo, nombre)?.value;
+      if (typeof handler !== 'function' || nombres.has(nombre)) continue;
+      nombres.add(nombre);
+
+      const numero = Reflect.getMetadata('method', handler);
+      if (numero === undefined) continue;
+      const metodo = RequestMethod[numero];
+
+      for (const base of comoLista(Reflect.getMetadata('path', controlador))) {
+        for (const fin of comoLista(Reflect.getMetadata('path', handler))) {
+          encontradas.push({
+            metodo,
+            nombre: `${metodo} ${unir(base, fin)}`,
+            publica: Reflect.getMetadata(ES_PUBLICA, handler) === true,
+            roles:
+              Reflect.getMetadata(ROLES, handler) ??
+              Reflect.getMetadata(ROLES, controlador),
+          });
+        }
+      }
+    }
+  }
+  return encontradas;
+}
+
+beforeAll(async () => {
+  // Importar AppModule no debe leer el .env del equipo.
+  const forRoot = vi
+    .spyOn(ConfigModule, 'forRoot')
+    .mockResolvedValue({ module: ConfigModule });
+  const { AppModule } = await import('../app.module.js');
+  expect(forRoot).toHaveBeenCalled();
+
+  await recorrer(AppModule);
+  rutas = [...controladores].flatMap(rutasDe);
+});
+
+afterAll(() => {
+  vi.restoreAllMocks();
+});
+
+describe('rutas registradas en AppModule', () => {
+  it('el recorrido encuentra controladores y rutas', () => {
+    expect(controladores.size).toBeGreaterThanOrEqual(11);
+    expect(rutas.length).toBeGreaterThan(GET_PUBLICOS.length);
+    expect(rutas.map((r) => r.nombre)).toEqual(
+      expect.arrayContaining([LOGIN, LOGOUT, 'GET /auth/me']),
+    );
+  });
+
+  it('solo el login puede escribir sin sesión', () => {
+    const escriturasPublicas = rutas
+      .filter((r) => !LECTURAS.includes(r.metodo) && r.publica)
+      .map((r) => r.nombre);
+
+    expect(escriturasPublicas).toEqual([LOGIN]);
+  });
+
+  it('toda escritura salvo login y logout exige el rol admin', () => {
+    const sinAdmin = rutas
+      .filter((r) => !LECTURAS.includes(r.metodo))
+      .filter((r) => r.nombre !== LOGIN && r.nombre !== LOGOUT)
+      .filter((r) => r.roles?.join() !== 'admin')
+      .map((r) => r.nombre);
+
+    expect(sinAdmin).toEqual([]);
+  });
+
+  it('los GET públicos son exactamente los de la lista', () => {
+    const publicos = rutas
+      .filter((r) => r.metodo === 'GET' && r.publica)
+      .map((r) => r.nombre)
+      .sort();
+
+    expect(publicos).toEqual([...GET_PUBLICOS].sort());
+  });
+
+  it('los guards globales son JwtAuthGuard y RolesGuard, en ese orden', () => {
+    expect(guardsGlobales).toEqual([JwtAuthGuard, RolesGuard]);
+  });
+});

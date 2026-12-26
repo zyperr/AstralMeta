@@ -5,6 +5,7 @@ import { ReplaceTiersDto } from './dto/replace-tiers.dto.js';
 import { TierModeParamDto } from './dto/tier-mode-param.dto.js';
 import { TierQueryDto } from './dto/tier-query.dto.js';
 import { TiersService } from './tiers.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('tiers')
 export class TiersController {
@@ -13,6 +14,7 @@ export class TiersController {
     private readonly webCache: WebCacheService,
   ) {}
 
+  @Public()
   @Get()
   findAll(@Query() { mode }: TierQueryDto) {
     return this.tiersService.getTiers(mode);

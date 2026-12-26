@@ -6,6 +6,7 @@ import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { ItemsQueryDto } from './dto/items-query.dto.js';
 import { MaterialsQueryDto } from './dto/materials-query.dto.js';
 import { SearchService } from '../globalSearch/globalSearch.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('items')
 export class ItemsController {
@@ -26,11 +27,13 @@ export class ItemsController {
     return result;
   }
 
+  @Public()
   @Get()
   async getAllItems(@Query() { page, limit, name, type }: ItemsQueryDto) {
     return this.itemsService.getAllItems(page,limit,name,type);
   }
 
+  @Public()
   @Get('materials')
   async getMaterials(
     @Query() { page, limit, subType, rarity, name }: MaterialsQueryDto,
@@ -38,6 +41,7 @@ export class ItemsController {
     return this.itemsService.getMaterials(page, limit, subType, rarity, name);
   }
 
+  @Public()
   @Get(':id')
   async getItemById(@Param() { id }: IdParamDto) {
     return this.itemsService.getItemById(id);

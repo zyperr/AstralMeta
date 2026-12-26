@@ -3,6 +3,7 @@ import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { ExpQueryDto } from './dto/exp-query.dto.js';
 import { ProgressionService } from './progression.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('progression')
 export class ProgressionController {
@@ -19,6 +20,7 @@ export class ProgressionController {
     return result;
   }
 
+  @Public()
   @Get('exp')
   getExp(@Query() { type }: ExpQueryDto) {
     return this.progressionService.getExp(type);

@@ -5,6 +5,7 @@ import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { CharacterQueryDto } from './dto/character-query.dto.js';
 import { SearchService } from '../globalSearch/globalSearch.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 
 @Controller('characters')
@@ -26,12 +27,14 @@ export class CharacterController {
     return result;
   }
 
+  @Public()
   @Get()
   async getAll(
     @Query() { page, limit, name, element, path }: CharacterQueryDto,
   ){
     return this.characterService.getFilteredAndPaginated(page,limit,name,element,path);
   }
+  @Public()
   @Get(":id")
   async getById(@Param() { id }: IdParamDto){
     return this.characterService.getById(id);
