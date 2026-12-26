@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Query } from '@nestjs/common';
-import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { AdminOrApiKey } from '../auth/admin-or-api-key.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { ExpQueryDto } from './dto/exp-query.dto.js';
 import { ProgressionService } from './progression.service.js';
@@ -12,7 +12,7 @@ export class ProgressionController {
     private readonly webCache: WebCacheService,
   ) {}
 
-  @AdminOnly()
+  @AdminOrApiKey()
   @Post('sync')
   async sync() {
     const result = await this.progressionService.syncFromDimbreath();

@@ -67,7 +67,7 @@ pnpm sync --desde progression               # lo mismo vía pnpm
   al siguiente; el nivel 100 no trae `Exp`; los personajes usan `TypeID` 1) y `AvatarExpItemConfig.json` (EXP de cada libro).
 - Tablas: `exp_levels` (PK `type_id` + `level`, `exp` nullable) y `exp_materials` (PK `item_id` con FK a `items`, `exp`,
   `type_id`; 1 = libros de personaje). Código en `backend/src/progression/`; parsers puros en `utils/exp-parsers.ts`.
-- Endpoints: `POST /progression/sync` (`@AdminOnly`, invalida el tag `progression`) y `GET /progression/exp?type=1` público,
+- Endpoints: `POST /progression/sync` (`@AdminOrApiKey`, invalida el tag `progression`) y `GET /progression/exp?type=1` público,
   que devuelve `{ levels: [{ level, exp }], materials: [{ item_id, exp, name, rarity, icon }] }` (404 si no hay datos del tipo).
 - Si Dimbreath no responde, el sync devuelve 502 sin tocar la base. Los libros cuyo ítem no exista en `items` se omiten con un warn.
 - El costo en créditos de subir de nivel no está en estos Excel, así que no se expone.
@@ -80,7 +80,7 @@ pnpm sync --desde progression               # lo mismo vía pnpm
 - Tablas: `domains` (`type`: CALYX_GOLDEN, CALYX_CRIMSON, ECHO_OF_WAR, STAGNANT_SHADOW, CAVERN o SIMULATED_UNIVERSE; RELIC -> CAVERN; columna `icon` nullable, hoy solo los mundos), `domain_items` (rango `min_world_level` /
   `max_world_level`, null = sigue hasta el último nivel con datos), `enemies` (id = MonsterTemplateID), `enemy_items` y
   `domain_enemies`. Además `items.subType` guarda el subtipo del ítem (constante `PROGRESSION_SUBTYPES` en `backend/src/items/`).
-- Endpoints: `POST /domains/sync` (`@AdminOnly`), `GET /domains` (paginado, filtro `type`), `GET /domains/:id` y `GET /items/:id`
+- Endpoints: `POST /domains/sync` (`@AdminOrApiKey`), `GET /domains` (paginado, filtro `type`), `GET /domains/:id` y `GET /items/:id`
   (con sus dominios y enemigos). Código en `backend/src/domains/`; parsers puros en `utils/domain-parsers.ts`.
 - Las cavernas de la corrosión (ids 1201-1217) solo listan sets de reliquias, créditos y EXP trazacaminos; no se inventan relaciones con
   los materiales de EXP de reliquias (RelicExp).
@@ -204,14 +204,14 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   sync y no depende del set: en el juego la principal es de la pieza.
 - GET públicos: `GET /relics/sets?page=&limit=&name=&planar=true|false` (paginado, orden por id) y `GET /relics/sets/:id` (404 si no existe).
 - Recomendaciones curadas (US-05): tabla `character_builds` (conos, cavernas y planares por personaje, con prioridad S/A/B, posición y nota).
-  No salen del sync: las carga un admin con `PUT /characters/:id/builds` (header `x-api-key`), que reemplaza todo; la lista vacía las borra.
+  No salen del sync: las carga un admin con `PUT /characters/:id/builds` (sesión de rol `admin`), que reemplaza todo; la lista vacía las borra.
   El cuerpo admite `patch` opcional (`"3.8"`, formato mayor.menor, máx. 10 caracteres), que se guarda en
   `character_builds.patch` (nullable, el mismo valor en todas las filas de la carga). Si no se envía, la build
   queda sin parche, porque el PUT reemplaza todo.
 - `GET /characters/:id` trae `builds` con el impacto de los bonus fijos calculado (nivel 80, con el primer cono recomendado como base).
   `builds.patch` devuelve el parche de la build (`null` si no hay). El PUT invalida el tag `characters` de la web.
 - Resumen curado (US-06): tabla `character_summaries` (una fila por personaje: `pros`, `cons`, `patch`, `updated_at`). No sale del sync ni
-  lo toca: lo carga un admin con `PUT /characters/:id/summary` (header `x-api-key`), que reemplaza todo. Cuerpo:
+  lo toca: lo carga un admin con `PUT /characters/:id/summary` (sesión de rol `admin`), que reemplaza todo. Cuerpo:
   `{ "pros": [...], "cons": [...], "patch": "3.8" }`, con hasta 4 textos de 80 caracteres por lista, sin repetidos. Los tres campos son
   obligatorios siempre; `pros` y `cons` vacíos borran el resumen. Responde `{ "summary": {...} | null }` e invalida el tag `characters`.
 - `GET /characters/:id` trae `summary` (`null` si no hay). El listado y `/search/index` no lo incluyen.
@@ -232,7 +232,9 @@ generala con `openssl rand -hex 32`). `sync-all.sh` la toma del entorno o, si no
 curl -X POST -H "x-api-key: $ADMIN_API_KEY" http://localhost:3000/characters/sync
 ```
 
-Los GET siguen públicos. Los endpoints de escritura también aceptan una sesión de administrador (US-08).
+Los GET de datos siguen públicos. Los sync también aceptan una sesión de administrador (US-08). La clave solo
+sirve para los sync: el contenido curado (`PUT /tiers/:mode`, `PUT /characters/:id/builds` y
+`PUT /characters/:id/summary`) exige una sesión de rol `admin`.
 
 ## Caché de la web
 

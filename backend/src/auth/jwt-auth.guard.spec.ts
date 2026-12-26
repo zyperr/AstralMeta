@@ -8,6 +8,7 @@ import type { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { AdminApiKeyGuard } from './admin-api-key.guard.js';
 import { AdminOnly } from './admin-only.decorator.js';
+import { AdminOrApiKey } from './admin-or-api-key.decorator.js';
 import type { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { Public } from './public.decorator.js';
@@ -18,6 +19,9 @@ class Rutas {
 
   @AdminOnly()
   admin() {}
+
+  @AdminOrApiKey()
+  sync() {}
 
   privada() {}
 }
@@ -115,7 +119,7 @@ describe('JwtAuthGuard', () => {
 
   it('con API key válida no usa la sesión', async () => {
     const { guard, validarSesion } = preparar();
-    const { context, request } = contexto('admin', {
+    const { context, request } = contexto('sync', {
       headers: { 'x-api-key': 'clave' },
     });
 
@@ -128,7 +132,7 @@ describe('JwtAuthGuard', () => {
     'con la API key %j no prueba la cookie',
     async (clave) => {
       const { guard, validarSesion } = preparar();
-      const { context, request } = contexto('admin', {
+      const { context, request } = contexto('sync', {
         cookies: { access_token: 'token' },
         headers: { 'x-api-key': clave },
       });
@@ -150,6 +154,19 @@ describe('JwtAuthGuard', () => {
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(validarSesion).toHaveBeenCalledOnce();
+    expect(request.autorizadaPorApiKey).toBeUndefined();
+  });
+
+  it('en una ruta de solo admin la API key no sustituye a la sesión', async () => {
+    const { guard, validarSesion } = preparar();
+    const { context, request } = contexto('admin', {
+      headers: { 'x-api-key': 'clave' },
+    });
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      new UnauthorizedException('No autenticado'),
+    );
+    expect(validarSesion).not.toHaveBeenCalled();
     expect(request.autorizadaPorApiKey).toBeUndefined();
   });
 

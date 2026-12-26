@@ -227,7 +227,7 @@ describe('validateMainStats', () => {
 
   it('avisa si la ranura no tiene afijos sincronizados', () => {
     expect(validateMainStats({ BODY: ['SpeedDelta'] }, new Map())).toEqual([
-      'No hay estadísticas principales sincronizadas para Torso (BODY): corré POST /relics/sync',
+      'No hay estadísticas principales sincronizadas para Torso (BODY): ejecuta POST /relics/sync',
     ]);
     expect(
       validateMainStats(
@@ -235,7 +235,7 @@ describe('validateMainStats', () => {
         new Map([['NECK', []]]),
       ),
     ).toEqual([
-      'No hay estadísticas principales sincronizadas para Esfera (NECK): corré POST /relics/sync',
+      'No hay estadísticas principales sincronizadas para Esfera (NECK): ejecuta POST /relics/sync',
     ]);
   });
 

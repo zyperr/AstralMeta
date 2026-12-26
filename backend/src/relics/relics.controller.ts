@@ -1,6 +1,6 @@
 import {Controller, Get, Param, Post, Query} from '@nestjs/common';
 import {RelicService} from './relics.service.js';
-import {AdminOnly} from '../auth/admin-only.decorator.js';
+import {AdminOrApiKey} from '../auth/admin-or-api-key.decorator.js';
 import {IdParamDto} from '../common/dto/id-param.dto.js';
 import {RelicQueryDto} from './dto/relic-query.dto.js';
 import {RelicSetParamDto} from './dto/relic-set-param.dto.js';
@@ -17,7 +17,7 @@ import { Public } from '../auth/public.decorator.js';
         ){}
 
 
-        @AdminOnly()
+        @AdminOrApiKey()
         @Post('sync')
         async syncData(){
             const result = await this.relicService.syncRelicsFromApi();

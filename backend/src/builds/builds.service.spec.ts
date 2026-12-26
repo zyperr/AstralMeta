@@ -319,7 +319,7 @@ describe('BuildsService.replaceForCharacter', () => {
 
     await expect(call).rejects.toThrow(BadRequestException);
     await expect(call).rejects.toThrow(
-      'El set 306 es un ornamento planetario: usá kind "planar"',
+      'El set 306 es un ornamento planetario: usa kind "planar"',
     );
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
@@ -335,7 +335,7 @@ describe('BuildsService.replaceForCharacter', () => {
 
     await expect(call).rejects.toThrow(BadRequestException);
     await expect(call).rejects.toThrow(
-      'El set 102 no es un ornamento planetario: usá kind "relic_set"',
+      'El set 102 no es un ornamento planetario: usa kind "relic_set"',
     );
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
@@ -541,7 +541,7 @@ describe('BuildsService.replaceForCharacter con estadísticas principales', () =
         mainStats: { BODY: ['CriticalChanceBase'] },
       }),
     ).rejects.toThrow(
-      'No hay estadísticas principales sincronizadas para Torso (BODY): corré POST /relics/sync',
+      'No hay estadísticas principales sincronizadas para Torso (BODY): ejecuta POST /relics/sync',
     );
   });
 
@@ -558,7 +558,7 @@ describe('BuildsService.replaceForCharacter con estadísticas principales', () =
 
     await expect(call).rejects.toThrow(BadRequestException);
     await expect(call).rejects.toThrow(
-      'No podés cargar estadísticas principales sin builds',
+      'No puedes cargar estadísticas principales sin builds',
     );
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
@@ -887,5 +887,76 @@ describe('BuildsService.getForCharacter', () => {
     const result = await service.getForCharacter(seele);
 
     expect(result.main_stats).toEqual([]);
+  });
+});
+
+describe('BuildsService.getMainStatOptions', () => {
+  const option = (property: string, name: string, is_percent: boolean) => ({
+    property,
+    name,
+    is_percent,
+  });
+
+  it('devuelve las cuatro ranuras elegibles en orden, sin base ni step', async () => {
+    const { service } = buildService({
+      relics: SLOT_RELICS,
+      affixes: AFFIXES,
+    });
+
+    await expect(service.getMainStatOptions()).resolves.toStrictEqual([
+      {
+        slot: 'BODY',
+        options: [
+          option('HPAddedRatio', 'PV', true),
+          option('AttackAddedRatio', 'ATQ', true),
+          option('CriticalChanceBase', 'Prob. CRIT', true),
+          option('CriticalDamageBase', 'DAÑO CRIT', true),
+        ],
+      },
+      {
+        slot: 'FOOT',
+        options: [
+          option('AttackAddedRatio', 'ATQ', true),
+          option('SpeedDelta', 'VEL', false),
+        ],
+      },
+      { slot: 'NECK', options: [option('AttackAddedRatio', 'ATQ', true)] },
+      { slot: 'OBJECT', options: [option('AttackAddedRatio', 'ATQ', true)] },
+    ]);
+  });
+
+  it('sin reliquias sincronizadas devuelve las cuatro ranuras vacías', async () => {
+    const { service } = buildService();
+
+    await expect(service.getMainStatOptions()).resolves.toEqual([
+      { slot: 'BODY', options: [] },
+      { slot: 'FOOT', options: [] },
+      { slot: 'NECK', options: [] },
+      { slot: 'OBJECT', options: [] },
+    ]);
+  });
+
+  it('el PUT acepta cada opción ofrecida', async () => {
+    const { service, manager } = buildService({
+      coneIds: [23001],
+      relics: SLOT_RELICS,
+      affixes: AFFIXES,
+    });
+    const offered = (await service.getMainStatOptions()).flatMap(
+      ({ slot, options }) =>
+        options.map(({ property }) => ({ slot, property })),
+    );
+    expect(offered).toHaveLength(8);
+
+    for (const { slot, property } of offered) {
+      await service.replaceForCharacter(1102, {
+        builds: [coneBuild],
+        mainStats: { [slot]: [property] },
+      });
+
+      expect(manager.save).toHaveBeenCalledWith(CharacterMainStat, [
+        { character_id: 1102, slot, property, position: 1 },
+      ]);
+    }
   });
 });

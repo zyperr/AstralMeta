@@ -10,6 +10,7 @@ import { BuildsController } from './builds.controller.js';
 import { BuildsService } from './builds.service.js';
 import { CharacterBuild } from './character-build.entity.js';
 import { CharacterMainStat } from './character-main-stat.entity.js';
+import { MainStatOptionsController } from './main-stat-options.controller.js';
 
 @Module({
   imports: [
@@ -24,7 +25,7 @@ import { CharacterMainStat } from './character-main-stat.entity.js';
     ]),
     WebCacheModule,
   ],
-  controllers: [BuildsController],
+  controllers: [BuildsController, MainStatOptionsController],
   providers: [BuildsService],
   exports: [BuildsService],
 })

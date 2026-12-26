@@ -20,6 +20,7 @@ import { UsersModule } from '../users/users.module.js';
 import { UsersService } from '../users/users.service.js';
 import { normalizeEmail } from '../users/utils/normalize-email.js';
 import { AdminOnly } from './admin-only.decorator.js';
+import { AdminOrApiKey } from './admin-or-api-key.decorator.js';
 import { AuthModule } from './auth.module.js';
 import { Public } from './public.decorator.js';
 import { Roles } from './roles.decorator.js';
@@ -98,6 +99,12 @@ class PruebaController {
   @AdminOnly()
   @Post('admin')
   admin() {
+    return { ok: true };
+  }
+
+  @AdminOrApiKey()
+  @Post('sync')
+  sync() {
     return { ok: true };
   }
 
@@ -410,6 +417,14 @@ describe('GET /auth/me', () => {
     });
   });
 
+  it('las rutas del panel tampoco se guardan en caché', async () => {
+    const servidor = await crearApp();
+
+    const respuesta = await request(servidor).get('/admin/content-status');
+
+    expect(respuesta.headers['cache-control']).toBe('no-store');
+  });
+
   it('sin cookie responde 401 "No autenticado"', async () => {
     const servidor = await crearApp();
 
@@ -566,27 +581,31 @@ describe('permisos', () => {
   const escribir = (servidor: Servidor, ruta = '/prueba/admin') =>
     request(servidor).post(ruta);
 
-  it('un usuario común recibe 403 y el admin pasa', async () => {
-    const servidor = await crearApp();
+  it.each(['/prueba/admin', '/prueba/sync'])(
+    'en %s un usuario común recibe 403 y el admin pasa',
+    async (ruta) => {
+      const servidor = await crearApp();
 
-    const comun = await escribir(servidor).set(
-      'Cookie',
-      await sesionDe(servidor, 'user@ejemplo.com'),
-    );
-    const admin = await escribir(servidor).set(
-      'Cookie',
-      await sesionDe(servidor),
-    );
+      const comun = await escribir(servidor, ruta).set(
+        'Cookie',
+        await sesionDe(servidor, 'user@ejemplo.com'),
+      );
+      const admin = await escribir(servidor, ruta).set(
+        'Cookie',
+        await sesionDe(servidor),
+      );
 
-    expect(comun.status).toBe(403);
-    expect(comun.body.message).toBe('No tienes permisos para esta acción');
-    expect(admin.status).toBe(201);
-  });
+      expect(comun.status).toBe(403);
+      expect(comun.body.message).toBe('No tienes permisos para esta acción');
+      expect(admin.status).toBe(201);
+    },
+  );
 
   it('sin credenciales responde 401', async () => {
     const servidor = await crearApp();
 
     await escribir(servidor).expect(401);
+    await escribir(servidor, '/prueba/sync').expect(401);
   });
 
   it('la API key válida pasa sin base ni Redis', async () => {
@@ -594,20 +613,24 @@ describe('permisos', () => {
     users.caido = true;
     redis.caido = true;
 
-    await escribir(servidor).set('x-api-key', API_KEY).expect(201);
+    await escribir(servidor, '/prueba/sync')
+      .set('x-api-key', API_KEY)
+      .expect(201);
   });
 
   it.each(['mala', ''])('la API key %j responde 401', async (clave) => {
     const servidor = await crearApp();
 
-    await escribir(servidor).set('x-api-key', clave).expect(401);
+    await escribir(servidor, '/prueba/sync')
+      .set('x-api-key', clave)
+      .expect(401);
   });
 
   it('una API key inválida no cae en la cookie de admin', async () => {
     const servidor = await crearApp();
     const cookie = await sesionDe(servidor);
 
-    await escribir(servidor)
+    await escribir(servidor, '/prueba/sync')
       .set('Cookie', cookie)
       .set('x-api-key', 'mala')
       .expect(401);
@@ -644,6 +667,29 @@ describe('permisos', () => {
     expect(respuesta.headers['cache-control']).toBeUndefined();
     expect(existe).not.toHaveBeenCalled();
     expect(estado).not.toHaveBeenCalled();
+  });
+});
+
+describe('contenido solo con sesión de admin', () => {
+  const escribir = (servidor: Servidor) =>
+    request(servidor).post('/prueba/admin');
+
+  it('la API key válida sin cookie responde 401', async () => {
+    const servidor = await crearApp();
+
+    await escribir(servidor).set('x-api-key', API_KEY).expect(401);
+  });
+
+  it.each([
+    ['admin@ejemplo.com', 201],
+    ['user@ejemplo.com', 403],
+  ])('con la API key y la cookie de %s responde %i', async (email, estado) => {
+    const servidor = await crearApp();
+
+    await escribir(servidor)
+      .set('x-api-key', API_KEY)
+      .set('Cookie', await sesionDe(servidor, email))
+      .expect(estado);
   });
 });
 

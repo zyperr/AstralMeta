@@ -16,6 +16,7 @@ import { DomainsModule } from './domains/domains.module.js';
 import { TiersModule } from './tiers/tiers.module.js';
 import { BuildsModule } from './builds/builds.module.js';
 import { SummariesModule } from './summaries/summaries.module.js';
+import { ContentStatusModule } from './contentStatus/content-status.module.js';
 import { UsersModule } from './users/users.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -40,6 +41,7 @@ import { createValidationPipe } from './common/validation.js';
     TiersModule,
     BuildsModule,
     SummariesModule,
+    ContentStatusModule,
     UsersModule,
     RedisModule,
     AuthModule,

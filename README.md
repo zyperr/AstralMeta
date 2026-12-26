@@ -62,7 +62,7 @@ pnpm dev:web        # solo la web
 pnpm sync           # con el backend levantado, carga los datos del juego en la base
 ```
 
-> `pnpm sync` requiere `ADMIN_API_KEY` en el `.env` de la raíz (generala con `openssl rand -hex 32` y reiniciá el backend): los endpoints `POST /<recurso>/sync` la exigen en el header `x-api-key`.
+> `pnpm sync` requiere `ADMIN_API_KEY` en el `.env` de la raíz (generala con `openssl rand -hex 32` y reiniciá el backend): los endpoints `POST /<recurso>/sync` la exigen en el header `x-api-key`. La clave solo sirve para esos sync, no para editar contenido: la tier list, las builds y los resúmenes se guardan con una sesión de administrador.
 
 ### Crear un administrador
 

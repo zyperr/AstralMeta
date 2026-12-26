@@ -168,7 +168,7 @@ export function validateMainStats(
     const slotOptions = options.get(slot) ?? [];
     if (slotOptions.length === 0) {
       errors.push(
-        `No hay estadísticas principales sincronizadas para ${slotLabel(slot)}: corré POST /relics/sync`,
+        `No hay estadísticas principales sincronizadas para ${slotLabel(slot)}: ejecuta POST /relics/sync`,
       );
       continue;
     }

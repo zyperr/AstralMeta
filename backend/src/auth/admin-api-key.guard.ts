@@ -13,8 +13,8 @@ type RequestConHeaders = {
 };
 
 /**
- * Protege los endpoints de administración (escritura) con una API key
- * enviada en el header `x-api-key` y comparada con `ADMIN_API_KEY`.
+ * Comprueba la API key del header `x-api-key` contra `ADMIN_API_KEY`, en las
+ * rutas que la aceptan (los `POST .../sync`).
  * Falla cerrado: si la variable no está configurada, nunca deja pasar.
  */
 @Injectable()

@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AdminOnly } from './admin-only.decorator.js';
+import { AdminOrApiKey } from './admin-or-api-key.decorator.js';
 import { Public } from './public.decorator.js';
 import { Roles } from './roles.decorator.js';
 import { RolesGuard } from './roles.guard.js';
@@ -11,6 +12,9 @@ class Rutas {
 
   @AdminOnly()
   admin() {}
+
+  @AdminOrApiKey()
+  sync() {}
 
   @Roles('admin')
   soloSesion() {}
@@ -63,10 +67,25 @@ describe('RolesGuard', () => {
   it('acepta la API key solo en las rutas que la admiten', () => {
     const conClave = { autorizadaPorApiKey: true };
 
-    expect(guard.canActivate(contexto(Rutas, 'admin', conClave))).toBe(true);
+    expect(guard.canActivate(contexto(Rutas, 'sync', conClave))).toBe(true);
     expect(() =>
       guard.canActivate(contexto(Rutas, 'soloSesion', conClave)),
     ).toThrow(prohibido);
+  });
+
+  it('en una ruta de solo admin la API key no da permiso', () => {
+    expect(() =>
+      guard.canActivate(
+        contexto(Rutas, 'admin', { autorizadaPorApiKey: true }),
+      ),
+    ).toThrow(prohibido);
+  });
+
+  it('en una ruta con API key la sesión sigue exigiendo el rol admin', () => {
+    expect(guard.canActivate(contexto(Rutas, 'sync', admin))).toBe(true);
+    expect(() => guard.canActivate(contexto(Rutas, 'sync', comun))).toThrow(
+      prohibido,
+    );
   });
 
   it('no se saltea por marcar la ruta como pública', () => {
