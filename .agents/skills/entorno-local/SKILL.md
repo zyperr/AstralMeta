@@ -36,7 +36,8 @@ La variable es solo para tests: no va en el `.env` y nunca debe apuntar al Redis
   backend (`envFilePath` en `app.module.ts` busca `../.env` y, como respaldo, `backend/.env`).
 - `ADMIN_API_KEY` (en el mismo `.env`): protege los `POST /<recurso>/sync`. Generala con
   `openssl rand -hex 32`. La usan el backend (header `x-api-key`) y `pnpm sync` (la lee del `.env`). Sin ella
-  todos los sync dan 401; reiniciá el backend tras agregarla.
+  todos los sync dan 401; reiniciá el backend tras agregarla. Solo sirve para los sync, no para editar contenido:
+  los `PUT` de tier list, builds y resúmenes exigen una sesión de rol `admin`.
 - `JWT_SECRET` (`.env` de la raíz, 32 caracteres o más): firma las sesiones. Sin él, el login y las rutas con
   sesión dan 503; los GET públicos siguen funcionando.
 - `REDIS_URL` (opcional): sin ella el backend usa `redis://127.0.0.1:<REDIS_PORT>`. Redis guarda los tokens
@@ -70,7 +71,7 @@ La variable es solo para tests: no va en el `.env` y nunca debe apuntar al Redis
 
 ## Inconsistencias conocidas (revisalas primero cuando algo no conecta)
 
-- **Puerto de Postgres**: `docker-compose.yml` publica `5433:5432`; desde el host es **5433**. Un `.env`
+- **Puerto de Postgres**: `docker-compose.yml` publica `127.0.0.1:5433:5432` (solo accesible desde esta máquina); desde el host es **5433**. Un `.env`
   viejo con 5432 o `DB_NAME=astralmeta_db` (valores del README anterior) no conecta.
 - `unaccent`: si un filtro falla con `function unaccent does not exist`, entrá con
   `docker exec -it astral_meta psql -U admin -d <base>` y corré `CREATE EXTENSION IF NOT EXISTS unaccent;`.
