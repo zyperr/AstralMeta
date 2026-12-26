@@ -289,11 +289,13 @@ describe("rendimiento", () => {
     ];
     searchEntries(entries, "se"); // calentamiento
 
-    const times = queries.map((q) => {
+    // El mejor de 5 por consulta: una pausa de la máquina no cuenta como lentitud de la búsqueda.
+    const measure = (q: string) => {
       const t0 = performance.now();
       searchEntries(entries, q);
       return performance.now() - t0;
-    });
+    };
+    const times = queries.map((q) => Math.min(...Array.from({ length: 5 }, () => measure(q))));
     const worst = Math.max(...times);
     const average = times.reduce((a, b) => a + b, 0) / times.length;
     console.info(

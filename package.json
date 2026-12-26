@@ -11,9 +11,13 @@
     "dev:web": "pnpm --filter web run dev",
     "build": "pnpm -r run build",
     "lint": "pnpm -r run lint",
-    "test": "pnpm --filter backend run test",
+    "test": "pnpm -r --workspace-concurrency=1 run test",
+    "test:backend": "pnpm --filter backend run test",
+    "test:web": "pnpm --filter web run test",
+    "test:redis": "pnpm --filter backend run test:redis",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "sync": "./scripts/sync-all.sh"
+    "sync": "./scripts/sync-all.sh",
+    "admin:usuario": "pnpm -C backend run admin:usuario"
   }
 }

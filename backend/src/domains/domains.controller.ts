@@ -4,6 +4,7 @@ import { WebCacheService } from '../webCache/web-cache.service.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { DomainQueryDto } from './dto/domain-query.dto.js';
 import { DomainsService } from './domains.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('domains')
 export class DomainsController {
@@ -20,16 +21,19 @@ export class DomainsController {
     return result;
   }
 
+  @Public()
   @Get()
   getDomains(@Query() { page, limit, type }: DomainQueryDto) {
     return this.domainsService.getDomains(page, limit, type);
   }
 
+  @Public()
   @Get('item-sources')
   getItemSources() {
     return this.domainsService.getItemSources();
   }
 
+  @Public()
   @Get(':id')
   getDomainById(@Param() { id }: IdParamDto) {
     return this.domainsService.getDomainById(id);

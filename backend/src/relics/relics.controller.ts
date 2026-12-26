@@ -6,6 +6,7 @@ import {RelicQueryDto} from './dto/relic-query.dto.js';
 import {RelicSetParamDto} from './dto/relic-set-param.dto.js';
 import {RelicSetQueryDto} from './dto/relic-set-query.dto.js';
 import {WebCacheService} from '../webCache/web-cache.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 
 @Controller('relics')
@@ -25,16 +26,19 @@ import {WebCacheService} from '../webCache/web-cache.service.js';
             return result;
         }
 
+        @Public()
         @Get('sets')
         async getRelicSets(@Query() query: RelicSetQueryDto){
             return this.relicService.getRelicSets(query);
         }
+        @Public()
         @Get('sets/:id')
         async getRelicSetById(@Param() { id }: IdParamDto){
             return this.relicService.getRelicSetById(id);
         }
 
 
+        @Public()
         @Get()
         async getAllRelics(@Query() { name }: RelicQueryDto){
             if(name){
@@ -42,10 +46,12 @@ import {WebCacheService} from '../webCache/web-cache.service.js';
             }
             return this.relicService.getAllRelics();
         }
+        @Public()
         @Get('by-set/:setId')
         async getRelicBySet(@Param() { setId }: RelicSetParamDto){
             return this.relicService.getRelicBySet(setId);
         }
+        @Public()
         @Get('by-id/:id')
         // El ValidationPipe global convierte 'id' a entero (IdParamDto) antes de llegar acá.
         async getRelicById(@Param() { id }: IdParamDto){

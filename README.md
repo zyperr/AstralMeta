@@ -64,7 +64,37 @@ pnpm sync           # con el backend levantado, carga los datos del juego en la 
 
 > `pnpm sync` requiere `ADMIN_API_KEY` en el `.env` de la raíz (generala con `openssl rand -hex 32` y reiniciá el backend): los endpoints `POST /<recurso>/sync` la exigen en el header `x-api-key`.
 
+### Crear un administrador
+
+No hay registro público ni credenciales por defecto. Agrega `JWT_SECRET` al `.env` de la raíz (genéralo con `openssl rand -hex 32`), reinicia el backend y crea la cuenta:
+
+```bash
+pnpm admin:usuario crear --email tu@email.com --rol admin   # pide la contraseña sin mostrarla
+pnpm admin:usuario --help                                   # cambiar clave o rol, activar, desactivar
+```
+
+Después entra en `http://localhost:4000/admin/login`.
+
+> En `pnpm dev`, las herramientas de depuración de React envían al navegador datos que lee el servidor, incluido el token de sesión. No expongas ese servidor fuera de tu equipo. Con `next build` y `next start` no ocurre.
+
 Otros comandos de la raíz: `pnpm db:up` / `pnpm db:down` (Docker), `pnpm lint`, `pnpm build`, `pnpm test`.
+
+### Tests
+
+```bash
+pnpm test           # backend y web
+pnpm test:backend   # solo el backend
+pnpm test:web       # solo la web
+pnpm test:redis     # script Lua del límite de login, contra un Redis real
+```
+
+`pnpm test:redis` exige `REDIS_TEST_URL` con un Redis descartable (nunca el de desarrollo). Por ejemplo:
+
+```bash
+docker run --rm -d --name redis_pruebas -p 127.0.0.1:6399:6379 redis:7-alpine
+REDIS_TEST_URL=redis://127.0.0.1:6399 pnpm test:redis
+docker stop redis_pruebas
+```
 
 > Instalá dependencias siempre desde la raíz (`pnpm install`): hay un único `pnpm-lock.yaml` para todo el monorepo.
 > Para agregar una dependencia a un proyecto: `pnpm --filter web add <paquete>` o `pnpm --filter backend add <paquete>`.

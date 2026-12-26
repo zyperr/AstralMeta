@@ -16,6 +16,9 @@ import { DomainsModule } from './domains/domains.module.js';
 import { TiersModule } from './tiers/tiers.module.js';
 import { BuildsModule } from './builds/builds.module.js';
 import { SummariesModule } from './summaries/summaries.module.js';
+import { UsersModule } from './users/users.module.js';
+import { RedisModule } from './redis/redis.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { dbOptions } from './database/data-options.js';
 import { createValidationPipe } from './common/validation.js';
 @Module({
@@ -37,6 +40,9 @@ import { createValidationPipe } from './common/validation.js';
     TiersModule,
     BuildsModule,
     SummariesModule,
+    UsersModule,
+    RedisModule,
+    AuthModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: () => ({

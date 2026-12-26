@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminApiKeyGuard } from '../auth/admin-api-key.guard.js';
+import { ACEPTA_API_KEY } from '../auth/accepts-api-key.decorator.js';
+import { ROLES } from '../auth/roles.decorator.js';
 import type { WebCacheService } from '../webCache/web-cache.service.js';
 import { SummariesController } from './summaries.controller.js';
 import type { SummariesService } from './summaries.service.js';
@@ -52,12 +53,10 @@ describe('SummariesController.replace', () => {
     expect(revalidate).not.toHaveBeenCalled();
   });
 
-  it('exige la clave de administrador', () => {
-    const guards = Reflect.getMetadata(
-      '__guards__',
-      SummariesController.prototype.replace,
-    ) as unknown[];
+  it('exige el rol admin y acepta la API key', () => {
+    const { replace } = SummariesController.prototype;
 
-    expect(guards).toContain(AdminApiKeyGuard);
+    expect(Reflect.getMetadata(ROLES, replace)).toEqual(['admin']);
+    expect(Reflect.getMetadata(ACEPTA_API_KEY, replace)).toBe(true);
   });
 });

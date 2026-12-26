@@ -6,6 +6,7 @@ import { AdminOnly } from '../auth/admin-only.decorator.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { LightConeQueryDto } from './dto/light-cone-query.dto.js';
 import { SearchService } from '../globalSearch/globalSearch.service.js';
+import { Public } from '../auth/public.decorator.js';
 
 @Controller('light-cones')
 export class LightConesController {
@@ -26,11 +27,13 @@ export class LightConesController {
     return result;
   }
 
+  @Public()
   @Get('')
   async findAll(@Query() { page, limit, name, desc, path }: LightConeQueryDto) {
     return this.lightConesService.getLightCones(page,limit,name,desc,path);
   }
 
+  @Public()
   @Get('by-id/:id')
   async getLightConeById(@Param() { id }: IdParamDto){
     return this.lightConesService.getLightConeById(id);
