@@ -14,8 +14,21 @@ const lit = (t: string) => ({ kind: "value", text: t, dynamic: false });
 const dmg = (t: string, element: string) => ({ kind: "damage", text: t, element });
 
 describe("formatGameParam", () => {
-  it("[i] trunca", () => {
-    expect(formatGameParam(0.525, "i", true)).toBe("52");
+  it("[i] conserva los decimales que tenga el valor", () => {
+    expect(formatGameParam(0.525, "i", true)).toBe("52,5");
+    expect(formatGameParam(7.5, "i", false)).toBe("7,5");
+    expect(formatGameParam(0.4375, "i", true)).toBe("43,75");
+  });
+  it("[i] sin decimales queda entero", () => {
+    expect(formatGameParam(0.5, "i", true)).toBe("50");
+    expect(formatGameParam(3, "i", false)).toBe("3");
+  });
+  it("muestra 2 decimales como máximo", () => {
+    expect(formatGameParam(0.40625, "i", true)).toBe("40,63");
+  });
+  it("Sentimiento compartido, de S1 a S5", () => {
+    const heal = [0.1, 0.125, 0.15, 0.175, 0.2].map((v) => formatGameParam(v, "i", true));
+    expect(heal).toEqual(["10", "12,5", "15", "17,5", "20"]);
   });
   it("corrige el error de coma flotante", () => {
     expect(formatGameParam(1.1, "i", true)).toBe("110");
@@ -30,13 +43,8 @@ describe("formatGameParam", () => {
     expect(formatGameParam(12345, "i", false)).toBe("12345");
   });
   it("[f1] y [f2] con porcentaje", () => {
-    expect(formatGameParam(0.0125, "f1", true)).toBe("1,3");
+    expect(formatGameParam(0.0125, "f1", true)).toBe("1,25");
     expect(formatGameParam(0.0125, "f2", true)).toBe("1,25");
-  });
-  it("trunca como en los conos de luz", () => {
-    expect(formatGameParam(0.525, "i", true)).toBe("52");
-    expect(formatGameParam(7.5, "i", false)).toBe("7");
-    expect(formatGameParam(0.375, "i", true)).toBe("37");
   });
 });
 
@@ -69,8 +77,8 @@ describe("parseGameText", () => {
     ]);
   });
 
-  it("trunca [i] y corrige coma flotante", () => {
-    expect(parseGameText("#1[i]%", [0.525])[0]).toEqual([dyn("52%")]);
+  it("[i] conserva decimales y corrige coma flotante", () => {
+    expect(parseGameText("#1[i]%", [0.525])[0]).toEqual([dyn("52,5%")]);
     expect(parseGameText("#1[i]%", [1.1])[0]).toEqual([dyn("110%")]);
   });
 
@@ -186,16 +194,10 @@ describe("parseGameText", () => {
 
   it("[f1]% y [f2]% con coma decimal", () => {
     expect(parseGameText("#1[f1]% y #2[f2]%", [0.0125, 0.0125])[0]).toEqual([
-      dyn("1,3%"),
+      dyn("1,25%"),
       text(" y "),
       dyn("1,25%"),
     ]);
-  });
-
-  it("trunca como los conos de luz", () => {
-    expect(parseGameText("#1[i]%", [0.525])[0]).toEqual([dyn("52%")]);
-    expect(parseGameText("#1[i]", [7.5])[0]).toEqual([dyn("7")]);
-    expect(parseGameText("#1[i]%", [0.375])[0]).toEqual([dyn("37%")]);
   });
 
   it("texto de cono con daño elemental", () => {
