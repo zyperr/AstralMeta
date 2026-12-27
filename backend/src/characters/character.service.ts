@@ -20,6 +20,7 @@ import { extractTextMapEntries, parseHashesAsStrings, TEXT_MAP_ES_PATH } from '.
 import { buildIntroMap, introHashesById } from './utils/character-intro.js';
 import { buildRanksByCharacter, rankTextKeys } from './utils/character-ranks.js';
 import { buildSkillCombatMap } from './utils/skill-combat.js';
+import { sortCharacterRelations } from './utils/sort-relations.js';
 import { dedupeTrailblazers } from './utils/trailblazer.js';
 import { buildMaterialsInfo, collectMaterialItemIds, type MaterialInfo } from './utils/materials-info.js';
 import { Item } from '../entities/items.entity.js';
@@ -280,6 +281,8 @@ export class CharacterService  extends BaseService<Character>{
         // this.repository viene heredado de tu BaseService
         const character = await this.repository.findOne({
             where: { id },
+            // Con el JOIN por defecto las listas se combinan entre sí: 44.064 filas para Seele.
+            relationLoadStrategy: 'query',
             relations: {
                 promotions: {
                     materials: true 
@@ -287,26 +290,13 @@ export class CharacterService  extends BaseService<Character>{
                 skills: true,      
                 skill_trees: true,
                 ranks: true
-            },
-            order: {
-                promotions: {
-                    ascension_level: 'ASC' 
-                },
-                skills: {
-                    id: 'ASC' 
-                },
-                skill_trees: {
-                    id: 'ASC'
-                },
-                ranks: {
-                    rank: 'ASC'
-                }
             }
         });
 
         if (!character) {
             throw new HttpException('Personaje no encontrado', HttpStatus.NOT_FOUND);
         }
+        sortCharacterRelations(character);
 
         // intro es select:false: se pide aparte
         const extra = await this.repository.findOne({

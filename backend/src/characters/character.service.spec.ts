@@ -2,7 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { CharacterService } from './character.service.js';
 
 function characterService(summary: object | null) {
-  const character = { id: 1102, promotions: [], skill_trees: [] };
+  const character = {
+    id: 1102,
+    promotions: [
+      { ascension_level: 1, materials: [{ id: 9 }, { id: 8 }] },
+      { ascension_level: 0, materials: [] },
+    ],
+    skills: [{ id: 110202 }, { id: 110201 }],
+    skill_trees: [{ id: 1102002 }, { id: 1102001 }],
+    ranks: [{ rank: 10 }, { rank: 2 }],
+  };
   const builds = { patch: '3.8', light_cones: [], relic_sets: [] };
   const characterRepo = { findOne: vi.fn().mockResolvedValue(character) };
   const itemsRepo = { find: vi.fn() };
@@ -21,7 +30,14 @@ function characterService(summary: object | null) {
     buildsService as never,
     summariesService as never,
   );
-  return { service, character, builds, buildsService, summariesService };
+  return {
+    service,
+    character,
+    characterRepo,
+    builds,
+    buildsService,
+    summariesService,
+  };
 }
 
 describe('CharacterService.getById', () => {
@@ -41,6 +57,33 @@ describe('CharacterService.getById', () => {
     expect(result.builds).toBe(builds);
     expect(buildsService.getForCharacter).toHaveBeenCalledWith(character);
     expect(summariesService.getForCharacter).toHaveBeenCalledWith(1102);
+  });
+
+  it('lee cada relación por separado y sin pedirle el orden a TypeORM, que ahí falla', async () => {
+    const { service, characterRepo } = characterService(null);
+
+    await service.getById(1102);
+
+    const [options] = characterRepo.findOne.mock.calls[0];
+    expect(options).toMatchObject({
+      where: { id: 1102 },
+      relationLoadStrategy: 'query',
+    });
+    expect(options).not.toHaveProperty('order');
+  });
+
+  it('devuelve las listas ordenadas', async () => {
+    const { service } = characterService(null);
+
+    const result = await service.getById(1102);
+
+    expect(result.promotions).toEqual([
+      { ascension_level: 0, materials: [] },
+      { ascension_level: 1, materials: [{ id: 8 }, { id: 9 }] },
+    ]);
+    expect(result.skills).toEqual([{ id: 110201 }, { id: 110202 }]);
+    expect(result.skill_trees).toEqual([{ id: 1102001 }, { id: 1102002 }]);
+    expect(result.ranks).toEqual([{ rank: 2 }, { rank: 10 }]);
   });
 
   it('devuelve summary null si el personaje no tiene resumen', async () => {
