@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { CharacterTeams, TeamGroupId } from "../interfaces/character-teams.interface";
 import {
   defaultGroupId,
+  formatBonus,
   formatCount,
   formatDate,
-  formatPercent,
 } from "../utils/character.teams";
 import { formatNumber } from "../utils/character.builds";
 import { PastPhaseNotice } from "./PastPhaseNotice";
@@ -102,13 +102,15 @@ export function CharacterTeamsView({ teams, characterId, characterName, today }:
                   {playStats.energyRegen !== null && (
                     <div>
                       <dt className="text-xs text-mute">Recuperación de energía habitual</dt>
-                      <dd className="font-mono text-xl font-medium text-ivory">{formatPercent(playStats.energyRegen)}</dd>
+                      <dd className="font-mono text-xl font-medium text-ivory">{formatBonus(playStats.energyRegen)}</dd>
                     </div>
                   )}
                 </dl>
                 <p className="mt-2 max-w-prose text-sm text-mute">
-                  Es el promedio de los jugadores de la muestra, no un requisito: la fuente no dice
+                  Es lo habitual entre los jugadores de la muestra, no un requisito: la fuente no dice
                   cuánto hace falta.
+                  {playStats.energyRegen !== null &&
+                    " La recuperación de energía es lo que se suma a la base de 100%."}
                 </p>
               </div>
             )}

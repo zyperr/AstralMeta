@@ -4,18 +4,22 @@ import { formatNumber } from "./character.builds";
 /** Orden fijo de los grupos (el mismo que publica la API). */
 export const GROUP_ORDER: readonly TeamGroupId[] = ["E0", "E1_E2", "E3_E6"];
 
-/** Nombre del grupo en la web. Describen al equipo completo, no al personaje. */
+/** Nombre del grupo en la web. Describen los eidolones del jugador en el piso, no los del personaje. */
 export const GROUP_LABEL: Record<TeamGroupId, string> = {
   E0: "Sin eidolones",
   E1_E2: "E1–E2",
   E3_E6: "E3–E6",
 };
 
-/** Qué significa cada grupo (según el código de la fuente, `check_whale` con CONS_LIMIT = 2). */
+/**
+ * Qué significa cada grupo. MocStats clasifica cada equipo con sus eidolones y los de otro equipo que
+ * el jugador usó en el mismo piso (`check_whale` con CONS_LIMIT = 2, más `get_side_comp`).
+ */
 export const GROUP_DESCRIPTION: Record<TeamGroupId, string> = {
-  E0: "Ningún personaje 5★ de edición limitada del equipo tiene eidolones.",
-  E1_E2: "Algún 5★ de edición limitada del equipo tiene E1 o E2, y ninguno tiene más.",
-  E3_E6: "Algún 5★ de edición limitada del equipo tiene E3 o más.",
+  E0: "Ningún 5★ de edición limitada de este equipo ni del otro tiene eidolones.",
+  E1_E2:
+    "Algún 5★ de edición limitada de este equipo o del otro tiene E1 o E2, y ninguno tiene más.",
+  E3_E6: "Algún 5★ de edición limitada de este equipo o del otro tiene E3 o más.",
 };
 
 export const NO_ROUNDS_TEXT = "sin dato";
@@ -25,6 +29,11 @@ const COUNT_FORMAT = new Intl.NumberFormat("es-ES", { useGrouping: "always", max
 /** 1.91 → "1,91%"; 100 → "100%". */
 export function formatPercent(n: number): string {
   return `${formatNumber(n)}%`;
+}
+
+/** 24.4 → "+24,4%": lo que se suma a una base. */
+export function formatBonus(n: number): string {
+  return `+${formatPercent(n)}`;
 }
 
 /** 14242 → "14.242"; 1234 → "1.234" (es-ES no agrupa las cuatro cifras por defecto). */

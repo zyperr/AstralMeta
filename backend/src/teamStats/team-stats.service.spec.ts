@@ -411,10 +411,75 @@ describe('TeamStatsService.sync', () => {
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 
-  it('R5: los pisos dejan pasar a la recolección más chica del formato actual (4.2.3)', () => {
-    expect(MIN_IMPORT.teams).toBeLessThan(326);
-    expect(MIN_IMPORT.partners).toBeLessThan(960);
-    expect(MIN_IMPORT.playStats).toBeLessThan(61);
+  it('R5: no reemplaza una recolección por otra más vieja: 502 y no borra nada', async () => {
+    stubSource({
+      [`${HF}/4.7.1/moc/comps/top_combined.json`]: () =>
+        new Response('no existe', { status: 404 }),
+      [`${HF}/4.6.4/moc/comps/top_combined.json`]: () =>
+        json(fixture('top_combined')),
+    });
+    const { service, dataSource } = buildService({
+      snapshot: { version: '4.7.1' },
+    });
+
+    const error = await rejection(service.sync());
+
+    expect(error.getStatus()).toBe(502);
+    expect(error.message).toContain('4.6.4');
+    expect(error.message).toContain('4.7.1');
+    expect(dataSource.transaction).not.toHaveBeenCalled();
+  });
+
+  it('R5: vuelve a importar la misma versión y acepta una más nueva', async () => {
+    for (const version of ['4.7.1', '4.6.4']) {
+      stubSource();
+      const { service, dataSource } = buildService({ snapshot: { version } });
+      expect((await service.sync()).version).toBe('4.7.1');
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it.each(['app_rate', 'app_rate_c1', 'app_rate_c6'])(
+    'R5: un grupo que llega sin equipos (%s en 0) se toma por incompleto: 502',
+    async (campo) => {
+      stubSource({
+        [`${HF}/4.7.1/moc/comps/top_combined.json`]: () =>
+          json(
+            fixture('top_combined').map((row: object) => ({
+              ...row,
+              [campo]: 0,
+            })),
+          ),
+      });
+      const { service, dataSource } = buildService();
+
+      expect((await rejection(service.sync())).getStatus()).toBe(502);
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, '24.4%'])(
+    'R5: energy_regen con otro formato (%s) responde 502 en vez de perder el dato',
+    async (energy_regen) => {
+      stubSource({
+        [`${HF}/4.7.1/builds.json`]: () =>
+          json(
+            fixture('builds').map((row: object) => ({ ...row, energy_regen })),
+          ),
+      });
+      const { service, dataSource } = buildService();
+
+      const error = await rejection(service.sync());
+      expect(error.getStatus()).toBe(502);
+      expect(error.message).toContain('energy_regen');
+      expect(dataSource.transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it('R5: los pisos dejan pasar a lo mínimo que trajo el formato actual (desde la 4.6.2)', () => {
+    expect(MIN_IMPORT.teams).toBeLessThan(432);
+    expect(MIN_IMPORT.partners).toBeLessThan(1219);
+    expect(MIN_IMPORT.playStats).toBeLessThan(63);
   });
 
   it('R5: si falla una escritura dentro de la transacción el error sale y no hay respuesta parcial', async () => {

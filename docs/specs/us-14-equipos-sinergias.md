@@ -22,13 +22,13 @@
 | **Rondas promedio** | Rondas que tardó en completar. **Menos es mejor.** |
 | **Sinergia** | De los equipos del personaje, en qué porcentaje aparece el compañero, y qué rondas logran juntos. |
 
-**Los grupos describen al equipo, no al personaje.** Los nombres de la fuente engañan: su código agrupa así (`check_whale`, con `CONS_LIMIT = 2`):
+**Los grupos no describen al personaje ni solo al equipo que se muestra.** En la Memoria del Caos cada jugador usa tres equipos por piso (12-1, 12-2 y 12-3). La fuente clasifica cada equipo con sus eidolones y los de **otro** de esos equipos (`check_whale` con `CONS_LIMIT = 2`, más `get_side_comp`). Un equipo sin eidolones figura en E1–E2 si los tenía el otro. Además, los nombres de la fuente engañan:
 
 | Campo de la fuente | Contenido real | Nombre en la web |
 |---|---|---|
-| sin sufijo | Ningún 5★ limitado tiene eidolones | Sin eidolones |
-| `_c1` / `_e1` | Alguno tiene E1 o E2, y ninguno más | E1–E2 |
-| `_c6` / `_e6` | Alguno tiene E3 o más | E3–E6 |
+| sin sufijo | Ningún 5★ limitado de este equipo ni del otro tiene eidolones | Sin eidolones |
+| `_c1` / `_e1` | Alguno de este equipo o del otro tiene E1 o E2, y ninguno más | E1–E2 |
+| `_c6` / `_e6` | Alguno de este equipo o del otro tiene E3 o más | E3–E6 |
 
 **Última recolección disponible (4.7.1):** 18/11/2026, 14.242 jugadores, fase "Survival of the Fittest" (2/11 al 14/12/2026). Esa fase ya terminó: la fuente publica con atraso.
 
@@ -40,11 +40,11 @@
 
 | ID | Requisito |
 |---|---|
-| R1 | `POST /team-stats/sync` importa la recolección más nueva que publique la fuente. Admite la API key, como los demás sync, y se suma a `pnpm sync` después de `characters`. |
+| R1 | `POST /team-stats/sync` importa la recolección más nueva que publique la fuente. Admite la API key, como los demás sync, y se suma a `pnpm sync` como último paso, para que una falla de la fuente no frene a los demás. Nunca reemplaza una recolección por otra más vieja. |
 | R2 | Los personajes se emparejan por el ID que publica la fuente, no por el nombre. Si uno no existe en la base, se omite todo el equipo y queda un aviso en el log. |
 | R3 | El valor 99,99 en rondas significa "sin dato": se guarda como `null`. |
 | R4 | Solo se guardan equipos y compañeros con al menos 10 jugadores o usos en su grupo. En equipos se calcula con el uso y la muestra. |
-| R5 | El reemplazo es una sola transacción, y dos sync a la vez se ejecutan uno detrás del otro. Si falla una descarga, un archivo no tiene la forma esperada o hay muy pocos datos (menos de 150 equipos, 400 compañeros o 30 promedios), responde 502 y los datos anteriores quedan intactos. |
+| R5 | El reemplazo es una sola transacción, y dos sync a la vez se ejecutan uno detrás del otro. Si falla una descarga, un archivo no tiene la forma esperada o hay muy pocos datos (menos de 150 equipos, 400 compañeros o 30 promedios, o un grupo vacío), responde 502 y los datos anteriores quedan intactos. |
 | R6 | Al terminar, invalida la caché de la web. |
 
 ### API
@@ -61,10 +61,10 @@
 | ID | Requisito |
 |---|---|
 | R11 | La ficha suma la sección "Equipos y sinergias" después de "Estadísticas". |
-| R12 | Un selector cambia entre Sin eidolones, E1–E2 y E3–E6. Empieza en Sin eidolones; si ahí no hay datos, en el primer grupo que tenga. Explica que se refiere al equipo completo. |
+| R12 | Un selector cambia entre Sin eidolones, E1–E2 y E3–E6. Empieza en Sin eidolones; si ahí no hay datos, en el primer grupo que tenga. Explica que cuentan los eidolones de ese equipo y de otro del mismo piso. |
 | R13 | Cada equipo muestra sus 4 personajes (con enlace a su ficha), el uso y las rondas promedio, con la aclaración "menos es mejor". |
 | R14 | Cada compañero muestra su porcentaje, las rondas juntos y en cuántos usos se basa. |
-| R15 | "Velocidad habitual" y "Recuperación de energía habitual" salen del promedio de los jugadores. No se presentan como un requisito: la fuente no dice cuánto hace falta. |
+| R15 | "Velocidad habitual" y "Recuperación de energía habitual" son lo habitual entre los jugadores. La energía se muestra con signo, porque la fuente da lo que se suma a la base de 100%. No se presentan como un requisito: la fuente no dice cuánto hace falta. |
 | R16 | Siempre se ven la fase, la fecha de recolección, la cantidad de jugadores y el crédito con enlace a LvlUrArti. |
 | R17 | Si la fase ya terminó, lo dice: "Datos de una fase anterior". |
 | R18 | Sin datos: "No hay suficientes partidas de este personaje en la Memoria del Caos". |
@@ -78,7 +78,7 @@ Equipos y sinergias
 Survival of the Fittest · datos del 18/11/2026 · 14.242 jugadores
 Datos de una fase anterior.
 
-Eidolones del equipo: [Sin eidolones] [E1–E2] [E3–E6]
+Eidolones del jugador: [Sin eidolones] [E1–E2] [E3–E6]
 
 Equipos más usados                          Uso     Rondas (menos es mejor)
 [Castorice] [Larganoche] [Cirene] [Hyacine] 1,91%   10,78
@@ -176,3 +176,13 @@ Si se borra un personaje, se borran sus filas en cascada. La migración se puede
 - **Navegador:** Castorice, Robin y Asta a 300, 768 y 1280 px, con teclado.
 
 **Pendiente menor:** si se borra un personaje justo durante el sync, responde 500 en vez de 502. La transacción se revierte y los datos anteriores quedan.
+
+### Jueces (2026-12-27)
+
+Dos jueces revisaron `56f4f2b..52e1058`. Corregido: la explicación de los grupos de eidolones (grave), la energía sin su base, el lugar de `team-stats` en el sync, la vuelta a una recolección más vieja, los grupos vacíos y el cambio de formato de `energy_regen`.
+
+Pendientes menores:
+
+- 10 personajes tienen velocidad pero ningún equipo, y la ficha no la muestra.
+- En distribuciones muy desparejas la fuente publica la mediana y no el promedio.
+- A 300 px los nombres largos se cortan en los equipos.
