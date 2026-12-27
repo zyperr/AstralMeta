@@ -4,6 +4,7 @@ import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 
 import type { Gender } from "../../../core/utils/game-text";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { CharacterSkill, CharacterTraces as Traces } from "../interfaces/character.interface";
+import { usesEnergy } from "../utils/character.skill-chips";
 import { skillTabLabel } from "../utils/character.skills";
 import { CharacterTraces } from "./CharacterTraces";
 import { SkillCard } from "./SkillCard";
@@ -16,7 +17,7 @@ interface CharacterSkillsProps {
   traces: Traces | null;
   /** Rastros de la versión mejorada; null si no los tiene. */
   enhancedTraces: Traces | null;
-  /** Energía necesaria para la definitiva. */
+  /** Lo que cuesta la definitiva (max_sp); casi siempre es energía. */
   energy: number | null;
   /** Color del elemento (variable CSS), para los sliders de nivel. */
   elementColor: string;
@@ -95,6 +96,7 @@ export function CharacterSkills({
   // undefined en la pestaña de rastros, que va después de todos los grupos.
   const active: SkillGroup | undefined = groups[activeIndex];
   const ultimateId = current.find((s) => s.kind === "ultimate")?.id ?? null;
+  const cost = { amount: energy, isEnergy: usesEnergy([...skills, ...(enhancedSkills ?? [])]) };
   const panelId = `${baseId}-panel`;
   const tabId = (index: number) => `${baseId}-tab-${index}`;
 
@@ -217,8 +219,7 @@ export function CharacterSkills({
               skill={skill}
               level={level}
               onLevelChange={(value) => setLevels((prev) => ({ ...prev, [key]: value }))}
-              energy={energy}
-              showEnergy={skill.id === ultimateId}
+              cost={skill.id === ultimateId ? cost : null}
               characterName={characterName}
               gender={gender}
               sliderId={`skill-level-${skill.id}`}

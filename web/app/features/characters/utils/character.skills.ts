@@ -1,8 +1,10 @@
 import type {
   CharacterSkill,
   CharacterSkillApi,
+  SkillCombat,
   SkillKind,
 } from "../interfaces/character.interface";
+import { mergeRepeatedSkills } from "./character.skill-merge";
 import { SKILL_ID_DIGITS, splitByVersion } from "./character.versions";
 
 const KIND_BY_TYPE: Record<string, SkillKind> = {
@@ -54,6 +56,19 @@ export function defaultSkillLevel(kind: SkillKind, maxLevel: number): number {
   return Math.max(1, level);
 }
 
+/** La ruptura es 0 cuando no hay: si es null, el sync no pudo cargar los datos. */
+function toSkillCombat(api: CharacterSkillApi): SkillCombat | null {
+  if (api.break_main === undefined || api.break_main === null) return null;
+  return {
+    energyGain: api.energy_gain ?? null,
+    breakMain: api.break_main,
+    breakAll: api.break_all ?? 0,
+    breakAdjacent: api.break_adjacent ?? 0,
+    spCost: api.sp_cost ?? null,
+    spGain: api.sp_gain ?? null,
+  };
+}
+
 export function toCharacterSkill(api: CharacterSkillApi): CharacterSkill {
   const kind = skillKind(api.type_text);
   return {
@@ -67,6 +82,7 @@ export function toCharacterSkill(api: CharacterSkillApi): CharacterSkill {
     params: api.params ?? [],
     desc: api.desc ?? "",
     icon: api.icon ?? "",
+    combat: toSkillCombat(api),
   };
 }
 
@@ -92,8 +108,8 @@ export function splitSkillSets(
   for (const api of sets.unknown) {
     console.warn(`Habilidad omitida (${api.id}): prefijo desconocido para el personaje ${characterId}`);
   }
-  const normal = sets.normal.map(toCharacterSkill);
-  const extra = sets.enhanced.map(toCharacterSkill);
+  const normal = mergeRepeatedSkills(sets.normal.map(toCharacterSkill));
+  const extra = mergeRepeatedSkills(sets.enhanced.map(toCharacterSkill));
 
   if (extra.some((s) => s.kind !== "other")) {
     // Set mejorado; las habilidades extra que traiga también valen para el set normal.

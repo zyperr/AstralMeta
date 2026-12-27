@@ -14,6 +14,7 @@ import { GenderSelector } from "../../features/characters/components/GenderSelec
 import { getCharacterById } from "../../features/characters/services/character.service";
 import { getExpTable } from "../../features/characters/services/progression.service";
 import { parseGender } from "../../features/characters/utils/character.adapter";
+import { usesEnergy } from "../../features/characters/utils/character.skill-chips";
 import { toSummaryCard } from "../../features/characters/utils/character.summary";
 import { PathGlyph } from "../../core/components/PathGlyph";
 import { Stars } from "../../core/components/Stars";
@@ -83,6 +84,7 @@ export default async function CharacterDetailPage({
 
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
+  const hasEnergy = usesEnergy([...character.skills, ...(character.enhancedSkills ?? [])]);
   const summaryCard = toSummaryCard(character.builds, character.summary);
 
   // Solo el Trazacaminos tiene versión femenina: el resto ignora el parámetro.
@@ -155,9 +157,9 @@ export default async function CharacterDetailPage({
                 />
               </li>
               {character.energy !== null && (
-                <li className={CHIP} title="Energía necesaria para la definitiva">
+                <li className={CHIP} title={hasEnergy ? "Energía necesaria para la definitiva" : "Coste de la definitiva"}>
                   <span className="text-mute">
-                    Energía<span className="max-md:sr-only"> de definitiva</span>
+                    {hasEnergy ? "Energía" : "Coste"}<span className="max-md:sr-only"> de definitiva</span>
                   </span>
                   <span className="font-mono text-ivory">{character.energy}</span>
                 </li>

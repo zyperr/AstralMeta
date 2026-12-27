@@ -119,6 +119,13 @@ export interface CharacterSkillApi {
   params: number[][];
   /** URL absoluta del ícono. */
   icon: string | null;
+  /** Datos de combate. Faltan en backends viejos y son null si el sync no los pudo cargar. */
+  energy_gain?: number | null;
+  break_main?: number | null;
+  break_all?: number | null;
+  break_adjacent?: number | null;
+  sp_cost?: number | null;
+  sp_gain?: number | null;
 }
 
 /**
@@ -382,6 +389,16 @@ export interface BaseStats {
 
 export type SkillKind = "basic" | "skill" | "ultimate" | "talent" | "technique" | "other";
 
+/** Lo que una habilidad da, rompe y gasta en combate. */
+export interface SkillCombat {
+  energyGain: number | null;
+  breakMain: number;
+  breakAll: number;
+  breakAdjacent: number;
+  spCost: number | null;
+  spGain: number | null;
+}
+
 /** Habilidad lista para la pantalla (modelo interno). */
 export interface CharacterSkill {
   id: number;
@@ -398,6 +415,8 @@ export interface CharacterSkill {
   params: number[][];
   desc: string;
   icon: string;
+  /** Null si la API no trae datos de combate. */
+  combat: SkillCombat | null;
 }
 
 /** Eidolón listo para la pantalla (modelo interno). */
