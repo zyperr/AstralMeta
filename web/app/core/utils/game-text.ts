@@ -56,21 +56,23 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Formatea un parámetro del juego (sin el "%"). `percent` multiplica por 100. */
+/** Los valores del juego llegan a tener más, pero siempre por reparto entre niveles (40,625). */
+const MAX_DECIMALS = 2;
+
+/**
+ * Formatea un parámetro del juego (sin el "%"). `percent` multiplica por 100. El formato indica los
+ * decimales mínimos: si el valor tiene más, se muestran, porque un 12,5% no es ni 12% ni 13%.
+ */
 export function formatGameParam(
   value: number,
   format: "i" | `f${number}`,
   percent: boolean,
 ): string {
   const v = percent ? value * 100 : value;
-  if (format === "i") {
-    // Mismo criterio que formatStat: trunca, con tolerancia al error de coma flotante.
-    return String(Math.floor(v + 1e-9));
-  }
-  const decimals = Number(format.slice(1));
+  const decimals = format === "i" ? 0 : Number(format.slice(1));
   return v.toLocaleString("es-ES", {
     minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+    maximumFractionDigits: Math.max(decimals, MAX_DECIMALS),
     useGrouping: false,
   });
 }

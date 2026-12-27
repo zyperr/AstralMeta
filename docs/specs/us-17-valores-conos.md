@@ -3,13 +3,19 @@
 - **Estado:** historia terminada; comprobada el 2026-12-27
 - **Cambio:** commit `888a170` (2026-12-17). Los conos pasaron a usar `parseGameText`, como las habilidades.
 
-## Resultado
+## Corrección del 2026-12-27: se muestra el valor exacto
+
+"Sentimiento compartido" vale 10 / **12,5** / 15 / **17,5** / 20 %, según confirmó el propietario. Ni redondear (13%) ni truncar (12%) daba el valor correcto, así que `formatGameParam` ahora muestra los decimales que tenga el valor, hasta 2. Reemplaza la regla "trunca como el juego" del backlog.
+
+Alcanza a todo lo que usa `GameText`: 63 valores de conos, 3.387 de habilidades y 3 de rastros. Los demás no cambian. La columna "exacto" de la tabla de abajo es lo que se ve hoy.
+
+Las estadísticas base de los personajes (`formatStat`) siguen truncando: es otra función y no se revisó.
+
+## Comparación anterior a la corrección
 
 Se comparó el código anterior con el actual en los 172 conos y sus 5 superposiciones: **2770 valores, 2717 iguales y 53 distintos**, en 19 conos. Las 53 diferencias son de una unidad y tienen la misma causa: el valor exacto lleva decimales y la descripción pide un entero (`[i]`). Antes se redondeaba y ahora se trunca.
 
 Los valores que piden decimales (`[f1]`, `[f2]`) no cambiaron: se siguen redondeando. No quedó ningún marcador sin resolver.
-
-**Sin comprobar:** que el juego muestre el valor truncado. Es la regla que fija la US-17 y no se contrastó con una captura. Para verificarlo alcanza con mirar uno de estos conos en S2 dentro del juego.
 
 ## Valores que cambiaron
 
@@ -52,5 +58,5 @@ Los valores que piden decimales (`[f1]`, `[f2]`) no cambiaron: se siguen redonde
 | 1. Un solo intérprete de marcadores, en `core/utils/game-text.ts` | Cumple |
 | 2. `FlashValue` y `GameText` compartidos; el destello respeta `prefers-reduced-motion` | Cumple |
 | 3. Los conos resaltan el daño elemental; sin `renderPassive`, `.lc-val` ni `.skill-val` | Cumple |
-| 4. Los valores coinciden y los que cambian están listados | Cumple, con esta lista |
+| 4. Los valores coinciden y los que cambian están listados | Cumple, con esta lista y la corrección de arriba |
 | 5. Tests del intérprete movidos y ampliados | Cumple |
