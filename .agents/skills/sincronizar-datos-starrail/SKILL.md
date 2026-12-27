@@ -27,7 +27,7 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 ## Orden
 
 `promotion_materials`, `exp_materials` y las tablas de dominios/enemigos tienen FK a `items`, por eso el orden es:
-**items → progression → characters → team-stats → light-cones → relics → domains** (`team-stats` tiene FK a `characters`). Con el backend levantado:
+**items → progression → characters → light-cones → relics → domains → team-stats** (`team-stats` tiene FK a `characters`; va último para que una falla de su fuente no frene a los demás). Con el backend levantado:
 
 ```bash
 ./scripts/sync-all.sh            # usa http://localhost:3000
@@ -197,8 +197,10 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
     de la entrada `"12"`) y `builds.json` (velocidad y energía; solo la fila total, `special_role` vacío o `ALL`).
   - De MocStats: `characters.json` (slug -> ID del juego; los Trazacaminos usan los IDs impares 8001..8009, y con un slug repetido gana el ID más bajo)
     y `versions/config.json` (fecha de recolección `dd/mm/aaaa` y fase de la MoC, que puede ser `null`).
-- Grupos: los nombres de la fuente engañan. Describen al equipo, no al personaje: sin sufijo = `E0` (ningún 5★ limitado tiene eidolones), `_c1`/`_e1` =
+- Grupos: los nombres de la fuente engañan. Clasifican cada equipo con sus eidolones y los de OTRO equipo que el jugador usó en el mismo piso
+  (`check_whale` + `get_side_comp`; de los tres lados de la MoC solo cuenta dos): sin sufijo = `E0` (ningún 5★ limitado tiene eidolones), `_c1`/`_e1` =
   `E1_E2` (alguno tiene E1 o E2 y ninguno más), `_c6`/`_e6` = `E3_E6` (alguno tiene E3 o más).
+- `energy_regen` es lo que se suma a la base de 100 % (24.4 = 124,4 % en total).
 - Reglas: 99,99 rondas = sin dato (`null`); solo se guardan equipos (uso × jugadores) y compañeros (`app_flat`) con al menos 10 usos en su grupo, y
   promedios con velocidad > 0 y al menos 10 jugadores; el relleno `-` de `duo_usages` se salta. Un equipo repetido con los mismos 4 personajes en otro
   orden se guarda una vez (gana más uso, luego menos rondas, luego el primero de la fuente). Si un personaje no existe en la base (o no tiene ID en la
@@ -280,7 +282,8 @@ sirve para los sync: el contenido curado (`PUT /tiers/:mode`, `PUT /characters/:
 - Error de FK → se corrió fuera de orden; volvé a correr `sync-all.sh` completo.
 - `function unaccent does not exist` al filtrar → `CREATE EXTENSION IF NOT EXISTS unaccent;` en la base.
 - `502` de team-stats → el mensaje nombra el archivo (Hugging Face o GitHub caído, versión nueva con otro formato); no se tocó nada, reintentá más tarde.
-  Si dice "parece incompleta", la recolección trajo menos de 150 equipos, 400 compañeros o 30 promedios (`MIN_IMPORT` en `team-stats.service.ts`).
+  Si dice "parece incompleta", la recolección trajo menos de 150 equipos, 400 compañeros o 30 promedios (`MIN_IMPORT` en `team-stats.service.ts`) o algún grupo vacío.
+  Si dice "más vieja que la guardada", la fuente retiró su última recolección: se conserva la que hay.
 - `502` de progression o domains con `429` de GitLab en el log → esperá unos minutos y retomá con
   `./scripts/sync-all.sh --desde <paso>`; lo ya bajado se sirve desde la caché.
 - Timeout → el script ya usa `--max-time 900`; revisá la red hacia raw.githubusercontent.com.

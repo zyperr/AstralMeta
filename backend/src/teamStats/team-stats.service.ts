@@ -17,6 +17,7 @@ import {
   SourceShapeError,
   TEAM_GROUPS,
   type TeamGroup,
+  compareVersions,
   parseCharacterIds,
   parseDuos,
   parsePlayStats,
@@ -49,7 +50,7 @@ export const SYNC_LOCK_KEY = 1_400_014;
 const INSERT_CHUNK = 1000;
 /**
  * Con menos filas la fuente se toma por incompleta y no se reemplaza nada. Es menos de la mitad de
- * la recolección más chica del formato actual (4.2.3: 326 equipos, 960 compañeros, 61 promedios).
+ * lo mínimo que trajo el formato actual, que existe desde la 4.6.2 (432 equipos, 1219 compañeros, 63 promedios).
  */
 export const MIN_IMPORT = { teams: 150, partners: 400, playStats: 30 };
 
@@ -192,6 +193,14 @@ export class TeamStatsService {
       );
     }
 
+    // Si la fuente retira la última recolección, no se vuelve a una más vieja.
+    const stored = await this.snapshotRepo.findOne({ where: { id: 1 } });
+    if (stored && compareVersions(version, stored.version) < 0) {
+      throw bad(
+        `La fuente solo ofrece la recolección ${version}, más vieja que la guardada (${stored.version}); se conservan los datos anteriores`,
+      );
+    }
+
     const base = `${HF_FILES_URL}/${version}`;
     const [duosRaw, demographicRaw, buildsRaw, charactersRaw, configRaw] =
       await Promise.all([
@@ -270,6 +279,18 @@ export class TeamStatsService {
         .join(', ');
       throw bad(
         `La recolección ${version} parece incompleta: ${detalle}; se conservan los datos anteriores`,
+      );
+    }
+
+    // La fuente rellena con ceros lo que no pudo calcular: un grupo vacío no es un dato.
+    const emptyGroups = TEAM_GROUPS.filter(
+      (group) =>
+        !teams.some((t) => t.group === group) ||
+        !partners.some((p) => p.group === group),
+    );
+    if (emptyGroups.length) {
+      throw bad(
+        `La recolección ${version} parece incompleta: sin equipos o compañeros en ${emptyGroups.join(', ')}; se conservan los datos anteriores`,
       );
     }
 

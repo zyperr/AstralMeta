@@ -10,7 +10,7 @@ import {
 import { Character } from '../../entities/character.entity.js';
 import type { TeamGroup } from '../utils/team-stats-parsers.js';
 
-/** Compañero de un personaje en un grupo de eidolones del equipo (duo_usages.json). */
+/** Compañero de un personaje en un grupo de eidolones (duo_usages.json). */
 @Entity('character_partners')
 export class CharacterPartner {
   @PrimaryColumn({ type: 'int' })

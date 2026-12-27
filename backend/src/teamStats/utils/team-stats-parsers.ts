@@ -13,7 +13,7 @@ export const MIN_USES = 10;
 /** La fuente usa 99,99 rondas para decir "sin dato" (R3). */
 const NO_DATA_ROUNDS = 99.99;
 
-/** Sufijos de los campos de la fuente para cada grupo de eidolones del equipo. */
+/** Sufijos de los campos de la fuente para cada grupo de eidolones. */
 const TEAM_FIELDS: Record<TeamGroup, { rate: string; rounds: string }> = {
   E0: { rate: 'app_rate', rounds: 'avg_round' },
   E1_E2: { rate: 'app_rate_c1', rounds: 'avg_round_c1' },
@@ -49,7 +49,8 @@ export interface ParsedPartner {
 export interface ParsedPlayStat {
   character_id: number;
   speed: number;
-  energy_regen: number | null;
+  /** Porcentaje que se suma a la base de 100 % (24.4 = +24,4 %). */
+  energy_regen: number;
 }
 
 export interface ParsedSnapshotInfo {
@@ -385,10 +386,11 @@ export function parsePlayStats(
       typeof row.char !== 'string' ||
       typeof row.special_role !== 'string' ||
       !isNumber(row.speed) ||
+      !isNumber(row.energy_regen) ||
       !isNumber(row.sample_size_players_moc)
     ) {
       throw new SourceShapeError(
-        `builds.json: la fila ${i} no trae char, special_role, speed o sample_size_players_moc`,
+        `builds.json: la fila ${i} no trae char, special_role, speed, energy_regen o sample_size_players_moc`,
       );
     }
     if (row.special_role !== '' && row.special_role !== 'ALL') return;
@@ -399,7 +401,7 @@ export function parsePlayStats(
     const candidate = {
       character_id: characterId,
       speed: row.speed,
-      energy_regen: isNumber(row.energy_regen) ? row.energy_regen : null,
+      energy_regen: row.energy_regen,
       sample: row.sample_size_players_moc,
       all: row.special_role === 'ALL',
     };

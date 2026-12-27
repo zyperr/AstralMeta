@@ -11,7 +11,7 @@ import { Character } from '../../entities/character.entity.js';
 import type { TeamGroup } from '../utils/team-stats-parsers.js';
 
 /**
- * Un equipo de 4 personajes de la Memoria del Caos en un grupo de eidolones del equipo
+ * Un equipo de 4 personajes de la Memoria del Caos en un grupo de eidolones
  * (E0, E1_E2, E3_E6). Los personajes van en el orden de la fuente.
  */
 @Entity('team_usages')
