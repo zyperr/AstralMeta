@@ -9,6 +9,7 @@ export const CACHE_TAGS = {
   progression: "progression",
   materials: "materials",
   tiers: "tiers",
+  teamStats: "team-stats",
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
