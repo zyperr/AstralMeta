@@ -2,12 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "../../../../core/services/session.service";
 import type { SearchParams } from "../../../../core/utils/search-params";
-import { BuildSection } from "../../../../features/admin/components/BuildSection";
+import { BuildEditor } from "../../../../features/admin/components/BuildEditor";
 import { CharacterScreen } from "../../../../features/admin/components/CharacterScreen";
-import { SummaryBlocked } from "../../../../features/admin/components/SummaryBlocked";
+import { EditorBlocked } from "../../../../features/admin/components/EditorBlocked";
 import { SummaryEditor } from "../../../../features/admin/components/SummaryEditor";
-import { loadEditableContent } from "../../../../features/admin/services/content.service";
+import type { PanelCharacter } from "../../../../features/admin/interfaces/content-status.interface";
+import {
+  getBuildCatalog,
+  getMainStatOptions,
+  loadEditableContent,
+} from "../../../../features/admin/services/content.service";
 import { getPanelStatus } from "../../../../features/admin/services/panel-status.service";
+import { readBuildDraft } from "../../../../features/admin/utils/build-draft";
 import { parseCharacterId, parseSection } from "../../../../features/admin/utils/character-section";
 import { readSummaryDraft } from "../../../../features/admin/utils/summary-draft";
 
@@ -33,6 +39,52 @@ export async function generateMetadata({
   return { title: `${section} de ${character.name}` };
 }
 
+async function loadSummary(characterId: number) {
+  const content = await loadEditableContent({ kind: "summary", characterId });
+  if (!content) return null;
+  const { raw, version } = content;
+  return { section: "resumen" as const, read: readSummaryDraft(raw), version };
+}
+
+async function loadBuild(characterId: number) {
+  const [content, catalog, mainStatOptions] = await Promise.all([
+    loadEditableContent({ kind: "builds", characterId }),
+    getBuildCatalog(),
+    getMainStatOptions(),
+  ]);
+  if (!content) return null;
+  const { raw, version } = content;
+  return { section: "build" as const, read: readBuildDraft(raw), version, catalog, mainStatOptions };
+}
+
+type SectionContent = NonNullable<Awaited<ReturnType<typeof loadSummary | typeof loadBuild>>>;
+
+// Las key no llevan la versión: un refresco no debe pisar lo que se está escribiendo.
+function renderEditor(content: SectionContent, { id, path, pathLabel }: PanelCharacter) {
+  if (content.section === "resumen") {
+    const { read, version } = content;
+    return read.ok ? (
+      <SummaryEditor key={`${id}-resumen`} characterId={id} initial={read.draft} version={version} />
+    ) : (
+      <EditorBlocked section="resumen" reasons={read.reasons} />
+    );
+  }
+  const { read, version, catalog, mainStatOptions } = content;
+  return read.ok ? (
+    <BuildEditor
+      key={`${id}-build`}
+      characterId={id}
+      path={path && { id: path, label: pathLabel }}
+      catalog={catalog}
+      mainStatOptions={mainStatOptions}
+      initial={read.draft}
+      version={version}
+    />
+  ) : (
+    <EditorBlocked section="build" reasons={read.reasons} />
+  );
+}
+
 export default async function CharacterEditorPage({ params, searchParams }: CharacterEditorPageProps) {
   await requireAdmin();
   const characterId = parseCharacterId((await params).id);
@@ -41,34 +93,19 @@ export default async function CharacterEditorPage({ params, searchParams }: Char
 
   const [status, content] = await Promise.all([
     getPanelStatus(),
-    section === "resumen" ? loadEditableContent({ kind: "summary", characterId }) : undefined,
+    section === "resumen" ? loadSummary(characterId) : loadBuild(characterId),
   ]);
   const character = status.characters.find((item) => item.id === characterId);
-  if (!character || content === null) notFound();
-
-  // Sin contenido pedido, la sección es la de build.
-  const summary = content && { ...readSummaryDraft(content.raw), version: content.version };
+  if (!character || !content) notFound();
 
   return (
     <CharacterScreen
       character={character}
       characters={status.characters}
       section={section}
-      hasPublishBar={summary?.ok === true}
+      hasPublishBar={content.read.ok}
     >
-      {!summary ? (
-        <BuildSection />
-      ) : summary.ok ? (
-        // Sin la versión en la key: un refresco no debe pisar lo que se está escribiendo.
-        <SummaryEditor
-          key={`${characterId}-resumen`}
-          characterId={characterId}
-          initial={summary.draft}
-          version={summary.version}
-        />
-      ) : (
-        <SummaryBlocked reasons={summary.reasons} />
-      )}
+      {renderEditor(content, character)}
     </CharacterScreen>
   );
 }

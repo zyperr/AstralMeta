@@ -1,6 +1,6 @@
 # US-07: Panel de administración
 
-- **Estado:** aprobada el 2026-12-26 (especificación y diseño visual); en implementación
+- **Estado:** aprobada el 2026-12-26 (especificación y diseño visual); en implementación, falta T6
 - **Fecha:** 2026-12-26
 - **Depende de:** US-08 (autenticación y roles), ya en `desarrollo`
 
@@ -141,7 +141,7 @@ Se elige un tier de destino y cada toque en "Sin asignar" agrega un personaje al
 | T2 ✅ | Web: estructura y encabezado del panel, Contenido con la lista de personajes, lectura sin caché, base de guardado y aviso de cambios sin guardar | R1–R3, R5, R6, R11, R16–R20 | T1 |
 | T3 ✅ | Editor de tier list | R7–R10, R21 | T2 |
 | T4 ✅ | Pantalla de personaje y editor de resumen | R11, R14, R15 | T2 |
-| T5 | Editor de builds | R12, R13, R15, R21 | T4 |
+| T5 ✅ | Editor de builds | R12, R13, R15, R21 | T4 |
 | T6 | Documentación e integración completa | todos | T3, T5 |
 
 R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
@@ -162,16 +162,10 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 - No queda registro de quién cambió qué.
 - Si un cono o set guardado desaparece de la base tras un sync, la API ya lo omite al leer y el siguiente guardado lo elimina.
 
-## Pendiente: editor de builds (T5)
+## Editor de builds (T5): hecho el 2026-12-27
 
-En pausa desde el 2026-12-26: la iteración actual termina con T3 y T4. T5 y T6 quedan para la próxima.
+- El panel lee y relee la build por `GET /admin/characters/:id/builds`, con la sesión. Si trae `issues`, el editor no se abre y muestra los motivos; la acción de publicar lo vuelve a comprobar, porque un sync puede cambiar las opciones con el editor abierto (R21).
+- Con la edición bloqueada, el panel no puede reparar la build: hay que sincronizar las reliquias o corregir los datos guardados con un `PUT /characters/:id/builds`.
+- El orden se cambia dentro de cada prioridad. Al cambiar de prioridad, el ítem pasa al final de la nueva.
 
-**Resuelto en el backend (R21), 2026-12-27:** `GET /admin/characters/:id/builds` devuelve `issues` (ver §3). Los conos y sets que desaparecen tras un sync siguen como límite aceptado (§6).
-
-Problema original: al leer un personaje, la API omite las estadísticas principales guardadas que ya no están entre las opciones de su ranura, y las omite todas si no hay reliquias sincronizadas. El editor no puede detectarlo y, como el `PUT` reemplaza todo, publicar las borraría sin aviso. La API debe informar al panel qué datos guardados no son válidos, para que el editor bloquee la publicación y lo diga.
-
-Al retomar:
-
-1. ~~Corregir la lectura en el backend, con tests.~~ Hecho.
-2. Construir el editor en la sección "Build" de `/admin/personajes/[id]`, sobre la base de publicación existente, leyendo de `GET /admin/characters/:id/builds`.
-3. Completar T6 (documentación y prueba integral) y pasar el jurado final sobre toda la US-07.
+**Falta T6:** documentación, prueba integral con sesión real (publicar, conflicto y borrar) y jurado final sobre toda la US-07.

@@ -1,7 +1,10 @@
 import "server-only";
 import { privateFetch } from "../../../core/services/private-api.service";
+import { getSessionToken } from "../../../core/services/session.service";
 import { ServiceUnavailableError } from "../../../core/utils/service-unavailable";
+import type { BuildCatalog } from "../interfaces/build-draft.interface";
 import type { PublishTarget } from "../interfaces/publish.interface";
+import { parseLightCones, parseRelicSets } from "../utils/build-draft";
 import { canonicalFromApi, contentVersion } from "../utils/content-version";
 import { parseMainStatOptions, type MainStatSlotOptions } from "../utils/main-stat-options";
 import { TIER_MODES } from "../utils/tier-modes";
@@ -13,14 +16,19 @@ export type ContentRead =
   | { status: "missing"; body: unknown };
 
 function contentPath(target: PublishTarget): string {
-  if (target.kind !== "tiers") return `characters/${target.characterId}`;
+  if (target.kind === "builds") return `admin/characters/${target.characterId}/builds`;
+  if (target.kind === "summary") return `characters/${target.characterId}`;
   const mode = TIER_MODES.find((item) => item.id === target.mode)!;
   return `tiers?${new URLSearchParams({ mode: mode.api })}`;
 }
 
-/** Contenido tal como está ahora (GET público, sin caché). En un 404 devuelve el cuerpo del error. */
+/**
+ * Contenido tal como está ahora, sin caché. En un 404 devuelve el cuerpo del error. Las builds se
+ * leen con la sesión, porque su ruta avisa qué datos guardados omitió (R21); el resto es público.
+ */
 export async function readContent(target: PublishTarget): Promise<ContentRead> {
-  const res = await privateFetch(contentPath(target), { method: "GET" });
+  const token = target.kind === "builds" ? await getSessionToken() : null;
+  const res = await privateFetch(contentPath(target), { method: "GET", ...(token && { token }) });
   if (!res || (!res.ok && res.status !== 404)) throw new ServiceUnavailableError(UNREADABLE);
 
   const body: unknown = await res.json().catch(() => undefined);
@@ -34,8 +42,8 @@ export async function readContent(target: PublishTarget): Promise<ContentRead> {
 }
 
 /**
- * Lo que abre un editor: la respuesta sin filtrar (el modo de la tier list, o el personaje completo)
- * y su versión, para publicar después. Null si no existe.
+ * Lo que abre un editor: la respuesta sin filtrar (el modo de la tier list, las builds del panel o
+ * el personaje completo) y su versión, para publicar después. Null si no existe.
  */
 export async function loadEditableContent(
   target: PublishTarget,
@@ -44,10 +52,23 @@ export async function loadEditableContent(
   return content.status === "found" ? { raw: content.raw, version: content.version } : null;
 }
 
-export async function getMainStatOptions(): Promise<MainStatSlotOptions[]> {
-  const res = await privateFetch("builds/main-stat-options", { method: "GET" });
+async function readCatalog<T>(path: string, parse: (body: unknown) => T | null): Promise<T> {
+  const res = await privateFetch(path, { method: "GET" });
   const body: unknown = res?.ok ? await res.json().catch(() => undefined) : undefined;
-  const options = parseMainStatOptions(body);
-  if (!options) throw new ServiceUnavailableError(UNREADABLE);
-  return options;
+  const items = parse(body);
+  if (!items) throw new ServiceUnavailableError(UNREADABLE);
+  return items;
+}
+
+/** Conos, sets y ornamentos que se pueden recomendar. 500 es el máximo por página de la API. */
+export async function getBuildCatalog(): Promise<BuildCatalog> {
+  const [light_cone, sets] = await Promise.all([
+    readCatalog("light-cones?limit=500", parseLightCones),
+    readCatalog("relics/sets?limit=500", parseRelicSets),
+  ]);
+  return { light_cone, ...sets };
+}
+
+export function getMainStatOptions(): Promise<MainStatSlotOptions[]> {
+  return readCatalog("builds/main-stat-options", parseMainStatOptions);
 }

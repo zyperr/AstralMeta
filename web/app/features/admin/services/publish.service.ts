@@ -6,6 +6,7 @@ import { CACHE_TAGS } from "../../../core/utils/cache-tags";
 import { ServiceUnavailableError } from "../../../core/utils/service-unavailable";
 import type { PublishResult, PublishTarget } from "../interfaces/publish.interface";
 import { apiErrorMessages } from "../utils/api-messages";
+import { omittedData } from "../utils/build-draft";
 import { canonicalFromApi, canonicalFromBody, contentVersion } from "../utils/content-version";
 import { parsePublishRequest } from "../utils/publish-request";
 import { TIER_MODES } from "../utils/tier-modes";
@@ -44,6 +45,10 @@ export async function publishContent(input: unknown): Promise<PublishResult> {
   if (current.status === "missing") {
     return { status: "invalid", messages: apiErrorMessages(current.body) };
   }
+
+  // La versión no incluye lo que la API omitió: se comprueba aparte, antes de dar nada por guardado.
+  const omitted = target.kind === "builds" ? omittedData(current.raw) : [];
+  if (omitted.length > 0) return { status: "invalid", messages: omitted };
 
   const tag = target.kind === "tiers" ? CACHE_TAGS.tiers : CACHE_TAGS.characters;
   const desired = contentVersion(canonicalFromBody(request));

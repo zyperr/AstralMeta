@@ -1,54 +1,15 @@
 import type { Ref } from "react";
 import type { TierRank } from "../../../core/utils/tier-style";
-import { FOCUS_RING } from "../../../core/utils/ui";
 import type { PanelCharacter } from "../interfaces/content-status.interface";
 import type { TierPlace } from "../interfaces/tier-editor.interface";
 import { TIER_ORDER } from "../utils/publish-request";
 import { placeDetail } from "../utils/tier-labels";
 import { CharacterFace } from "./CharacterFace";
+import { IconButton } from "./IconButton";
 import { PANEL_BUTTON } from "./panel-ui";
 import { TierSegmented } from "./TierSegmented";
 
 const TARGETS = TIER_ORDER.map((tier) => ({ value: tier, text: tier, name: `Mover a: ${tier}` }));
-
-const ICON_BUTTON = `grid size-11 flex-none place-items-center rounded-xs border border-line text-soft not-aria-disabled:hover:border-brass not-aria-disabled:hover:text-ivory aria-disabled:cursor-default aria-disabled:border-dashed aria-disabled:text-faint ${FOCUS_RING}`;
-
-const ICONS = {
-  previous: "M15 9H3M8 4L3 9l5 5",
-  next: "M3 9h12M10 4l5 5-5 5",
-  close: "M4 4l10 10M14 4L4 14",
-};
-
-interface IconButtonProps {
-  icon: keyof typeof ICONS;
-  label: string;
-  /** En un extremo: se marca con aria-disabled, no disabled, para no perder el foco. */
-  inactive?: boolean;
-  onClick: () => void;
-}
-
-function IconButton({ icon, label, inactive, onClick }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-disabled={inactive}
-      aria-label={label}
-      title={label}
-      className={ICON_BUTTON}
-    >
-      <svg
-        viewBox="0 0 18 18"
-        aria-hidden="true"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-[18px] fill-none stroke-current stroke-[1.8]"
-      >
-        <path d={ICONS[icon]} />
-      </svg>
-    </button>
-  );
-}
 
 interface TierMoveBarProps {
   character: PanelCharacter;

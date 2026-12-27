@@ -101,10 +101,10 @@ const CASES: {
   {
     name: "builds",
     target: buildsTarget,
-    get: stored,
+    get: { ...builds([1], "3.7"), issues: [] },
     request: {
       target: buildsTarget,
-      version: versionOf(buildsTarget, stored),
+      version: versionOf(buildsTarget, builds([1], "3.7")),
       body: {
         patch: "3.8",
         builds: [{ kind: "light_cone", itemId: 2, priority: "S", position: 1 }],
@@ -112,7 +112,7 @@ const CASES: {
       },
     },
     saved: builds([2], "3.8"),
-    after: { ...stored, builds: builds([2], "3.8") },
+    after: { ...builds([2], "3.8"), issues: [] },
     path: "characters/1001/builds",
     tag: "characters",
   },
@@ -150,6 +150,30 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("publishContent: builds", () => {
+  const { request: buildsRequest } = CASES[1];
+
+  it("relee por la ruta del panel con la sesión", async () => {
+    api({ get: json({ ...builds([1], "3.7"), issues: [] }), put: json(builds([2], "3.8")) });
+    expect((await publishContent(buildsRequest)).status).toBe("published");
+    expect(calls()).toEqual([
+      "GET http://api.test/auth/me",
+      "GET http://api.test/admin/characters/1001/builds",
+      "PUT http://api.test/characters/1001/builds",
+    ]);
+  });
+
+  it("no publica si la API informa datos guardados que omitió", async () => {
+    // La lectura coincide con la que abrió el editor, pero publicar borraría lo omitido.
+    api({ get: json({ ...builds([1], "3.7"), issues: ["Torso: dato no válido"] }) });
+    expect(await publishContent(buildsRequest)).toEqual({
+      status: "invalid",
+      messages: ["Torso: dato no válido"],
+    });
+    expect(calls().some((call) => call.startsWith("PUT"))).toBe(false);
+  });
 });
 
 describe("publishContent: sesión", () => {
