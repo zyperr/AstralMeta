@@ -64,7 +64,9 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback((discard: () => void) => {
     editors.current.add(discard);
+    // Un permiso para salir vale solo para la salida confirmada, no para los cambios siguientes.
     unloadAllowed.current = false;
+    allowedKey.current = null;
     setDirty(true);
     return () => {
       editors.current.delete(discard);

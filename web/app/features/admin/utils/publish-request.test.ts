@@ -253,3 +253,22 @@ describe("parsePublishRequest: resumen", () => {
     expect(messages(summary({ [field]: ["a", "b", "c", "d", "e"] }))).toEqual([TOO_MANY]);
   });
 });
+
+describe("sentVersions", () => {
+  const input = { target: { kind: "summary", characterId: 1 }, version: "a".repeat(64), body: { patch: "3.8", pros: ["a"], cons: [] } };
+
+  it("acepta hasta 5 versiones y es opcional", () => {
+    const sentVersions = Array.from({ length: 5 }, () => "b".repeat(64));
+    const parsed = parsePublishRequest({ ...input, sentVersions });
+    expect(parsed.ok && parsed.request.sentVersions).toEqual(sentVersions);
+    const without = parsePublishRequest(input);
+    expect(without.ok && "sentVersions" in without.request).toBe(false);
+  });
+
+  it.each([["b".repeat(64)], [["corta"]], [[1]], [Array.from({ length: 6 }, () => "b".repeat(64))]])(
+    "rechaza %j",
+    (sentVersions) => {
+      expect(parsePublishRequest({ ...input, sentVersions }).ok).toBe(false);
+    },
+  );
+});

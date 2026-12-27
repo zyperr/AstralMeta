@@ -57,7 +57,8 @@ export async function publishContent(input: unknown): Promise<PublishResult> {
     updateTag(tag);
     return { status: "published", version: desired };
   }
-  if (current.version !== request.version) return { status: "conflict" };
+  const known = [request.version, ...(request.sentVersions ?? [])];
+  if (!known.includes(current.version)) return { status: "conflict" };
 
   const res = await privateFetch(putPath(target), { method: "PUT", token, body: request.body });
   if (res?.ok) {
@@ -74,5 +75,5 @@ export async function publishContent(input: unknown): Promise<PublishResult> {
   // Puede haberse guardado igualmente. Con perfil, revalidateTag no vuelve a renderizar el panel:
   // si la API sigue caída, el error reemplazaría al editor y se perdería el borrador.
   revalidateTag(tag, "max");
-  return { status: "uncertain" };
+  return { status: "uncertain", version: desired };
 }

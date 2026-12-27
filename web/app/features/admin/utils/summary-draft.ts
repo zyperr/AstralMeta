@@ -75,7 +75,9 @@ export function readSummaryDraft(raw: unknown): SummaryRead {
 }
 
 export function normalizeSummary({ patch, pros, cons }: SummaryDraft): SummaryDraft {
-  const clean = (list: string[]) => list.map((text) => text.trim()).filter(Boolean);
+  // Un texto pegado puede traer tabulaciones: guardadas, bloquearían el editor (ver UNEDITABLE).
+  const clean = (list: string[]) =>
+    list.map((text) => text.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim()).filter(Boolean);
   return { patch, pros: clean(pros), cons: clean(cons) };
 }
 

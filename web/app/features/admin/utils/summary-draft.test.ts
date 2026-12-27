@@ -88,6 +88,12 @@ describe("normalizeSummary e isSummaryEmpty", () => {
     );
   });
 
+  it("cambia tabulaciones y caracteres de control por un espacio: el editor no podría reabrirlos", () => {
+    const clean = normalizeSummary(draft({ pros: ["uno\tdos\u2028tres\u0007"] }));
+    expect(clean.pros).toEqual(["uno dos tres"]);
+    expect(readSummaryDraft({ summary: clean })).toEqual({ ok: true, draft: clean });
+  });
+
   it("solo está vacío sin pros ni contras", () => {
     expect(isSummaryEmpty(draft())).toBe(true);
     expect(isSummaryEmpty(draft({ cons: ["a"] }))).toBe(false);

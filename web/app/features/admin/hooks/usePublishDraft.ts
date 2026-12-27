@@ -7,6 +7,7 @@ import type { ClearDraftButtonProps } from "../components/ClearDraftButton";
 import type { PublishBarProps } from "../components/PublishBar";
 import { useLeaveGuard, useUnsavedChanges } from "../components/UnsavedChanges";
 import type { PublishRequest, PublishResult } from "../interfaces/publish.interface";
+import { MAX_SENT_VERSIONS } from "../utils/publish-request";
 import {
   clearStep,
   hasChanges,
@@ -75,6 +76,8 @@ export function usePublishDraft<D extends { patch: string }>({
   const [confirm, setConfirm] = useState<PublishBarProps["confirm"]>(null);
 
   const inFlight = useRef(false);
+  /** Lo enviado sin respuesta: si resulta que se guardó, no es un conflicto con otra persona. */
+  const sentVersions = useRef<string[]>([]);
   const focusPublish = useRef(false);
   const patchRef = useRef<HTMLInputElement>(null);
   const publishRef = useRef<HTMLButtonElement>(null);
@@ -127,14 +130,21 @@ export function usePublishDraft<D extends { patch: string }>({
 
     let result: PublishResult;
     try {
-      result = await publishContentAction(toRequest(sent, published.version));
+      result = await publishContentAction({
+        ...toRequest(sent, published.version),
+        sentVersions: sentVersions.current,
+      });
     } catch {
       result = { status: "uncertain" };
     }
 
     inFlight.current = false;
     setPublishing(false);
+    if (result.status === "uncertain" && result.version) {
+      sentVersions.current = [...sentVersions.current, result.version].slice(-MAX_SENT_VERSIONS);
+    }
     if (result.status === "published") {
+      sentVersions.current = [];
       setPublished({ value: sent, version: result.version });
       setDraft((current) => settleDraft(current, sent, clean));
     }

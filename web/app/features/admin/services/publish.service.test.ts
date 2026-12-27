@@ -134,6 +134,8 @@ const CASES: {
 
 const [tiersCase, , summaryCase] = CASES;
 const { request } = summaryCase;
+/** La versión de lo que envía `request`. */
+const sentVersion = versionOf(summaryTarget, summaryCase.saved);
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -313,14 +315,40 @@ describe("publishContent: envío", () => {
     ["responde 502", status(502)],
   ])("si el PUT %s no se sabe si se guardó", async (_, put) => {
     api({ get: json(summaryCase.get), put });
-    expect(await publishContent(request)).toEqual({ status: "uncertain" });
+    expect(await publishContent(request)).toEqual({ status: "uncertain", version: sentVersion });
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([["characters", "max"]]);
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it("tras un resultado incierto que sí guardó, publicar más cambios no da un conflicto falso", async () => {
+    const next: PublishRequest = {
+      target: summaryTarget,
+      version: request.version,
+      body: summary(["Después", "Otro"]),
+    };
+    const saved = { summary: summary(["Después", "Otro"]) };
+    api({ get: json(summaryCase.after), put: json(saved) });
+
+    expect(await publishContent({ ...next, sentVersions: [sentVersion] })).toEqual({
+      status: "published",
+      version: versionOf(summaryTarget, saved),
+    });
+  });
+
+  it("si lo guardado no es de este editor, sigue siendo un conflicto", async () => {
+    const next: PublishRequest = {
+      target: summaryTarget,
+      version: request.version,
+      body: summary(["Después", "Otro"]),
+    };
+    api({ get: json({ ...stored, summary: summary(["De otra persona"]) }) });
+    expect(await publishContent({ ...next, sentVersions: [sentVersion] })).toEqual({ status: "conflict" });
+    expect(calls().some((call) => call.startsWith("PUT"))).toBe(false);
+  });
+
   it("reintentar tras un resultado incierto que sí guardó da publicado sin otro PUT", async () => {
     api({ get: json(summaryCase.get), put: down });
-    expect(await publishContent(request)).toEqual({ status: "uncertain" });
+    expect(await publishContent(request)).toEqual({ status: "uncertain", version: sentVersion });
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([["characters", "max"]]);
     expect(updateTag).not.toHaveBeenCalled();
 

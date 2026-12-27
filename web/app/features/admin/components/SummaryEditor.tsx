@@ -88,11 +88,11 @@ function PointColumn({
               >
                 {sign}
               </span>
+              {/* Sin maxLength: cortaría en silencio un texto pegado. Al publicar se avisa si se pasa. */}
               <input
                 id={`${id}-${index}`}
                 value={point}
                 onChange={(event) => onChange(index, event.target.value)}
-                maxLength={MAX_SUMMARY_POINT_LENGTH}
                 autoComplete="off"
                 aria-label={`${noun} ${index + 1}`}
                 aria-describedby={`${id}-${index}-cuenta`}
@@ -116,7 +116,9 @@ function PointColumn({
               </button>
               <span
                 id={`${id}-${index}-cuenta`}
-                className="col-start-2 font-mono text-[13px] text-mute"
+                className={`col-start-2 font-mono text-[13px] ${
+                  pointLength(point) > MAX_SUMMARY_POINT_LENGTH ? "text-(--admin-error)" : "text-mute"
+                }`}
               >
                 {pointLength(point)}/{MAX_SUMMARY_POINT_LENGTH}
               </span>

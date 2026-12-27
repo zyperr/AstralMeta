@@ -150,6 +150,13 @@ function parseSummary({ pros, cons }: Fields): Content<SummaryBody> {
   };
 }
 
+/** Cuántos envíos sin respuesta recuerda el editor. */
+export const MAX_SENT_VERSIONS = 5;
+
+function isVersion(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+}
+
 const PARSERS = { tiers: parseTiers, builds: parseBuilds, summary: parseSummary };
 
 /**
@@ -162,8 +169,18 @@ export function parsePublishRequest(
   const invalid = { ok: false as const, messages: [BAD_REQUEST] };
   if (!isFields(input)) return invalid;
   const target = parseTarget(input.target);
-  const { version, body } = input;
-  if (!target || typeof version !== "string" || !/^[0-9a-f]{64}$/.test(version)) return invalid;
+  const { version, sentVersions, body } = input;
+  if (!target || !isVersion(version)) return invalid;
+  if (
+    sentVersions !== undefined &&
+    !(
+      Array.isArray(sentVersions) &&
+      sentVersions.length <= MAX_SENT_VERSIONS &&
+      sentVersions.every(isVersion)
+    )
+  ) {
+    return invalid;
+  }
   if (!isFields(body)) return invalid;
 
   const parsed = PARSERS[target.kind](body);
@@ -176,6 +193,11 @@ export function parsePublishRequest(
   }
 
   // El cuerpo salió del parser que corresponde a target.kind: TypeScript no puede relacionarlos.
-  const request = { target, version, body: { patch, ...parsed.content } } as PublishRequest;
+  const request = {
+    target,
+    version,
+    ...(sentVersions !== undefined && { sentVersions }),
+    body: { patch, ...parsed.content },
+  } as PublishRequest;
   return { ok: true, request };
 }
