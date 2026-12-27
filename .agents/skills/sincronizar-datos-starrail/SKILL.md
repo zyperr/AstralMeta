@@ -27,7 +27,7 @@ con `https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/`. Los tipos d
 ## Orden
 
 `promotion_materials`, `exp_materials` y las tablas de dominios/enemigos tienen FK a `items`, por eso el orden es:
-**items → progression → characters → light-cones → relics → domains**. Con el backend levantado:
+**items → progression → characters → team-stats → light-cones → relics → domains** (`team-stats` tiene FK a `characters`). Con el backend levantado:
 
 ```bash
 ./scripts/sync-all.sh            # usa http://localhost:3000
@@ -186,6 +186,35 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   fuente bloquea al servidor, se usa otra o queda `null`.
 - Costo: el uso y los créditos de Cloudinary se ven en su dashboard, sección Usage/Billing.
 
+## Equipos y sinergias (US-14)
+
+- Fuente (no es StarRailRes ni Dimbreath): dataset [MocDataProcessed](https://huggingface.co/datasets/LvlUrArti/MocDataProcessed) de LvlUrArti (licencia MIT, pide
+  que se lo cite) en Hugging Face, más dos archivos de GitHub (`LvlUrArti/MocStats`, carpeta `data/`). Se baja con `fetch` directo (aquí no pasa por
+  `DimbreathService`), con 30 s de tiempo máximo por archivo y tope de 25 MB.
+  - Carpetas: `GET https://huggingface.co/api/datasets/LvlUrArti/MocDataProcessed/tree/main`. Se toma la versión más nueva (comparación numérica
+    por partes: `4.10.1` > `4.7.1`) que tenga `moc/comps/top_combined.json`; se prueban hasta 8 carpetas, de la más nueva a la más vieja.
+  - De esa carpeta: `moc/comps/top_combined.json` (equipos), `moc/chars/duo_usages.json` (compañeros), `moc/chars/demographic.json` (jugadores: `total`
+    de la entrada `"12"`) y `builds.json` (velocidad y energía; solo la fila total, `special_role` vacío o `ALL`).
+  - De MocStats: `characters.json` (slug -> ID del juego; los Trazacaminos usan los IDs impares 8001..8009, y con un slug repetido gana el ID más bajo)
+    y `versions/config.json` (fecha de recolección `dd/mm/aaaa` y fase de la MoC, que puede ser `null`).
+- Grupos: los nombres de la fuente engañan. Describen al equipo, no al personaje: sin sufijo = `E0` (ningún 5★ limitado tiene eidolones), `_c1`/`_e1` =
+  `E1_E2` (alguno tiene E1 o E2 y ninguno más), `_c6`/`_e6` = `E3_E6` (alguno tiene E3 o más).
+- Reglas: 99,99 rondas = sin dato (`null`); solo se guardan equipos (uso × jugadores) y compañeros (`app_flat`) con al menos 10 usos en su grupo, y
+  promedios con velocidad > 0 y al menos 10 jugadores; el relleno `-` de `duo_usages` se salta. Un equipo repetido con los mismos 4 personajes en otro
+  orden se guarda una vez (gana más uso, luego menos rondas, luego el primero de la fuente). Si un personaje no existe en la base (o no tiene ID en la
+  fuente) se omite todo el equipo o compañero y queda un warn con los slugs.
+- Tablas (migración `AddTeamStats`, todas con FK a `characters` `ON DELETE CASCADE`): `team_stat_snapshots` (una sola fila, `id` 1: versión, fase,
+  fecha de recolección, jugadores), `team_usages` (grupo `eidolon_group`, los 4 personajes en el orden de la fuente, `usage` en %, `avg_rounds`),
+  `character_partners` (PK personaje + compañero + grupo: `rate`, `avg_rounds`, `uses`) y `character_play_stats` (`speed`, `energy_regen` en %).
+  Código en `backend/src/teamStats/`; lectores puros con tests en `utils/team-stats-parsers.ts` (recortes reales en `utils/fixtures/`).
+- Endpoints: `POST /team-stats/sync` (`@AdminOrApiKey`, invalida el tag `team-stats`) y `GET /characters/:id/teams` público: por grupo (`E0`, `E1_E2`,
+  `E3_E6`, siempre los tres) hasta 5 equipos (por uso y, a igual uso, menos rondas) y 8 compañeros (por `rate`), con `snapshot` y `play_stats`
+  (`null` si no hay). Sin datos del personaje: 200 con listas vacías; personaje inexistente: 404.
+- Si falla: cualquier descarga, tiempo agotado, tamaño excesivo o forma distinta (`SourceShapeError`) responde 502 con el nombre del archivo, y también
+  si después de filtrar quedan 0 equipos o 0 compañeros. Todo se descarga y valida ANTES de la transacción, así que los datos guardados quedan
+  intactos. El reemplazo de las cuatro tablas es una sola transacción que empieza con `pg_advisory_xact_lock`: dos sync simultáneos no se mezclan,
+  el segundo espera al primero y recién entonces borra y reinserta. La fuente publica con atraso (la fase puede haber terminado); la web lo avisa.
+
 ## Sets de reliquias
 
 - Fuente: `relic_sets.json` de StarRailRes (mismo repo y carpeta `es`). Tabla `relic_sets` (id del juego, `name`, `desc_two`, `desc_four`,
@@ -239,7 +268,7 @@ sirve para los sync: el contenido curado (`PUT /tiers/:mode`, `PUT /characters/:
 ## Caché de la web
 
 - Al terminar un sync exitoso, el backend llama `POST <WEB_URL>/api/revalidate` (servicio `WebCacheService` en `backend/src/webCache/`, invocado desde los controladores) para que la web invalide al instante su caché de datos de Next (`revalidateTag` con `{ expire: 0 }`).
-- Tags: characters → `characters`, `search-index`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y domains → `materials`; relics → `characters` (los sets se ven en las builds del detalle de personaje; no entra en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
+- Tags: characters → `characters`, `search-index`; team-stats → `team-stats`; light-cones → `light-cones`, `search-index`; progression → `progression`; items y domains → `materials`; relics → `characters` (los sets se ven en las builds del detalle de personaje; no entra en el índice de búsqueda). Los nombres están en `web/app/core/utils/cache-tags.ts`: si agregás un fetch cacheado nuevo, dale tag ahí y sumalo al sync que corresponda.
 - Variables: `WEB_URL` (backend, por defecto `http://localhost:4000`) y `REVALIDATE_SECRET` (el mismo valor en el `.env` de la raíz y en `web/.env.local`).
 - Es tolerante a fallos: si la web está apagada o falta el secreto, el sync responde OK y queda un warn en el log; la web se actualizará igual cuando venza el `revalidate` (1 h, o 5 min el índice de búsqueda).
 - Ojo: el backend además cachea en memoria el índice de búsqueda 5 min (`INDEX_TTL_MS` en `globalSearch.service.ts`), así que el buscador puede tardar hasta 5 min en reflejar el sync.
@@ -250,6 +279,8 @@ sirve para los sync: el contenido curado (`PUT /tiers/:mode`, `PUT /characters/:
   (sin ella rechaza todo). Reinicialo después de editar el `.env`.
 - Error de FK → se corrió fuera de orden; volvé a correr `sync-all.sh` completo.
 - `function unaccent does not exist` al filtrar → `CREATE EXTENSION IF NOT EXISTS unaccent;` en la base.
+- `502` de team-stats → el mensaje nombra el archivo (Hugging Face o GitHub caído, versión nueva con otro formato); no se tocó nada, reintentá más tarde.
+  Si dice "parece incompleta", la recolección trajo menos de 150 equipos, 400 compañeros o 30 promedios (`MIN_IMPORT` en `team-stats.service.ts`).
 - `502` de progression o domains con `429` de GitLab en el log → esperá unos minutos y retomá con
   `./scripts/sync-all.sh --desde <paso>`; lo ya bajado se sirve desde la caché.
 - Timeout → el script ya usa `--max-time 900`; revisá la red hacia raw.githubusercontent.com.
