@@ -51,6 +51,11 @@ export interface MainStatSlotOptions {
   options: Pick<MainAffixOption, 'property' | 'name' | 'is_percent'>[];
 }
 
+/** Build del panel: la lectura pública más los mensajes de los datos guardados que omite (R21). */
+export interface AdminBuildsResult extends BuildsResult {
+  issues: string[];
+}
+
 /** Principales cargadas en el body como listas, sin las ranuras vacías ni textos vacíos. */
 function pickMainStats(
   mainStats:
@@ -189,6 +194,45 @@ export class BuildsService {
       );
     }
     return builds;
+  }
+
+  /**
+   * Lectura del panel (R21): la misma build que la pública más los datos guardados que la lectura
+   * omite y que el siguiente `PUT` borraría. El editor bloquea la publicación si `issues` no está vacía.
+   */
+  async getForAdmin(characterId: number): Promise<AdminBuildsResult> {
+    const character = await this.characterRepo.findOne({
+      where: { id: characterId },
+      relations: { promotions: true },
+    });
+    if (!character) {
+      throw new NotFoundException(
+        `No se encontró ningún personaje con el ID ${characterId}`,
+      );
+    }
+
+    const [builds, buildRows, mainStatRows] = await Promise.all([
+      this.getForCharacter(character),
+      this.buildRepo.find({ where: { character_id: characterId } }),
+      this.mainStatRepo.find({
+        where: { character_id: characterId },
+        order: { slot: 'ASC', position: 'ASC' },
+      }),
+    ]);
+    if (mainStatRows.length === 0) return { ...builds, issues: [] };
+    if (buildRows.length === 0) {
+      return {
+        ...builds,
+        issues: ['Hay estadísticas principales guardadas sin builds'],
+      };
+    }
+
+    const selected: SelectedMainStats = {};
+    for (const row of mainStatRows) {
+      (selected[row.slot] ??= []).push(row.property);
+    }
+    const issues = validateMainStats(selected, await this.loadSlotOptions());
+    return { ...builds, issues };
   }
 
   /** Opciones por ranura elegible, las mismas con las que valida `replaceForCharacter`. */

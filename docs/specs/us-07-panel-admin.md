@@ -97,6 +97,7 @@ No hay tablas ni migraciones nuevas. Los tres `PUT` conservan ruta y cuerpo.
 |---|---|
 | `GET /admin/content-status` (solo `admin`) | R5 y R11: qué falta cargar, sin pedir 94 detalles |
 | `GET /builds/main-stat-options` (público) | R13: hoy las opciones válidas solo aparecen en el texto de un error `400` |
+| `GET /admin/characters/:id/builds` (solo `admin`) | R21: la misma build que la lectura pública más `issues: string[]`, los mensajes de las principales guardadas que la lectura omite (ya no son opción de su ranura, no hay reliquias sincronizadas o están guardadas sin builds). Con `issues` no vacía, el editor bloquea la publicación y los muestra |
 | Separar los permisos: sync con clave o `admin`; contenido solo `admin` | R4. `rutas.spec.ts` lo comprueba ruta por ruta |
 | Mensajes que llegan al panel, a tuteo | Hoy dicen "No podés" y "usá" |
 
@@ -165,10 +166,12 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 
 En pausa desde el 2026-12-26: la iteración actual termina con T3 y T4. T5 y T6 quedan para la próxima.
 
-**Resolver en el backend antes de construir el editor (R21).** Al leer un personaje, la API omite las estadísticas principales guardadas que ya no están entre las opciones de su ranura, y las omite todas si no hay reliquias sincronizadas. El editor no puede detectarlo y, como el `PUT` reemplaza todo, publicar las borraría sin aviso. La API debe informar al panel qué datos guardados no son válidos, para que el editor bloquee la publicación y lo diga.
+**Resuelto en el backend (R21), 2026-12-27:** `GET /admin/characters/:id/builds` devuelve `issues` (ver §3). Los conos y sets que desaparecen tras un sync siguen como límite aceptado (§6).
+
+Problema original: al leer un personaje, la API omite las estadísticas principales guardadas que ya no están entre las opciones de su ranura, y las omite todas si no hay reliquias sincronizadas. El editor no puede detectarlo y, como el `PUT` reemplaza todo, publicar las borraría sin aviso. La API debe informar al panel qué datos guardados no son válidos, para que el editor bloquee la publicación y lo diga.
 
 Al retomar:
 
-1. Corregir la lectura en el backend, con tests.
-2. Construir el editor en la sección "Build" de `/admin/personajes/[id]`, sobre la base de publicación existente.
+1. ~~Corregir la lectura en el backend, con tests.~~ Hecho.
+2. Construir el editor en la sección "Build" de `/admin/personajes/[id]`, sobre la base de publicación existente, leyendo de `GET /admin/characters/:id/builds`.
 3. Completar T6 (documentación y prueba integral) y pasar el jurado final sobre toda la US-07.

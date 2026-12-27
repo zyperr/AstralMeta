@@ -890,6 +890,107 @@ describe('BuildsService.getForCharacter', () => {
   });
 });
 
+describe('BuildsService.getForAdmin', () => {
+  const planar = {
+    kind: 'planar',
+    item_id: 306,
+    priority: 'S',
+    position: 1,
+    note: null,
+  };
+
+  it('con datos válidos devuelve la misma build que la lectura pública y sin problemas', async () => {
+    const { service, buildRepo, mainStatRepo } = buildService({
+      sets: [{ id: 306, is_planar: true }],
+      relics: SLOT_RELICS,
+      affixes: AFFIXES,
+    });
+    buildRepo.find.mockResolvedValue([planar]);
+    mainStatRepo.find.mockResolvedValue([
+      { character_id: 1102, slot: 'BODY', property: 'CriticalChanceBase' },
+    ]);
+
+    const publica = await service.getForCharacter(seele);
+    const result = await service.getForAdmin(1102);
+
+    expect(result).toEqual({ ...publica, issues: [] });
+  });
+
+  it('informa la principal guardada que ya no es opción de su ranura', async () => {
+    const { service, buildRepo, mainStatRepo } = buildService({
+      sets: [{ id: 306, is_planar: true }],
+      relics: SLOT_RELICS,
+      affixes: AFFIXES,
+    });
+    buildRepo.find.mockResolvedValue([planar]);
+    mainStatRepo.find.mockResolvedValue([
+      { character_id: 1102, slot: 'BODY', property: 'CriticalChanceBase' },
+      { character_id: 1102, slot: 'BODY', property: 'SpeedDelta' },
+    ]);
+
+    const result = await service.getForAdmin(1102);
+
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]).toContain(
+      '"SpeedDelta" no es una estadística principal válida',
+    );
+  });
+
+  it('sin reliquias sincronizadas informa cada ranura con principales guardadas', async () => {
+    const { service, buildRepo, mainStatRepo } = buildService({
+      sets: [{ id: 306, is_planar: true }],
+    });
+    buildRepo.find.mockResolvedValue([planar]);
+    mainStatRepo.find.mockResolvedValue([
+      { character_id: 1102, slot: 'OBJECT', property: 'AttackAddedRatio' },
+    ]);
+
+    const result = await service.getForAdmin(1102);
+
+    expect(result.main_stats).toEqual([]);
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]).toMatch(
+      /^No hay estadísticas principales sincronizadas para .+: ejecuta POST \/relics\/sync$/,
+    );
+  });
+
+  it('sin reliquias sincronizadas ni principales guardadas no informa nada', async () => {
+    const { service, buildRepo } = buildService({
+      sets: [{ id: 306, is_planar: true }],
+    });
+    buildRepo.find.mockResolvedValue([planar]);
+
+    const result = await service.getForAdmin(1102);
+
+    expect(result.issues).toEqual([]);
+  });
+
+  it('informa las principales guardadas sin builds', async () => {
+    const { service, mainStatRepo } = buildService({
+      relics: SLOT_RELICS,
+      affixes: AFFIXES,
+    });
+    mainStatRepo.find.mockResolvedValue([
+      { character_id: 1102, slot: 'BODY', property: 'CriticalChanceBase' },
+    ]);
+
+    const result = await service.getForAdmin(1102);
+
+    expect(result.issues).toEqual([
+      'Hay estadísticas principales guardadas sin builds',
+    ]);
+  });
+
+  it('devuelve 404 si el personaje no existe', async () => {
+    const { service, characterRepo } = buildService();
+    characterRepo.findOne.mockResolvedValue(null);
+
+    await expect(service.getForAdmin(9999)).rejects.toThrow(
+      new NotFoundException('No se encontró ningún personaje con el ID 9999'),
+    );
+  });
+});
+
 describe('BuildsService.getMainStatOptions', () => {
   const option = (property: string, name: string, is_percent: boolean) => ({
     property,

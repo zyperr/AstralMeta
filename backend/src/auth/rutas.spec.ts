@@ -45,6 +45,7 @@ const CON_API_KEY = [
 
 /** Contenido curado y panel: solo con sesión de rol admin. */
 const SOLO_SESION_ADMIN = [
+  'GET /admin/characters/:id/builds',
   'GET /admin/content-status',
   'PUT /characters/:id/builds',
   'PUT /characters/:id/summary',
