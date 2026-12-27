@@ -3,6 +3,7 @@ import {
   formatGameParam,
   gameTextToParagraphs,
   gameTextToPlain,
+  hasValueMarkers,
   parseGameText,
   resolveNickname,
 } from "./game-text";
@@ -261,6 +262,15 @@ describe("gameTextToParagraphs", () => {
   it("vacío o solo saltos devuelve []", () => {
     expect(gameTextToParagraphs("")).toEqual([]);
     expect(gameTextToParagraphs("\n \r\n\n")).toEqual([]);
+  });
+});
+
+describe("hasValueMarkers", () => {
+  it("reconoce los marcadores de valores y no otros", () => {
+    expect(hasValueMarkers("Inflige un #1[i]% del ATQ")).toBe(true);
+    expect(hasValueMarkers("Aumenta #2[f1]")).toBe(true);
+    expect(hasValueMarkers("{F#a}{M#o} {NICKNAME} #1")).toBe(false);
+    expect(hasValueMarkers("")).toBe(false);
   });
 });
 

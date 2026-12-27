@@ -183,13 +183,20 @@ export function gameTextToParagraphs(
     .filter((p) => p.length > 0);
 }
 
+const VALUE_MARKER = String.raw`#\d+\[(?:i|f\d+)\]%?`;
+
+/** Indica si el texto tiene marcadores de valores (#1[i], #2[f1]%). */
+export function hasValueMarkers(desc: string): boolean {
+  return new RegExp(VALUE_MARKER).test(desc);
+}
+
 /**
  * Texto sin marcadores ni etiquetas, con el género resuelto. Sirve para indexar búsquedas:
  * los marcadores #N[..] se omiten porque su valor depende del nivel.
  */
 export function gameTextToPlain(desc: string, options?: GameTextOptions): string {
   return cleanDesc(desc, options?.gender)
-    .replace(/#\d+\[(?:i|f\d+)\]%?/g, "")
+    .replace(new RegExp(VALUE_MARKER, "g"), "")
     .replace(/\s+/g, " ")
     .trim();
 }

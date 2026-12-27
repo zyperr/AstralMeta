@@ -5,15 +5,14 @@ import { GameText } from "../../../core/components/GameText";
 import { LevelSlider } from "../../../core/components/LevelSlider";
 import type { Gender } from "../../../core/utils/game-text";
 import type { CharacterSkill } from "../interfaces/character.interface";
+import { skillChips, type UltimateCost } from "../utils/character.skill-chips";
 
 interface SkillCardProps {
   skill: CharacterSkill;
   level: number;
   onLevelChange: (level: number) => void;
-  /** Energía necesaria para la definitiva (max_sp del personaje). */
-  energy: number | null;
-  /** true solo en la tarjeta que debe mostrar la energía (la definitiva). */
-  showEnergy: boolean;
+  /** Coste de la definitiva; null en las demás tarjetas. */
+  cost: UltimateCost | null;
   characterName: string;
   sliderId: string;
   /** Género del Trazacaminos para {F#…}{M#…}; por defecto "male". */
@@ -21,21 +20,20 @@ interface SkillCardProps {
 }
 
 const CHIP =
-  "inline-flex h-7 items-center gap-1.5 rounded-xs border border-line bg-hull px-2.5 text-xs text-soft";
+  "inline-flex min-h-7 flex-wrap items-center gap-x-1.5 rounded-xs border border-line bg-hull px-2.5 py-1 text-xs text-soft";
 
 export function SkillCard({
   skill,
   level,
   onLevelChange,
-  energy,
-  showEnergy,
+  cost,
   characterName,
   sliderId,
   gender = "male",
 }: SkillCardProps) {
   const hasParams = skill.params.length > 0;
   const hasSlider = skill.maxLevel > 1 && hasParams;
-  const energyChip = showEnergy && energy !== null && energy > 0;
+  const chips = skillChips(skill.combat, cost);
 
   return (
     <article className="relative [--cut:14px]">
@@ -61,15 +59,18 @@ export function SkillCard({
           <div className="min-w-0 flex-1">
             <p className="text-xs tracking-wide text-mute uppercase">{skill.type}</p>
             <h3 className="font-body text-lg font-semibold text-ivory">{skill.name}</h3>
-            {(skill.effect !== "" || energyChip) && (
+            {(skill.effect !== "" || chips.length > 0) && (
               <ul className="mt-2 flex flex-wrap items-center gap-2">
                 {skill.effect && <li className={CHIP}>{skill.effect}</li>}
-                {energyChip && (
-                  <li className={CHIP} title="Energía necesaria para lanzar la definitiva">
-                    <span className="text-mute">Energía:</span>
-                    <span className="font-mono text-ivory">{energy}</span>
+                {chips.map(({ label, value, spoken }) => (
+                  <li key={`${label} ${value}`} className={CHIP}>
+                    <span className="text-mute">{label}</span>
+                    <span aria-hidden={spoken ? true : undefined} className="font-mono text-ivory">
+                      {value}
+                    </span>
+                    {spoken && <span className="sr-only">{spoken}</span>}
                   </li>
-                )}
+                ))}
               </ul>
             )}
           </div>

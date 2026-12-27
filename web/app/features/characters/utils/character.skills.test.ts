@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { CharacterSkillApi } from "../interfaces/character.interface";
-import { defaultSkillLevel, skillKind, skillTabLabel, splitSkillSets } from "./character.skills";
+import {
+  defaultSkillLevel,
+  skillKind,
+  skillTabLabel,
+  splitSkillSets,
+  toCharacterSkill,
+} from "./character.skills";
 
 function api(id: number, type: string, maxLevel = 10): CharacterSkillApi {
   return {
@@ -121,5 +127,46 @@ describe("splitSkillSets", () => {
       icon: "https://x/i.png",
       params: [[0.5]],
     });
+  });
+});
+
+describe("datos de combate", () => {
+  const fields = {
+    energy_gain: 20,
+    break_main: 10,
+    break_all: 0,
+    break_adjacent: 0,
+    sp_cost: null,
+    sp_gain: 1,
+  };
+
+  it("lee los campos de la API", () => {
+    expect(toCharacterSkill({ ...api(110201, "ATQ básico"), ...fields }).combat).toEqual({
+      energyGain: 20,
+      breakMain: 10,
+      breakAll: 0,
+      breakAdjacent: 0,
+      spCost: null,
+      spGain: 1,
+    });
+  });
+
+  it("es null si faltan o si el sync no los pudo cargar", () => {
+    expect(toCharacterSkill(api(110201, "ATQ básico")).combat).toBeNull();
+    const failed = Object.fromEntries(Object.keys(fields).map((name) => [name, null]));
+    expect(toCharacterSkill({ ...api(110201, "ATQ básico"), ...failed }).combat).toBeNull();
+  });
+
+  it("limpia cada versión por separado y no compara entre ellas", () => {
+    const main = { desc: "Inflige #1[i]%.", params: [[1]] };
+    const { normal, enhanced } = splitSkillSets(1102, [
+      { ...api(110203, "Habilidad definitiva"), ...main },
+      api(110214, "Habilidad definitiva"),
+      { ...api(1110203, "Habilidad definitiva"), ...main },
+      api(1110214, "Habilidad definitiva"),
+      api(1110207, "Técnica"),
+    ]);
+    expect(ids(normal)).toEqual([110203]);
+    expect(ids(enhanced)).toEqual([1110203, 1110207]);
   });
 });
