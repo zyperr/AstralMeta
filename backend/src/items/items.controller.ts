@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Param, Query } from '@nestjs/common';
 import { ItemsService } from './items.service.js';
-import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { AdminOrApiKey } from '../auth/admin-or-api-key.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { ItemsQueryDto } from './dto/items-query.dto.js';
@@ -16,7 +16,7 @@ export class ItemsController {
     private readonly searchService: SearchService,
   ) {}
 
-  @AdminOnly()
+  @AdminOrApiKey()
   @Post('sync')
   async syncData() {
     const result = await this.itemsService.syncItemsFromApi();

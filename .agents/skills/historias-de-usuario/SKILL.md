@@ -43,7 +43,7 @@ Leé la fila de la historia en `backlog.csv` antes de empezar; no trabajes de me
 1. Leé sus criterios de aceptación y convertilos en una checklist.
 2. Ubicá qué ya existe: backend en `backend/src/<recurso>/`, frontend en `web/app/features/<feature>/`.
    Estado conocido: hay sync y endpoints de characters, items, relics, light-cones, skills y búsqueda global;
-   en web hay directorio/detalle de personajes y catálogo de conos de luz.
+   en web hay directorio/detalle de personajes, catálogo de conos de luz y panel de administración (`/admin`).
 3. Usá las skills técnicas: `backend-recurso-nest`, `sincronizar-datos-starrail`,
    `frontend-feature-next`, `diseno-ui-astralmeta`.
 4. Respetá los requisitos no funcionales del TRD: API con TTFB < 150 ms, carga web < 1,5 s (imágenes WebP),

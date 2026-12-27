@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getAccess } from "../../core/services/session.service";
+import { ServiceUnavailableError } from "../../core/utils/service-unavailable";
 import { AuthCard } from "../../features/auth/components/AuthCard";
 import { LoginForm } from "../../features/auth/components/LoginForm";
-import { getAccess } from "../../features/auth/services/session.service";
-import { ServiceUnavailableError } from "../../features/auth/utils/auth.errors";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
 

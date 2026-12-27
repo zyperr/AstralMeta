@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { AdminOrApiKey } from '../auth/admin-or-api-key.decorator.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { DomainQueryDto } from './dto/domain-query.dto.js';
@@ -13,7 +13,7 @@ export class DomainsController {
     private readonly webCache: WebCacheService,
   ) {}
 
-  @AdminOnly()
+  @AdminOrApiKey()
   @Post('sync')
   async sync() {
     const result = await this.domainsService.syncFromDimbreath();

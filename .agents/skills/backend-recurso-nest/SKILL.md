@@ -69,8 +69,10 @@ el módulo más prolijo.
 
 - Dos guards globales (`src/auth/`) exigen sesión en toda ruta. Un GET público nuevo lleva `@Public()` y se suma
   a `GET_PUBLICOS` en `src/auth/rutas.spec.ts`; sin eso responde 401.
-- Todo endpoint nuevo que escriba datos (POST/PUT/PATCH/DELETE) lleva `@AdminOnly()`: acepta una sesión con rol
-  `admin` o el header `x-api-key` con `ADMIN_API_KEY` (scripts). `rutas.spec.ts` falla si falta.
+- Todo endpoint nuevo que escriba datos (POST/PUT/PATCH/DELETE) lleva por defecto `@AdminOnly()`: solo una sesión
+  con rol `admin`. `rutas.spec.ts` falla si falta.
+- `@AdminOrApiKey()` (sesión `admin` o header `x-api-key` con `ADMIN_API_KEY`) es solo para los `POST .../sync` que
+  llaman los scripts, y hay que sumar la ruta a `CON_API_KEY` en `src/auth/rutas.spec.ts`.
 - Para otros permisos, `@Roles(...)`. El usuario verificado queda en `request.user` (`id`, `email`, `role`).
 - Emails: siempre con `normalizeEmail` (`src/users/utils/`). Cambios de clave, rol o estado: por `UsersService`,
   que anula las sesiones en el mismo UPDATE.

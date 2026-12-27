@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { useIsPanel } from "../../../core/hooks/useIsPanel";
 import type { SearchEntry } from "../interfaces/search.interface";
 import { loadSearchIndex } from "../services/search.service";
 import {
@@ -26,6 +27,8 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<SearchEntry[]>([]);
   const [status, setStatus] = useState<SearchStatus>("idle");
   const requested = useRef(false);
+  // El panel de administración no tiene buscador global.
+  const isPanel = useIsPanel();
 
   const prefetch = useCallback(() => {
     if (requested.current) return;
@@ -60,6 +63,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
 
   // Un solo atajo global: Ctrl+K (o Cmd+K en Mac), incluso con el foco en un campo de texto.
   useEffect(() => {
+    if (isPanel) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         (e.ctrlKey || e.metaKey) &&
@@ -73,17 +77,18 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toggle]);
+  }, [isPanel, toggle]);
 
   // Precarga el índice cuando el navegador está libre, para que el primer Ctrl+K ya tenga datos.
   useEffect(() => {
+    if (isPanel) return;
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(prefetch);
       return () => window.cancelIdleCallback(id);
     }
     const id = window.setTimeout(prefetch, IDLE_FALLBACK_MS);
     return () => window.clearTimeout(id);
-  }, [prefetch]);
+  }, [isPanel, prefetch]);
 
   // Cierra el buscador al cambiar de ruta (ajuste de estado durante el render, sin efecto).
   const pathname = usePathname();
@@ -92,6 +97,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     setLastPathname(pathname);
     setIsOpen(false);
   }
+  if (isPanel && isOpen) setIsOpen(false);
 
   const value = useMemo<SearchContextValue>(
     () => ({ isOpen, open, close, toggle, prefetch, retry, entries, status }),
@@ -101,7 +107,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   return (
     <SearchContext.Provider value={value}>
       {children}
-      <SearchDialog />
+      {!isPanel && <SearchDialog />}
     </SearchContext.Provider>
   );
 }

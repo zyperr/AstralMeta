@@ -12,6 +12,7 @@ import { LightCones } from '../lightCones/lightCone.entity.js';
 import { RelicMainAffix } from '../relics/relic-main-affix.entity.js';
 import { RelicSet } from '../relics/relic-set.entity.js';
 import { MAIN_STAT_SLOTS } from './builds.constants.js';
+import type { MainStatSlot } from './builds.constants.js';
 import { CharacterBuild } from './character-build.entity.js';
 import { CharacterMainStat } from './character-main-stat.entity.js';
 import { ReplaceBuildsDto } from './dto/replace-builds.dto.js';
@@ -31,13 +32,28 @@ import {
   resolveSlotGroups,
   validateMainStats,
 } from './utils/main-stats.js';
-import type { SelectedMainStats, SlotOptions } from './utils/main-stats.js';
+import type {
+  MainAffixOption,
+  SelectedMainStats,
+  SlotOptions,
+} from './utils/main-stats.js';
 
 /** Datos del personaje necesarios para calcular el impacto de las recomendaciones. */
 export interface BuildCharacter {
   id: number;
   element: string | null;
   promotions: Parameters<typeof characterStatsAt80>[0];
+}
+
+/** Estadísticas principales que admite una ranura, sin los valores de cálculo. */
+export interface MainStatSlotOptions {
+  slot: MainStatSlot;
+  options: Pick<MainAffixOption, 'property' | 'name' | 'is_percent'>[];
+}
+
+/** Build del panel: la lectura pública más los mensajes de los datos guardados que omite (R21). */
+export interface AdminBuildsResult extends BuildsResult {
+  issues: string[];
 }
 
 /** Principales cargadas en el body como listas, sin las ranuras vacías ni textos vacíos. */
@@ -180,6 +196,56 @@ export class BuildsService {
     return builds;
   }
 
+  /**
+   * Lectura del panel (R21): la misma build que la pública más los datos guardados que la lectura
+   * omite y que el siguiente `PUT` borraría. El editor bloquea la publicación si `issues` no está vacía.
+   */
+  async getForAdmin(characterId: number): Promise<AdminBuildsResult> {
+    const character = await this.characterRepo.findOne({
+      where: { id: characterId },
+      relations: { promotions: true },
+    });
+    if (!character) {
+      throw new NotFoundException(
+        `No se encontró ningún personaje con el ID ${characterId}`,
+      );
+    }
+
+    const [builds, buildRows, mainStatRows] = await Promise.all([
+      this.getForCharacter(character),
+      this.buildRepo.find({ where: { character_id: characterId } }),
+      this.mainStatRepo.find({
+        where: { character_id: characterId },
+        order: { slot: 'ASC', position: 'ASC' },
+      }),
+    ]);
+    if (mainStatRows.length === 0) return { ...builds, issues: [] };
+    if (buildRows.length === 0) {
+      return {
+        ...builds,
+        issues: ['Hay estadísticas principales guardadas sin builds'],
+      };
+    }
+
+    const selected: SelectedMainStats = {};
+    for (const row of mainStatRows) {
+      (selected[row.slot] ??= []).push(row.property);
+    }
+    const issues = validateMainStats(selected, await this.loadSlotOptions());
+    return { ...builds, issues };
+  }
+
+  /** Opciones por ranura elegible, las mismas con las que valida `replaceForCharacter`. */
+  async getMainStatOptions(): Promise<MainStatSlotOptions[]> {
+    const options = await this.loadSlotOptions();
+    return MAIN_STAT_SLOTS.map((slot) => ({
+      slot,
+      options: (options.get(slot) ?? []).map(
+        ({ property, name, is_percent }) => ({ property, name, is_percent }),
+      ),
+    }));
+  }
+
   /** Reemplaza por completo las recomendaciones de un personaje (lista vacía = sin recomendaciones). */
   async replaceForCharacter(
     characterId: number,
@@ -193,7 +259,7 @@ export class BuildsService {
     const selected = pickMainStats(dto.mainStats);
     if (Object.keys(selected).length > 0 && dto.builds.length === 0) {
       throw new BadRequestException(
-        'No podés cargar estadísticas principales sin builds',
+        'No puedes cargar estadísticas principales sin builds',
       );
     }
 
@@ -329,11 +395,11 @@ export class BuildsService {
         if (!set) continue;
         if (entry.kind === 'relic_set' && set.is_planar) {
           errors.push(
-            `El set ${set.id} es un ornamento planetario: usá kind "planar"`,
+            `El set ${set.id} es un ornamento planetario: usa kind "planar"`,
           );
         } else if (entry.kind === 'planar' && !set.is_planar) {
           errors.push(
-            `El set ${set.id} no es un ornamento planetario: usá kind "relic_set"`,
+            `El set ${set.id} no es un ornamento planetario: usa kind "relic_set"`,
           );
         }
       }

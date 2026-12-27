@@ -1,0 +1,309 @@
+import { describe, expect, it } from "vitest";
+import type { BuildDraft, BuildItem, CatalogItem } from "../interfaces/build-draft.interface";
+import {
+  addItem,
+  buildError,
+  canMove,
+  clearBuild,
+  isBuildEmpty,
+  moveItem,
+  normalizeBuild,
+  parseLightCones,
+  parseRelicSets,
+  readBuildDraft,
+  removeItem,
+  searchCatalog,
+  setItemNote,
+  setItemPriority,
+  toBuildsRequest,
+  toggleMainStat,
+} from "./build-draft";
+import { canonicalFromApi, canonicalFromBody } from "./content-version";
+import { parsePublishRequest } from "./publish-request";
+
+const EMPTY_STATS = { BODY: [], FOOT: [], NECK: [], OBJECT: [] };
+
+function draftWith(partial: Partial<BuildDraft> = {}): BuildDraft {
+  return {
+    patch: "3.2",
+    items: { light_cone: [], relic_set: [], planar: [], ...partial.items },
+    mainStats: { ...EMPTY_STATS, ...partial.mainStats },
+    ...(partial.patch !== undefined && { patch: partial.patch }),
+  };
+}
+
+const item = (id: number, priority: BuildItem["priority"], note = ""): BuildItem => ({
+  id,
+  name: `Ítem ${id}`,
+  icon: `icon/${id}.png`,
+  priority,
+  note,
+});
+
+const catalogItem = (id: number, name: string, path: CatalogItem["path"] = null): CatalogItem => ({
+  id,
+  name,
+  icon: `icon/${id}.png`,
+  path,
+});
+
+function apiResponse(overrides: Record<string, unknown> = {}) {
+  return {
+    patch: "3.2",
+    basis: {},
+    light_cones: [
+      {
+        priority: "S",
+        position: 1,
+        note: "Firma",
+        light_cone: { id: 23001, name: "En la noche", icon: "icon/light_cone/23001.png" },
+      },
+    ],
+    relic_sets: [
+      {
+        priority: "A",
+        position: 1,
+        note: null,
+        set: { id: 102, name: "Genio", icon: "icon/relic/102.png" },
+      },
+    ],
+    planars: [],
+    main_stats: [
+      { slot: "HEAD", options: [{ type: "HPDelta" }] },
+      { slot: "BODY", options: [{ type: "CriticalChanceBase" }, { type: "CriticalDamageBase" }] },
+    ],
+    issues: [],
+    ...overrides,
+  };
+}
+
+describe("readBuildDraft", () => {
+  it("convierte la respuesta del panel en un borrador, sin cabeza ni manos", () => {
+    expect(readBuildDraft(apiResponse())).toEqual({
+      ok: true,
+      draft: {
+        patch: "3.2",
+        items: {
+          light_cone: [
+            { id: 23001, name: "En la noche", icon: "icon/light_cone/23001.png", priority: "S", note: "Firma" },
+          ],
+          relic_set: [{ id: 102, name: "Genio", icon: "icon/relic/102.png", priority: "A", note: "" }],
+          planar: [],
+        },
+        mainStats: { ...EMPTY_STATS, BODY: ["CriticalChanceBase", "CriticalDamageBase"] },
+      },
+    });
+  });
+
+  it("sin build guardada devuelve un borrador vacío con parche vacío", () => {
+    const raw = apiResponse({ patch: null, light_cones: [], relic_sets: [], main_stats: [] });
+    expect(readBuildDraft(raw)).toEqual({ ok: true, draft: draftWith({ patch: "" }) });
+  });
+
+  it("bloquea con los mensajes de la API cuando hay datos guardados que no puede mostrar", () => {
+    const issues = ['Torso: "SpeedDelta" no es una estadística principal válida. Opciones: X'];
+    expect(readBuildDraft(apiResponse({ issues }))).toEqual({ ok: false, reasons: issues });
+  });
+
+  it("bloquea si la estructura no es la esperada", () => {
+    const reasons = ["La build guardada no tiene la estructura esperada."];
+    expect(readBuildDraft(apiResponse({ issues: undefined }))).toEqual({ ok: false, reasons });
+    expect(readBuildDraft(apiResponse({ light_cones: [{ priority: "S" }] }))).toEqual({
+      ok: false,
+      reasons,
+    });
+    expect(readBuildDraft(null)).toEqual({ ok: false, reasons });
+  });
+
+  it("bloquea una ranura o prioridad desconocida y una nota demasiado larga", () => {
+    const result = readBuildDraft(
+      apiResponse({
+        main_stats: [{ slot: "TAIL", options: [{ type: "X" }] }],
+        relic_sets: [
+          { priority: "C", position: 1, note: null, set: { id: 1, name: "Uno", icon: "a" } },
+          { priority: "B", position: 2, note: "x".repeat(281), set: { id: 2, name: "Dos", icon: "b" } },
+        ],
+      }),
+    );
+    expect(result).toEqual({
+      ok: false,
+      reasons: [
+        "Uno tiene una prioridad desconocida: C.",
+        "La nota de Dos supera los 280 caracteres.",
+        "Tiene estadísticas principales en una ranura desconocida: TAIL.",
+      ],
+    });
+  });
+});
+
+describe("edición", () => {
+  it("agrega al final de su prioridad y no repite ni supera 30 recomendaciones", () => {
+    const draft = draftWith({ items: { light_cone: [item(1, "S"), item(2, "B")], relic_set: [], planar: [] } });
+    const added = addItem(draft, "light_cone", catalogItem(3, "Tres"), "S");
+    expect(added.items.light_cone.map(({ id }) => id)).toEqual([1, 3, 2]);
+    expect(added.items.light_cone[1]).toEqual({ id: 3, name: "Tres", icon: "icon/3.png", priority: "S", note: "" });
+    expect(addItem(added, "light_cone", catalogItem(3, "Tres"), "A")).toBe(added);
+
+    const full = draftWith({
+      items: { light_cone: Array.from({ length: 30 }, (_, i) => item(i + 1, "A")), relic_set: [], planar: [] },
+    });
+    expect(addItem(full, "planar", catalogItem(99, "Plano"), "S")).toBe(full);
+  });
+
+  it("cambiar la prioridad lleva el ítem al final de la nueva", () => {
+    const draft = draftWith({
+      items: { light_cone: [item(1, "S"), item(2, "A"), item(3, "B")], relic_set: [], planar: [] },
+    });
+    const changed = setItemPriority(draft, "light_cone", 3, "S");
+    expect(changed.items.light_cone.map(({ id, priority }) => `${id}${priority}`)).toEqual(["1S", "3S", "2A"]);
+  });
+
+  it("mueve solo dentro de la misma prioridad", () => {
+    const draft = draftWith({
+      items: { light_cone: [item(1, "S"), item(2, "S"), item(3, "A")], relic_set: [], planar: [] },
+    });
+    expect(canMove(draft, "light_cone", 2, -1)).toBe(true);
+    expect(canMove(draft, "light_cone", 2, 1)).toBe(false);
+    expect(canMove(draft, "light_cone", 1, -1)).toBe(false);
+    expect(moveItem(draft, "light_cone", 2, -1).items.light_cone.map(({ id }) => id)).toEqual([2, 1, 3]);
+    expect(moveItem(draft, "light_cone", 2, 1)).toBe(draft);
+  });
+
+  it("cambia la nota y quita ítems", () => {
+    const draft = draftWith({ items: { light_cone: [item(1, "S"), item(2, "A")], relic_set: [], planar: [] } });
+    expect(setItemNote(draft, "light_cone", 2, "Nota").items.light_cone[1].note).toBe("Nota");
+    expect(removeItem(draft, "light_cone", 1).items.light_cone.map(({ id }) => id)).toEqual([2]);
+  });
+
+  it("alterna principales en orden de preferencia, con máximo 3", () => {
+    let draft = draftWith();
+    for (const type of ["A", "B", "C", "D"]) draft = toggleMainStat(draft, "BODY", type);
+    expect(draft.mainStats.BODY).toEqual(["A", "B", "C"]);
+    expect(toggleMainStat(draft, "BODY", "B").mainStats.BODY).toEqual(["A", "C"]);
+  });
+});
+
+describe("validación y pedido", () => {
+  it("vacía solo sin ítems ni principales", () => {
+    expect(isBuildEmpty(draftWith())).toBe(true);
+    expect(isBuildEmpty(draftWith({ mainStats: { ...EMPTY_STATS, FOOT: ["SpeedDelta"] } }))).toBe(false);
+  });
+
+  it("normaliza recortando las notas", () => {
+    const draft = draftWith({ items: { light_cone: [item(1, "S", "  hola  ")], relic_set: [], planar: [] } });
+    expect(normalizeBuild(draft).items.light_cone[0].note).toBe("hola");
+  });
+
+  it("avisa principales sin builds y notas largas", () => {
+    expect(buildError(draftWith({ mainStats: { ...EMPTY_STATS, FOOT: ["SpeedDelta"] } }))).toBe(
+      "Las estadísticas principales necesitan al menos un cono o set. Agrega uno o quítalas.",
+    );
+    const long = draftWith({ items: { light_cone: [item(7, "S", "x".repeat(281))], relic_set: [], planar: [] } });
+    expect(buildError(long)).toBe("La nota de Ítem 7 supera los 280 caracteres. Acórtala.");
+    expect(buildError(draftWith())).toBeNull();
+  });
+
+  it("arma el cuerpo del PUT con posiciones por tipo y sin notas ni ranuras vacías", () => {
+    const draft = draftWith({
+      items: {
+        light_cone: [item(1, "S", " Firma "), item(2, "A")],
+        relic_set: [item(102, "S")],
+        planar: [],
+      },
+      mainStats: { ...EMPTY_STATS, BODY: ["CriticalChanceBase"] },
+    });
+    expect(toBuildsRequest(1102, draft, "v1")).toEqual({
+      target: { kind: "builds", characterId: 1102 },
+      version: "v1",
+      body: {
+        patch: "3.2",
+        builds: [
+          { kind: "light_cone", itemId: 1, priority: "S", position: 1, note: "Firma" },
+          { kind: "light_cone", itemId: 2, priority: "A", position: 2 },
+          { kind: "relic_set", itemId: 102, priority: "S", position: 1 },
+        ],
+        mainStats: { BODY: ["CriticalChanceBase"] },
+      },
+    });
+  });
+});
+
+describe("clearBuild", () => {
+  it("quita ítems y principales, conserva el parche y se puede publicar", () => {
+    const full = draftWith({
+      items: { light_cone: [item(1, "S")], relic_set: [item(2, "A")], planar: [item(3, "B")] },
+      mainStats: { ...EMPTY_STATS, FOOT: ["SpeedDelta"] },
+    });
+    expect(clearBuild(full)).toEqual(draftWith());
+    expect(isBuildEmpty(clearBuild(full))).toBe(true);
+    expect(buildError(clearBuild(full))).toBeNull();
+  });
+});
+
+describe("ida y vuelta", () => {
+  it("publicar sin cambios una build guardada conserva todo su contenido", () => {
+    const cone = (id: number, priority: string, position: number, note: string | null) => ({
+      priority,
+      position,
+      note,
+      light_cone: { id, name: `Cono ${id}`, icon: `icon/${id}.png` },
+    });
+    const set = (id: number, priority: string, position: number, note: string | null) => ({
+      priority,
+      position,
+      note,
+      set: { id, name: `Set ${id}`, icon: `icon/${id}.png` },
+    });
+    const raw = apiResponse({
+      light_cones: [cone(3, "S", 1, "Primera\nsegunda línea"), cone(1, "S", 4, null), cone(2, "B", 2, null)],
+      relic_sets: [set(102, "A", 1, "Con SPD")],
+      planars: [set(306, "S", 1, null), set(301, "A", 1, null)],
+      main_stats: [
+        { slot: "HAND", options: [{ type: "AttackDelta" }] },
+        { slot: "BODY", options: [{ type: "CriticalDamageBase" }, { type: "CriticalChanceBase" }] },
+        { slot: "OBJECT", options: [{ type: "AttackAddedRatio" }] },
+      ],
+    });
+
+    const read = readBuildDraft(raw);
+    if (!read.ok) throw new Error(read.reasons.join());
+    const parsed = parsePublishRequest(
+      toBuildsRequest(1102, normalizeBuild(read.draft), "a".repeat(64)),
+    );
+    if (!parsed.ok) throw new Error(parsed.messages.join());
+
+    expect(canonicalFromBody(parsed.request)).toBe(
+      canonicalFromApi({ kind: "builds", characterId: 1102 }, raw),
+    );
+  });
+});
+
+describe("catálogo", () => {
+  it("lee los conos con su vía y los sets separados por tipo", () => {
+    expect(
+      parseLightCones({ data: [{ id: 1, name: "Uno", icon: "a", path: "Rogue" }, { id: 2, name: "Dos", icon: "b", path: "Nueva" }] }),
+    ).toEqual([
+      { id: 1, name: "Uno", icon: "a", path: "hunt" },
+      { id: 2, name: "Dos", icon: "b", path: null },
+    ]);
+    expect(
+      parseRelicSets({
+        data: [
+          { id: 102, name: "Genio", icon: "c", is_planar: false },
+          { id: 306, name: "Plano", icon: "d", is_planar: true },
+        ],
+      }),
+    ).toEqual({
+      relic_set: [{ id: 102, name: "Genio", icon: "c", path: null }],
+      planar: [{ id: 306, name: "Plano", icon: "d", path: null }],
+    });
+    expect(parseLightCones({ data: [{ id: "1" }] })).toBeNull();
+    expect(parseRelicSets([])).toBeNull();
+  });
+
+  it("busca sin tildes, filtra por vía y excluye lo agregado", () => {
+    const items = [catalogItem(1, "Canción", "hunt"), catalogItem(2, "Cantar", "harmony"), catalogItem(3, "Otro", "hunt")];
+    expect(searchCatalog(items, "cancion", "hunt", new Set()).map(({ id }) => id)).toEqual([1]);
+    expect(searchCatalog(items, "can", null, new Set([1])).map(({ id }) => id)).toEqual([2]);
+  });
+});

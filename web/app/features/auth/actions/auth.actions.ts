@@ -2,10 +2,15 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  SESSION_COOKIE,
+  clearedCookie,
+  isTokenShape,
+  issuedCookie,
+} from "../../../core/utils/session-cookie";
 import type { LoginState, LogoutState } from "../interfaces/auth.interface";
 import { requestLogin, requestLogout } from "../services/auth-api.service";
 import { loginErrorMessage } from "../utils/auth.errors";
-import { SESSION_COOKIE, clearedCookie, isTokenShape, issuedCookie } from "../utils/session-cookie";
 
 // Recibe FormData a propósito: en desarrollo Next registra los argumentos de las acciones, y un
 // FormData se imprime como {}, así que la contraseña no queda en la consola.

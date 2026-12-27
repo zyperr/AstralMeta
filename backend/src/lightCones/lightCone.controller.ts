@@ -2,7 +2,7 @@ import { Controller, Get, Post, Query, Param } from '@nestjs/common';
 
 import { LightConesService } from './lightCone.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
-import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { AdminOrApiKey } from '../auth/admin-or-api-key.decorator.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { LightConeQueryDto } from './dto/light-cone-query.dto.js';
 import { SearchService } from '../globalSearch/globalSearch.service.js';
@@ -16,7 +16,7 @@ export class LightConesController {
     private readonly searchService: SearchService,
   ) {}
 
-  @AdminOnly()
+  @AdminOrApiKey()
   @Post('sync')
   async syncLightCones() {
     const result = await this.lightConesService.syncLightConesData();

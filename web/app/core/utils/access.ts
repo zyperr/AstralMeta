@@ -1,4 +1,17 @@
-import type { AuthUser, AuthUserApi } from "../interfaces/auth.interface";
+export type Role = "user" | "admin";
+
+/** Respuesta de POST auth/login y GET auth/me. Mantener sincronizado con backend/src/auth. */
+export interface AuthUserApi {
+  id: string;
+  email: string;
+  role: Role;
+}
+
+/** Usuario que ve la web: solo lo que se muestra o decide permisos. */
+export interface AuthUser {
+  email: string;
+  role: Role;
+}
 
 export type Access =
   | { status: "admin"; user: AuthUser }

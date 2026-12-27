@@ -58,7 +58,7 @@
 | R13 | Toda ruta exige sesión salvo que esté marcada como pública. Un test recorre las rutas registradas y falla si una escritura queda pública, excepto `POST /auth/login`. |
 | R14 | Un usuario con rol `user` recibe `403` en las rutas de administración. |
 | R15 | Los `GET` actuales responden igual que antes, sin credenciales. |
-| R16 | `pnpm sync` y las cargas con `PUT` siguen funcionando con `ADMIN_API_KEY`. |
+| R16 | `pnpm sync` sigue funcionando con `ADMIN_API_KEY`. Desde la US-07, los `PUT` de contenido exigen sesión de `admin`. |
 | R17 | Sin `JWT_SECRET`, o con menos de 32 caracteres, el login y las rutas con sesión se rechazan. Las públicas siguen funcionando. |
 | R18 | Ninguna consulta arma SQL concatenando datos de entrada. |
 
@@ -106,7 +106,7 @@ La denylist requiere que cada token tenga un identificador, así que el JWT suma
 2. `RolesGuard` (global): compara el rol leído de PostgreSQL en esa petición con `@Roles(...)`.
 3. `LoginRateLimitGuard`: solo en `POST /auth/login`.
 
-`@AdminOnly()` se conserva como atajo de `@Roles('admin')` más API key aceptada, y los controladores de escritura no cambian. Los `GET` actuales se marcan con `@Public()`.
+`@AdminOnly()` exige sesión de `admin` y `@AdminOrApiKey()` acepta además la API key, solo para los sync (separados en la US-07). Los `GET` actuales se marcan con `@Public()`.
 
 ### Límite de intentos de login
 

@@ -13,7 +13,7 @@ function noGuardar(_request: Request, response: Response, next: NextFunction) {
  * cubre también sus errores.
  */
 export function configurarApp(app: INestApplication): void {
-  app.use('/auth', noGuardar);
+  app.use(['/auth', '/admin'], noGuardar);
   app.use(cookieParser());
   app.enableShutdownHooks();
 }

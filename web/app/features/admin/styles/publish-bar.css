@@ -1,0 +1,4 @@
+/* Al moverse con el teclado, el elemento enfocado no debe quedar detrás de la barra fija. */
+html:has([data-publish-bar]) {
+  scroll-padding-bottom: calc(230px + env(safe-area-inset-bottom));
+}

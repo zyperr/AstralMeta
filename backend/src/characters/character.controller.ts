@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Param, Query } from '@nestjs/common';
 import { CharacterService } from './character.service.js';
 import { WebCacheService } from '../webCache/web-cache.service.js';
-import { AdminOnly } from '../auth/admin-only.decorator.js';
+import { AdminOrApiKey } from '../auth/admin-or-api-key.decorator.js';
 import { IdParamDto } from '../common/dto/id-param.dto.js';
 import { CharacterQueryDto } from './dto/character-query.dto.js';
 import { SearchService } from '../globalSearch/globalSearch.service.js';
@@ -16,7 +16,7 @@ export class CharacterController {
     private readonly searchService: SearchService,
   ) {}
 
-  @AdminOnly()
+  @AdminOrApiKey()
   @Post('sync')
   async syncData() {
     const result = await this.characterService.syncCharactersFromApi();

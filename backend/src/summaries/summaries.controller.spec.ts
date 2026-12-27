@@ -53,10 +53,10 @@ describe('SummariesController.replace', () => {
     expect(revalidate).not.toHaveBeenCalled();
   });
 
-  it('exige el rol admin y acepta la API key', () => {
+  it('exige el rol admin y no acepta la API key', () => {
     const { replace } = SummariesController.prototype;
 
     expect(Reflect.getMetadata(ROLES, replace)).toEqual(['admin']);
-    expect(Reflect.getMetadata(ACEPTA_API_KEY, replace)).toBe(true);
+    expect(Reflect.getMetadata(ACEPTA_API_KEY, replace)).toBeUndefined();
   });
 });

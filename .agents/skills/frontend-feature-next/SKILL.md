@@ -51,6 +51,20 @@ web/app/
   (no en las páginas). Para decisiones visuales seguí la skill `diseno-ui-astralmeta`.
 - Lint: `pnpm lint` en `web/`. Dev server: `pnpm dev` (puerto 4000).
 
+## Panel de administración (`features/admin/`)
+
+Especificación: `docs/specs/us-07-panel-admin.md`. El `PUT` reemplaza todo el contenido, así que lo que el editor
+no muestre se borra al publicar.
+
+- Toda página llama a `requireAdmin()`. La Server Action de publicar usa `getAccess()` y devuelve el estado, porque
+  redirigir perdería lo escrito.
+- Leé con `loadEditableContent` (sin caché), nunca con los adaptadores públicos: omiten lo que no reconocen.
+- Un dato que el editor no puede representar no se omite: el lector del borrador (`readBuildDraft`,
+  `readSummaryDraft`, `toTierDraft`) devuelve los motivos y se bloquea la edición.
+- Un editor nuevo usa `usePublishDraft`, `PublishBar` y `ClearDraftButton`, y suma su tipo a `PublishTarget`,
+  `parsePublishRequest` y `content-version.ts` (de ahí sale la detección de conflictos).
+- La lógica de edición son funciones puras en `utils/*-draft.ts`, con tests.
+
 ## Checklist al terminar
 
 - [ ] La página carga con el backend levantado y datos sincronizados.

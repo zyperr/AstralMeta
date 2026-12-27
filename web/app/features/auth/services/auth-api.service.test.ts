@@ -5,7 +5,8 @@ vi.hoisted(() => {
 });
 vi.mock("server-only", () => ({}));
 
-import { requestLogin, requestLogout, requestMe } from "./auth-api.service";
+import { requestMe } from "../../../core/services/private-api.service";
+import { requestLogin, requestLogout } from "./auth-api.service";
 
 const fetchMock = vi.fn<(url: string, init: RequestInit & { next?: unknown }) => Promise<Response>>();
 const credentials = { email: "ana@example.com", password: "clave-muy-secreta" };
@@ -113,9 +114,9 @@ describe("llamadas a la API de autenticación", () => {
     expect(await requestMe("tok-secreto")).toEqual({ status: null, body: undefined });
 
     expect(vi.mocked(console.error).mock.calls).toEqual([
-      ["No se pudo contactar la API de autenticación: auth/login"],
-      ["No se pudo contactar la API de autenticación: auth/logout"],
-      ["No se pudo contactar la API de autenticación: auth/me"],
+      ["No se pudo contactar la API: auth/login"],
+      ["No se pudo contactar la API: auth/logout"],
+      ["No se pudo contactar la API: auth/me"],
     ]);
   });
 });

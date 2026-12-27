@@ -62,7 +62,7 @@ pnpm dev:web        # solo la web
 pnpm sync           # con el backend levantado, carga los datos del juego en la base
 ```
 
-> `pnpm sync` requiere `ADMIN_API_KEY` en el `.env` de la raíz (generala con `openssl rand -hex 32` y reiniciá el backend): los endpoints `POST /<recurso>/sync` la exigen en el header `x-api-key`.
+> `pnpm sync` requiere `ADMIN_API_KEY` en el `.env` de la raíz (generala con `openssl rand -hex 32` y reiniciá el backend): los endpoints `POST /<recurso>/sync` la exigen en el header `x-api-key`. La clave solo sirve para esos sync, no para editar contenido: la tier list, las builds y los resúmenes se guardan con una sesión de administrador.
 
 ### Crear un administrador
 
@@ -74,6 +74,22 @@ pnpm admin:usuario --help                                   # cambiar clave o ro
 ```
 
 Después entra en `http://localhost:4000/admin/login`.
+
+### Usar el panel
+
+El panel edita lo que no viene del juego: las tier lists, y la build y el resumen de cada personaje. Primero hay que cargar los datos con `pnpm sync`.
+
+1. En **Contenido** (`/admin`) ves qué falta cargar y eliges una tier list o un personaje.
+2. Edita. Nada cambia en la web hasta que toques **Publicar**, que pide el parche (por ejemplo, `3.8`).
+3. **Descartar** vuelve a lo último publicado.
+4. Para borrar un contenido, tócale **Vaciar** al final del editor y después **Publicar**: pide confirmación y no se puede deshacer.
+
+| Aviso | Qué hacer |
+|---|---|
+| "Este contenido cambió desde que lo abriste" | Alguien publicó antes. Carga la versión nueva y repite tus cambios: no se guardó nada |
+| "Tu sesión venció" | Inicia sesión en otra pestaña y vuelve a publicar: tus cambios siguen ahí |
+| "No recibimos respuesta del servicio y no sabemos si se publicó" | Vuelve a publicar: si ya estaba guardado, no se repite |
+| "No se puede editar esta build" | Hay estadísticas guardadas que ya no son válidas y publicar las borraría. Ejecuta `pnpm sync`; si sigue, corrige la build con `PUT /characters/:id/builds` |
 
 > En `pnpm dev`, las herramientas de depuración de React envían al navegador datos que lee el servidor, incluido el token de sesión. No expongas ese servidor fuera de tu equipo. Con `next build` y `next start` no ocurre.
 

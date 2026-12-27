@@ -2,14 +2,16 @@ import 'reflect-metadata';
 import { RequestMethod, type Type } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ACEPTA_API_KEY } from './accepts-api-key.decorator.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { ES_PUBLICA } from './public.decorator.js';
 import { ROLES } from './roles.decorator.js';
 import { RolesGuard } from './roles.guard.js';
 
-/** Los GET que ya eran públicos antes de la autenticación (R15). */
+/** Los GET que no exigen sesión (R15). */
 const GET_PUBLICOS = [
   'GET /',
+  'GET /builds/main-stat-options',
   'GET /characters',
   'GET /characters/:id',
   'GET /domains',
@@ -31,6 +33,25 @@ const GET_PUBLICOS = [
   'GET /tiers',
 ];
 
+/** Las únicas rutas que aceptan la API key: los sync que llaman los scripts. */
+const CON_API_KEY = [
+  'POST /characters/sync',
+  'POST /domains/sync',
+  'POST /items/sync',
+  'POST /light-cones/sync',
+  'POST /progression/sync',
+  'POST /relics/sync',
+];
+
+/** Contenido curado y panel: solo con sesión de rol admin. */
+const SOLO_SESION_ADMIN = [
+  'GET /admin/characters/:id/builds',
+  'GET /admin/content-status',
+  'PUT /characters/:id/builds',
+  'PUT /characters/:id/summary',
+  'PUT /tiers/:mode',
+];
+
 const LOGIN = 'POST /auth/login';
 const LOGOUT = 'POST /auth/logout';
 const LECTURAS = ['GET', 'HEAD', 'OPTIONS'];
@@ -40,6 +61,7 @@ type Ruta = {
   nombre: string;
   publica: boolean;
   roles: string[] | undefined;
+  aceptaApiKey: boolean;
 };
 
 const controladores = new Set<Type>();
@@ -108,6 +130,7 @@ function rutasDe(controlador: Type): Ruta[] {
             roles:
               Reflect.getMetadata(ROLES, handler) ??
               Reflect.getMetadata(ROLES, controlador),
+            aceptaApiKey: Reflect.getMetadata(ACEPTA_API_KEY, handler) === true,
           });
         }
       }
@@ -157,6 +180,25 @@ describe('rutas registradas en AppModule', () => {
       .map((r) => r.nombre);
 
     expect(sinAdmin).toEqual([]);
+  });
+
+  it('solo los sync aceptan la API key', () => {
+    const conClave = rutas
+      .filter((r) => r.aceptaApiKey)
+      .map((r) => r.nombre)
+      .sort();
+
+    expect(conClave).toEqual([...CON_API_KEY].sort());
+  });
+
+  it('el contenido curado y el panel exigen sesión de admin', () => {
+    const soloSesion = rutas
+      .filter((r) => r.roles?.join() === 'admin')
+      .filter((r) => !r.aceptaApiKey && !r.publica)
+      .map((r) => r.nombre)
+      .sort();
+
+    expect(soloSesion).toEqual([...SOLO_SESION_ADMIN].sort());
   });
 
   it('los GET públicos son exactamente los de la lista', () => {
