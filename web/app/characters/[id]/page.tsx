@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +10,8 @@ import { CharacterMaterials } from "../../features/characters/components/Charact
 import { CharacterPortrait } from "../../features/characters/components/CharacterPortrait";
 import { CharacterSkills } from "../../features/characters/components/CharacterSkills";
 import { CharacterStats } from "../../features/characters/components/CharacterStats";
+import { CharacterTeamsSection } from "../../features/characters/components/CharacterTeamsSection";
+import { CharacterTeamsSkeleton } from "../../features/characters/components/CharacterTeamsSkeleton";
 import { CharacterSummary } from "../../features/characters/components/CharacterSummary";
 import { GenderSelector } from "../../features/characters/components/GenderSelector";
 import { getCharacterById } from "../../features/characters/services/character.service";
@@ -207,6 +210,10 @@ export default async function CharacterDetailPage({
             <CharacterStats promotions={character.promotions} elementColor={element.color} />
           </div>
         </section>
+
+        <Suspense fallback={<CharacterTeamsSkeleton />}>
+          <CharacterTeamsSection characterId={character.id} characterName={character.name} />
+        </Suspense>
 
         <section className="mt-10" aria-labelledby="skills-heading">
           <h2 id="skills-heading" className={H2}>

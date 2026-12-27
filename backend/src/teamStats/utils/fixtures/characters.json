@@ -1,0 +1,208 @@
+{
+ "Dan Heng": {
+  "id": "1002",
+  "rarity": 4,
+  "path": "Hunt",
+  "element": "Wind",
+  "availability": "4*",
+  "slug": "dan-heng",
+  "release": 1682460000,
+  "role": [
+   "dps"
+  ]
+ },
+ "Welt": {
+  "id": "1004",
+  "rarity": 5,
+  "path": "Nihility",
+  "element": "Imaginary",
+  "availability": "Standard 5*",
+  "slug": "welt",
+  "release": 1682460000,
+  "role": [
+   "amplifier"
+  ]
+ },
+ "Arlan": {
+  "id": "1008",
+  "rarity": 4,
+  "path": "Destruction",
+  "element": "Lightning",
+  "availability": "4*",
+  "slug": "arlan",
+  "release": 1682460000,
+  "role": [
+   "dps"
+  ]
+ },
+ "Huohuo": {
+  "id": "1217",
+  "rarity": 5,
+  "path": "Abundance",
+  "element": "Wind",
+  "availability": "Limited 5*",
+  "slug": "huohuo",
+  "release": 1700042400,
+  "role": [
+   "sustain"
+  ]
+ },
+ "Sparkle": {
+  "id": "1306",
+  "rarity": 5,
+  "path": "Harmony",
+  "element": "Quantum",
+  "availability": "Limited 5*",
+  "slug": "sparkle",
+  "release": 1709200800,
+  "role": [
+   "amplifier"
+  ]
+ },
+ "Sunday": {
+  "id": "1313",
+  "rarity": 5,
+  "path": "Harmony",
+  "element": "Imaginary",
+  "availability": "Limited 5*",
+  "slug": "sunday",
+  "release": 1733306400,
+  "role": [
+   "amplifier"
+  ]
+ },
+ "Castorice": {
+  "id": "1407",
+  "rarity": 5,
+  "path": "Remembrance",
+  "element": "Quantum",
+  "availability": "Limited 5*",
+  "slug": "castorice",
+  "release": 1744189200,
+  "role": [
+   "dps"
+  ]
+ },
+ "Hyacine": {
+  "id": "1409",
+  "rarity": 5,
+  "path": "Remembrance",
+  "element": "Wind",
+  "availability": "Limited 5*",
+  "slug": "hyacine",
+  "release": 1747818000,
+  "role": [
+   "sustain"
+  ]
+ },
+ "Cerydra": {
+  "id": "1412",
+  "rarity": 5,
+  "path": "Harmony",
+  "element": "Wind",
+  "availability": "Limited 5*",
+  "slug": "cerydra",
+  "release": 1756803600,
+  "role": [
+   "amplifier"
+  ]
+ },
+ "Evernight": {
+  "id": "1413",
+  "rarity": 5,
+  "path": "Remembrance",
+  "element": "Ice",
+  "availability": "Limited 5*",
+  "slug": "march-7th-evernight",
+  "release": 1758790800,
+  "role": [
+   "dps",
+   "specialist"
+  ]
+ },
+ "Dan Heng • Permansor Terrae": {
+  "id": "1414",
+  "rarity": 5,
+  "path": "Preservation",
+  "element": "Physical",
+  "availability": "Limited 5*",
+  "slug": "dan-heng-permansor-terrae",
+  "release": 1760518800,
+  "role": [
+   "sustain"
+  ]
+ },
+ "Cyrene": {
+  "id": "1415",
+  "rarity": 5,
+  "path": "Remembrance",
+  "element": "Ice",
+  "availability": "Limited 5*",
+  "slug": "cyrene",
+  "release": 1762336800,
+  "role": [
+   "amplifier"
+  ]
+ },
+ "Yao Guang": {
+  "id": "1502",
+  "rarity": 5,
+  "path": "Elation",
+  "element": "Physical",
+  "availability": "Limited 5*",
+  "slug": "yao-guang",
+  "release": 1770976800,
+  "role": [
+   "amplifier"
+  ]
+ },
+ "Sparxie": {
+  "id": "1501",
+  "rarity": 5,
+  "path": "Elation",
+  "element": "Fire",
+  "availability": "Limited 5*",
+  "slug": "sparxie",
+  "release": 1772532000,
+  "role": [
+   "dps",
+   "specialist"
+  ]
+ },
+ "Silver Wolf LV.999": {
+  "id": "1506",
+  "rarity": 5,
+  "path": "Elation",
+  "element": "Imaginary",
+  "availability": "Limited 5*",
+  "slug": "silver-wolf-lv-999",
+  "release": 1776848400,
+  "role": [
+   "dps"
+  ]
+ },
+ "Himeko • Nova": {
+  "id": "1510",
+  "rarity": 5,
+  "path": "Erudition",
+  "element": "Fire",
+  "availability": "Limited 5*",
+  "slug": "himeko-nova",
+  "release": 1784106000,
+  "role": [
+   "dps"
+  ]
+ },
+ "Pearl": {
+  "id": "1503",
+  "rarity": 5,
+  "path": "Elation",
+  "element": "Ice",
+  "availability": "Limited 5*",
+  "slug": "pearl",
+  "release": 1790586000,
+  "role": [
+   "sustain"
+  ]
+ }
+}

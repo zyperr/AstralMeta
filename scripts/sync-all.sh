@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sincroniza todos los datos del backend en el orden correcto.
 # items va primero: promotion_materials y exp_materials (progression) y las tablas de dominios/enemigos tienen una FK hacia items.
+# team-stats baja datos de Hugging Face y GitHub (no de Dimbreath): si la fuente falla responde 502 sin tocar lo guardado.
 # domains va al final: depende solo de items y, si Dimbreath falla (502), el sync de los demás ya terminó.
 # Uso: ./scripts/sync-all.sh [URL_BASE]   (por defecto http://localhost:3000)
 #      ./scripts/sync-all.sh --desde progression   (retoma desde ese paso, inclusive, sin repetir los anteriores)
@@ -15,8 +16,9 @@ set -uo pipefail
 
 TIMEOUT="${SYNC_TIMEOUT:-900}"
 
-# Orden importante: items -> progression -> characters -> light-cones -> relics -> domains
-ENDPOINTS=(items progression characters light-cones relics domains)
+# Orden importante: items -> progression -> characters -> team-stats -> light-cones -> relics -> domains
+# team-stats va justo después de characters: sus tablas tienen FK a characters.
+ENDPOINTS=(items progression characters team-stats light-cones relics domains)
 
 usage() {
   cat <<AYUDA

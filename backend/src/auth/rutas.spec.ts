@@ -14,6 +14,7 @@ const GET_PUBLICOS = [
   'GET /builds/main-stat-options',
   'GET /characters',
   'GET /characters/:id',
+  'GET /characters/:id/teams',
   'GET /domains',
   'GET /domains/:id',
   'GET /domains/item-sources',
@@ -41,6 +42,7 @@ const CON_API_KEY = [
   'POST /light-cones/sync',
   'POST /progression/sync',
   'POST /relics/sync',
+  'POST /team-stats/sync',
 ];
 
 /** Contenido curado y panel: solo con sesión de rol admin. */

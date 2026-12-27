@@ -15,6 +15,7 @@ import { ProgressionModule } from './progression/progression.module.js';
 import { DomainsModule } from './domains/domains.module.js';
 import { TiersModule } from './tiers/tiers.module.js';
 import { BuildsModule } from './builds/builds.module.js';
+import { TeamStatsModule } from './teamStats/team-stats.module.js';
 import { SummariesModule } from './summaries/summaries.module.js';
 import { ContentStatusModule } from './contentStatus/content-status.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -41,6 +42,7 @@ import { createValidationPipe } from './common/validation.js';
     TiersModule,
     BuildsModule,
     SummariesModule,
+    TeamStatsModule,
     ContentStatusModule,
     UsersModule,
     RedisModule,

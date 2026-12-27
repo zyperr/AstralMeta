@@ -1,0 +1,44 @@
+[
+ {
+  "char": "castorice",
+  "special_role": "",
+  "speed": 87.4,
+  "energy_regen": 0.02,
+  "sample_size_players_moc": 4425
+ },
+ {
+  "char": "sparxie",
+  "special_role": "ALL",
+  "speed": 125.42,
+  "energy_regen": 7.03,
+  "sample_size_players_moc": 2950
+ },
+ {
+  "char": "sparxie",
+  "special_role": "DPS",
+  "speed": 0.0,
+  "energy_regen": 0.0,
+  "sample_size_players_moc": 0
+ },
+ {
+  "char": "arlan",
+  "special_role": "",
+  "speed": 0.0,
+  "energy_regen": 0.0,
+  "sample_size_players_moc": 0
+ },
+ {
+  "char": "dan-heng",
+  "special_role": "",
+  "speed": 151.31,
+  "energy_regen": 18.33,
+  "sample_size_players_moc": 4
+ },
+ {
+  "char": "yao-guang",
+  "special_role": "",
+  "speed": 186.25,
+  "energy_regen": 24.07,
+  "sample_size_players_moc": 4109
+ }
+]

@@ -1,0 +1,54 @@
+[
+ {
+  "char_one": "silver-wolf-lv-999",
+  "char_two": "sparxie",
+  "char_three": "yao-guang",
+  "char_four": "pearl",
+  "rank": 1,
+  "app_rate": 3.73,
+  "avg_round": 10.33,
+  "app_rate_c1": 23.83,
+  "avg_round_c1": 7.13,
+  "app_rate_c6": 5.89,
+  "avg_round_c6": 4.2
+ },
+ {
+  "char_one": "castorice",
+  "char_two": "march-7th-evernight",
+  "char_three": "cyrene",
+  "char_four": "hyacine",
+  "rank": 2,
+  "app_rate": 1.91,
+  "avg_round": 10.78,
+  "app_rate_c1": 17.7,
+  "avg_round_c1": 7.12,
+  "app_rate_c6": 6.23,
+  "avg_round_c6": 4.4
+ },
+ {
+  "char_one": "himeko-nova",
+  "char_two": "sparkle",
+  "char_three": "sunday",
+  "char_four": "dan-heng-permansor-terrae",
+  "rank": 3,
+  "app_rate": 1.06,
+  "avg_round": 10.71,
+  "app_rate_c1": 5.52,
+  "avg_round_c1": 8.85,
+  "app_rate_c6": 0.58,
+  "avg_round_c6": 6.07
+ },
+ {
+  "char_one": "himeko-nova",
+  "char_two": "cerydra",
+  "char_three": "welt",
+  "char_four": "huohuo",
+  "rank": 316,
+  "app_rate": 0.0,
+  "avg_round": 99.99,
+  "app_rate_c1": 0.01,
+  "avg_round_c1": 9,
+  "app_rate_c6": 0,
+  "avg_round_c6": 99.99
+ }
+]

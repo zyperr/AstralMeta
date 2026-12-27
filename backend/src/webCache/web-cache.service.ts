@@ -13,7 +13,8 @@ export type WebCacheTag =
   | 'search-index'
   | 'progression'
   | 'materials'
-  | 'tiers';
+  | 'tiers'
+  | 'team-stats';
 
 @Injectable()
 export class WebCacheService {
