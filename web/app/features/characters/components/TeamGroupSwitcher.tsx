@@ -13,7 +13,7 @@ interface TeamGroupSwitcherProps {
   panels: Record<TeamGroupId, ReactNode>;
 }
 
-/** Único componente cliente de la sección: elige el grupo de eidolones del equipo. */
+/** Único componente cliente de la sección: elige el grupo de eidolones. */
 export function TeamGroupSwitcher({ characterName, groups, initial, panels }: TeamGroupSwitcherProps) {
   const [selected, setSelected] = useState<TeamGroupId>(initial);
   const panelId = useId();
@@ -33,14 +33,14 @@ export function TeamGroupSwitcher({ characterName, groups, initial, panels }: Te
   return (
     <div>
       <p className="text-sm font-semibold text-ivory">
-        Eidolones del equipo
+        Eidolones del jugador
       </p>
       <p className="mt-1 max-w-prose text-sm text-mute">
-        Se refiere a todo el equipo, no a {characterName}: cada grupo reúne los equipos según los
-        eidolones de sus personajes 5★ de edición limitada.
+        La fuente clasifica cada equipo según sus eidolones y los de otro equipo que el jugador usó
+        en el mismo piso. No se refiere solo a {characterName}.
       </p>
       <SegmentedControl
-        label="Eidolones del equipo"
+        label="Eidolones del jugador"
         value={selected}
         options={options}
         onChange={setSelected}

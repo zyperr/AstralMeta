@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { TeamGroup } from "../interfaces/character-teams.interface";
 import {
+  GROUP_DESCRIPTION,
   GROUP_LABEL,
   GROUP_ORDER,
   defaultGroupId,
+  formatBonus,
   formatCount,
   formatDate,
   formatPercent,
@@ -80,5 +82,22 @@ describe("defaultGroupId", () => {
 describe("nombres de grupo", () => {
   it("usa los nombres de la web, en orden", () => {
     expect(GROUP_ORDER.map((id) => GROUP_LABEL[id])).toEqual(["Sin eidolones", "E1–E2", "E3–E6"]);
+  });
+});
+
+describe("GROUP_DESCRIPTION", () => {
+  // MocStats clasifica con este equipo y uno más del mismo piso (get_side_comp), de los tres que se usan.
+  it("aclara que cuentan este equipo y otro, sin decir que sean todos", () => {
+    expect(GROUP_DESCRIPTION.E0).toContain("de este equipo ni del otro");
+    expect(GROUP_DESCRIPTION.E1_E2).toContain("de este equipo o del otro");
+    expect(GROUP_DESCRIPTION.E3_E6).toContain("de este equipo o del otro");
+  });
+});
+
+describe("formatBonus", () => {
+  it("muestra el signo: es lo que se suma a la base", () => {
+    expect(formatBonus(24.4)).toBe("+24,4%");
+    expect(formatBonus(0.02)).toBe("+0,02%");
+    expect(formatBonus(0)).toBe("+0%");
   });
 });
