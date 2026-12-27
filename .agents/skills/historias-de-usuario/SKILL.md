@@ -44,7 +44,7 @@ Leé la fila de la historia en `backlog.csv` antes de empezar; no trabajes de me
 2. Ubicá qué ya existe: backend en `backend/src/<recurso>/`, frontend en `web/app/features/<feature>/`.
    Estado conocido: hay sync y endpoints de characters, items, relics, light-cones, skills y búsqueda global;
    en web hay directorio/detalle de personajes, catálogo de conos de luz y panel de administración (`/admin`).
-   Terminadas y comprobadas el 2026-12-27: US-07, US-17, US-18 y US-19 (ver `docs/specs/`).
+   Terminadas y comprobadas el 2026-12-27: US-07, US-14, US-17, US-18 y US-19 (ver `docs/specs/`).
 3. Usá las skills técnicas: `backend-recurso-nest`, `sincronizar-datos-starrail`,
    `frontend-feature-next`, `diseno-ui-astralmeta`.
 4. Respetá los requisitos no funcionales del TRD: API con TTFB < 150 ms, carga web < 1,5 s (imágenes WebP),

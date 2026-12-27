@@ -1,6 +1,6 @@
 # US-14: Equipos y sinergias en la Memoria del Caos
 
-- **Estado:** propuesta, a la espera de aprobación
+- **Estado:** aprobada y terminada el 2026-12-27
 - **Fecha:** 2026-12-27
 - **Fuente:** [MocDataProcessed](https://huggingface.co/datasets/LvlUrArti/MocDataProcessed), de LvlUrArti (licencia MIT, pide que se lo cite)
 
@@ -32,7 +32,7 @@
 
 **Última recolección disponible (4.7.1):** 18/11/2026, 14.242 jugadores, fase "Survival of the Fittest" (2/11 al 14/12/2026). Esa fase ya terminó: la fuente publica con atraso.
 
-**Cobertura:** hay compañeros para 41 de los 94 personajes. Los demás casi no se usan en la Memoria del Caos y verán un aviso, no una lista vacía.
+**Cobertura:** 39 de los 94 personajes tienen datos en "Sin eidolones", otros 16 solo en los grupos con eidolones y 39 no tienen ninguno. Estos últimos casi no se usan en la Memoria del Caos y ven un aviso, no una lista vacía.
 
 ## 3. Requisitos
 
@@ -44,7 +44,7 @@
 | R2 | Los personajes se emparejan por el ID que publica la fuente, no por el nombre. Si uno no existe en la base, se omite todo el equipo y queda un aviso en el log. |
 | R3 | El valor 99,99 en rondas significa "sin dato": se guarda como `null`. |
 | R4 | Solo se guardan equipos y compañeros con al menos 10 jugadores o usos en su grupo. En equipos se calcula con el uso y la muestra. |
-| R5 | El reemplazo es una sola transacción. Si falla una descarga o un archivo no tiene la forma esperada, responde 502 y los datos anteriores quedan intactos. |
+| R5 | El reemplazo es una sola transacción, y dos sync a la vez se ejecutan uno detrás del otro. Si falla una descarga, un archivo no tiene la forma esperada o hay muy pocos datos (menos de 150 equipos, 400 compañeros o 30 promedios), responde 502 y los datos anteriores quedan intactos. |
 | R6 | Al terminar, invalida la caché de la web. |
 
 ### API
@@ -110,6 +110,41 @@ Si se borra un personaje, se borran sus filas en cascada. La migración se puede
 - **Personajes con varios roles:** la fuente trae una fila por rol y otra con el total (`ALL`); se usa el total.
 - **Web:** `features/characters/`, con su propio pedido y etiqueta de caché, para que un fallo no afecte a la ficha.
 
+### Contrato de `GET /characters/:id/teams`
+
+```json
+{
+  "snapshot": {
+    "version": "4.7.1",
+    "phase_name": "Survival of the Fittest",
+    "phase_start": "2026-11-02",
+    "phase_end": "2026-12-14",
+    "collected_at": "2026-11-18",
+    "players": 14242
+  },
+  "play_stats": { "speed": 145.67, "energy_regen": 24.4 },
+  "groups": [
+    {
+      "group": "E0",
+      "teams": [
+        { "usage": 1.91, "avg_rounds": 10.78, "characters": [
+          { "id": 1407, "name": "Castorice", "rarity": 5, "path": "Memory", "element": "Quantum", "icon": "https://..." }
+        ] }
+      ],
+      "partners": [
+        { "rate": 100, "avg_rounds": 10.7, "uses": 341, "character": { "id": 1409, "name": "Hyacine", "rarity": 5, "path": "Memory", "element": "Wind", "icon": "https://..." } }
+      ]
+    }
+  ]
+}
+```
+
+- `groups` trae siempre los tres, en el orden `E0`, `E1_E2`, `E3_E6`, con listas vacías si no hay datos.
+- `snapshot` es `null` si nunca se importó, y la web oculta la sección. Los tres campos `phase_*` son `null` si la fuente no informa la fase. `play_stats` es `null` si no hay promedio; cada campo puede ser `null`.
+- `avg_rounds` puede ser `null`. Las fechas son `AAAA-MM-DD`. `usage`, `rate` y `energy_regen` son porcentajes ya multiplicados (1.91 = 1,91%).
+- Cada equipo trae sus 4 personajes en el orden de la fuente. `path`, `element` e `icon` van igual que en `GET /characters`.
+- La etiqueta de caché es `team-stats`.
+
 ### Riesgos
 
 - **La fuente es de una sola persona.** Si cambia el formato o deja de publicar, el sync falla con un mensaje claro y la web sigue mostrando lo último, con su fecha.
@@ -119,11 +154,11 @@ Si se borra un personaje, se borran sus filas en cascada. La migración se puede
 
 | ID | Tarea | Requisitos | Depende de |
 |---|---|---|---|
-| T1 | Lectores de la fuente, con tests sobre datos reales recortados | R2–R4 | — |
-| T2 | Tablas, migración y sync | R1, R5, R6 | T1 |
-| T3 | `GET /characters/:id/teams` | R7–R10 | T2 |
-| T4 | Sección en la ficha | R11–R20 | T3 |
-| T5 | Documentación, revisión independiente y cierre | todos | T4 |
+| T1 ✅ | Lectores de la fuente, con tests sobre datos reales recortados | R2–R4 | — |
+| T2 ✅ | Tablas, migración y sync | R1, R5, R6 | T1 |
+| T3 ✅ | `GET /characters/:id/teams` | R7–R10 | T2 |
+| T4 ✅ | Sección en la ficha | R11–R20 | T3 |
+| T5 ✅ | Documentación, revisión independiente y cierre | todos | T4 |
 
 ## 6. Verificación
 
@@ -132,3 +167,12 @@ Si se borra un personaje, se borran sus filas en cascada. La migración se puede
 - **Migración:** aplicar y revertir en una base descartable, nunca en la de desarrollo.
 - **Navegador:** un personaje muy usado, uno sin datos en "Sin eidolones" y uno sin ningún dato, a 300, 768 y 1280 px.
 - `pnpm test`, tipos y `pnpm lint`.
+
+## 7. Cierre
+
+- **Sync real (2026-12-27):** 432 equipos, 1465 compañeros y 63 promedios. Cantidades y sumas por grupo iguales a las de la fuente.
+- **API:** las 94 rutas respondieron con mediana de 5 ms y máximo de 20 ms.
+- **Revisión independiente:** 26 fallos simulados de la fuente sin tocar los datos, tres sync simultáneos y migración ida y vuelta. De ahí salió el mínimo de filas de R5.
+- **Navegador:** Castorice, Robin y Asta a 300, 768 y 1280 px, con teclado.
+
+**Pendiente menor:** si se borra un personaje justo durante el sync, responde 500 en vez de 502. La transacción se revierte y los datos anteriores quedan.
