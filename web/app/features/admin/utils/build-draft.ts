@@ -217,6 +217,10 @@ export function isBuildEmpty(draft: BuildDraft): boolean {
   return countItems(draft) === 0 && MAIN_STAT_SLOTS.every((slot) => draft.mainStats[slot].length === 0);
 }
 
+export function clearBuild(draft: BuildDraft): BuildDraft {
+  return { ...draft, items: emptyItems(), mainStats: emptyMainStats() };
+}
+
 /** Lo que la API rechazaría, con un mensaje claro antes de publicar. */
 export function buildError(draft: BuildDraft): string | null {
   const hasStats = MAIN_STAT_SLOTS.some((slot) => draft.mainStats[slot].length > 0);

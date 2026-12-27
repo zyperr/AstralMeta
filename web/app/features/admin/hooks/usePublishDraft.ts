@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publishContentAction } from "../actions/publish.actions";
 import type { ConfirmCopy } from "../components/ConfirmDialog";
+import type { ClearDraftButtonProps } from "../components/ClearDraftButton";
 import type { PublishBarProps } from "../components/PublishBar";
 import { useLeaveGuard, useUnsavedChanges } from "../components/UnsavedChanges";
 import type { PublishRequest, PublishResult } from "../interfaces/publish.interface";
 import {
+  clearStep,
   hasChanges,
   normalizePatch,
   planPublish,
@@ -23,11 +25,25 @@ const DISCARD_COPY: ConfirmCopy = {
   cancelLabel: "Seguir editando",
 };
 
+const CLEAR_COPY: ConfirmCopy = {
+  title: "¿Vaciar el editor?",
+  description: "Se pierden los cambios que no publicaste. Lo publicado sigue en la web hasta que publiques.",
+  confirmLabel: "Vaciar",
+  cancelLabel: "Seguir editando",
+};
+
+const CLEARED: PublishNotice = {
+  tone: "ok",
+  text: "Vaciado. Publica para borrarlo de la web, o descarta para recuperar lo publicado.",
+};
+
 interface PublishDraftOptions<D extends { patch: string }> {
   /** Solo se lee al montar: un refresco posterior no pisa el borrador. */
   initial: D;
   version: string;
   isEmpty: (draft: D) => boolean;
+  /** El borrador sin contenido, para el botón de vaciar. */
+  empty: (draft: D) => D;
   toRequest: (draft: D, version: string) => PublishRequest;
   /** Limpia lo que no cuenta como cambio (p. ej. espacios); se aplica al comparar y al publicar. */
   normalize?: (draft: D) => D;
@@ -40,6 +56,7 @@ export function usePublishDraft<D extends { patch: string }>({
   initial,
   version,
   isEmpty,
+  empty,
   toRequest,
   normalize,
   validate,
@@ -165,6 +182,33 @@ export function usePublishDraft<D extends { patch: string }>({
     });
   };
 
+  const step = clearStep({
+    dirty,
+    isEmpty: isEmpty(cleaned),
+    publishedEmpty: isEmpty(published.value),
+  });
+
+  const requestClear = () => {
+    if (inFlight.current) return;
+    const run = () => {
+      update(empty);
+      setNotice(CLEARED);
+    };
+    // Vaciar quita su propio botón: el foco pasa a Publicar.
+    if (step === "confirm") {
+      setConfirm({
+        ...CLEAR_COPY,
+        onConfirm: () => {
+          run();
+          focusPublish.current = true;
+        },
+      });
+    } else {
+      run();
+      publishRef.current?.focus();
+    }
+  };
+
   const reload = () => {
     const run = () => {
       allowUnload();
@@ -191,5 +235,11 @@ export function usePublishDraft<D extends { patch: string }>({
     onCloseConfirm: () => setConfirm(null),
   };
 
-  return { draft, update, dirty, publishing, showError, bar };
+  const clear: ClearDraftButtonProps = {
+    available: step !== "none",
+    publishing,
+    onClear: requestClear,
+  };
+
+  return { draft, update, dirty, publishing, showError, bar, clear };
 }

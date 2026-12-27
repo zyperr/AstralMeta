@@ -130,6 +130,10 @@ export function isEmptyTierDraft(draft: TierDraft): boolean {
   return TIER_ORDER.every((tier) => draft.tiers[tier].length === 0);
 }
 
+export function clearTiers(draft: TierDraft): TierDraft {
+  return { ...draft, tiers: { SS: [], S: [], A: [], B: [], C: [] } };
+}
+
 export function unassigned(
   characters: readonly PanelCharacter[],
   draft: TierDraft,

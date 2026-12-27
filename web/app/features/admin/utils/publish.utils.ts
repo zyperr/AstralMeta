@@ -141,3 +141,16 @@ export function planPublish(input: {
   if (input.isEmpty && !input.publishedEmpty) return { step: "confirm-clear" };
   return { step: "send" };
 }
+
+/**
+ * Qué hace el botón de vaciar. No se ofrece si nunca se publicó nada: ahí vaciar y descartar son
+ * lo mismo. Con cambios sin publicar se confirma, porque descartar no los recupera.
+ */
+export function clearStep(input: {
+  dirty: boolean;
+  isEmpty: boolean;
+  publishedEmpty: boolean;
+}): "none" | "confirm" | "clear" {
+  if (input.isEmpty || input.publishedEmpty) return "none";
+  return input.dirty ? "confirm" : "clear";
+}

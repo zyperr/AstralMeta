@@ -5,6 +5,7 @@ import { canonicalFromApi, canonicalFromBody, contentVersion } from "./content-v
 import { parsePublishRequest } from "./publish-request";
 import {
   addTo,
+  clearTiers,
   findPlace,
   isEmptyTierDraft,
   moveToTier,
@@ -228,5 +229,13 @@ describe("toTiersRequest", () => {
     expect(contentVersion(canonicalFromBody(request))).toBe(
       contentVersion(canonicalFromApi({ kind: "tiers", mode: "moc" }, raw)!),
     );
+  });
+});
+
+describe("clearTiers", () => {
+  it("deja a todos sin asignar y conserva el parche", () => {
+    const full: TierDraft = { patch: "3.8", tiers: { SS: [1], S: [2, 3], A: [], B: [4], C: [5] } };
+    expect(clearTiers(full)).toEqual({ patch: "3.8", tiers: { SS: [], S: [], A: [], B: [], C: [] } });
+    expect(isEmptyTierDraft(clearTiers(full))).toBe(true);
   });
 });

@@ -3,6 +3,7 @@ import type { SummaryDraft } from "../interfaces/summary-draft.interface";
 import { parsePublishRequest } from "./publish-request";
 import {
   addPoint,
+  clearSummary,
   isSummaryEmpty,
   normalizeSummary,
   pointLength,
@@ -150,5 +151,11 @@ describe("operaciones de lista", () => {
     expect(setPoint(start, "cons", 1, "z").cons).toEqual(["a", "z"]);
     expect(removePoint(start, "cons", 0).cons).toEqual(["b"]);
     expect(start.cons).toEqual(["a", "b"]);
+  });
+});
+
+describe("clearSummary", () => {
+  it("quita pros y contras y conserva el parche", () => {
+    expect(clearSummary(draft({ pros: ["Uno"], cons: ["Dos"] }))).toEqual(draft());
   });
 });

@@ -4,6 +4,7 @@ import {
   addItem,
   buildError,
   canMove,
+  clearBuild,
   isBuildEmpty,
   moveItem,
   normalizeBuild,
@@ -17,6 +18,8 @@ import {
   toBuildsRequest,
   toggleMainStat,
 } from "./build-draft";
+import { canonicalFromApi, canonicalFromBody } from "./content-version";
+import { parsePublishRequest } from "./publish-request";
 
 const EMPTY_STATS = { BODY: [], FOOT: [], NECK: [], OBJECT: [] };
 
@@ -222,6 +225,56 @@ describe("validación y pedido", () => {
         mainStats: { BODY: ["CriticalChanceBase"] },
       },
     });
+  });
+});
+
+describe("clearBuild", () => {
+  it("quita ítems y principales, conserva el parche y se puede publicar", () => {
+    const full = draftWith({
+      items: { light_cone: [item(1, "S")], relic_set: [item(2, "A")], planar: [item(3, "B")] },
+      mainStats: { ...EMPTY_STATS, FOOT: ["SpeedDelta"] },
+    });
+    expect(clearBuild(full)).toEqual(draftWith());
+    expect(isBuildEmpty(clearBuild(full))).toBe(true);
+    expect(buildError(clearBuild(full))).toBeNull();
+  });
+});
+
+describe("ida y vuelta", () => {
+  it("publicar sin cambios una build guardada conserva todo su contenido", () => {
+    const cone = (id: number, priority: string, position: number, note: string | null) => ({
+      priority,
+      position,
+      note,
+      light_cone: { id, name: `Cono ${id}`, icon: `icon/${id}.png` },
+    });
+    const set = (id: number, priority: string, position: number, note: string | null) => ({
+      priority,
+      position,
+      note,
+      set: { id, name: `Set ${id}`, icon: `icon/${id}.png` },
+    });
+    const raw = apiResponse({
+      light_cones: [cone(3, "S", 1, "Primera\nsegunda línea"), cone(1, "S", 4, null), cone(2, "B", 2, null)],
+      relic_sets: [set(102, "A", 1, "Con SPD")],
+      planars: [set(306, "S", 1, null), set(301, "A", 1, null)],
+      main_stats: [
+        { slot: "HAND", options: [{ type: "AttackDelta" }] },
+        { slot: "BODY", options: [{ type: "CriticalDamageBase" }, { type: "CriticalChanceBase" }] },
+        { slot: "OBJECT", options: [{ type: "AttackAddedRatio" }] },
+      ],
+    });
+
+    const read = readBuildDraft(raw);
+    if (!read.ok) throw new Error(read.reasons.join());
+    const parsed = parsePublishRequest(
+      toBuildsRequest(1102, normalizeBuild(read.draft), "a".repeat(64)),
+    );
+    if (!parsed.ok) throw new Error(parsed.messages.join());
+
+    expect(canonicalFromBody(parsed.request)).toBe(
+      canonicalFromApi({ kind: "builds", characterId: 1102 }, raw),
+    );
   });
 });
 

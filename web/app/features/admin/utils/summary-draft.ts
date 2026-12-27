@@ -83,6 +83,10 @@ export function isSummaryEmpty({ pros, cons }: SummaryDraft): boolean {
   return pros.length === 0 && cons.length === 0;
 }
 
+export function clearSummary(draft: SummaryDraft): SummaryDraft {
+  return { ...draft, pros: [], cons: [] };
+}
+
 /** Lo que la API rechazaría, con un mensaje claro antes de publicar. */
 export function summaryError(draft: SummaryDraft): string | null {
   for (const { key, one, many } of LISTS) {

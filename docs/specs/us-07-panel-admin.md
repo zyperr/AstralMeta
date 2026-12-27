@@ -166,6 +166,7 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 
 - El panel lee y relee la build por `GET /admin/characters/:id/builds`, con la sesión. Si trae `issues`, el editor no se abre y muestra los motivos; la acción de publicar lo vuelve a comprobar, porque un sync puede cambiar las opciones con el editor abierto (R21).
 - Con la edición bloqueada, el panel no puede reparar la build: hay que sincronizar las reliquias o corregir los datos guardados con un `PUT /characters/:id/builds`.
+- Los tres editores tienen un botón para vaciar el borrador de una vez (R15). No borra nada de la web hasta publicar y confirmar; solo aparece si hay algo publicado, y confirma antes si hay cambios sin publicar.
 - El orden se cambia dentro de cada prioridad. Al cambiar de prioridad, el ítem pasa al final de la nueva.
 
 **Falta T6:** documentación, prueba integral con sesión real (publicar, conflicto y borrar) y jurado final sobre toda la US-07.

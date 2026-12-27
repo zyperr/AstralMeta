@@ -10,6 +10,7 @@ import {
   addItem,
   buildError,
   canMove,
+  clearBuild,
   isBuildEmpty,
   isFull,
   MAX_BUILD_ITEMS,
@@ -26,6 +27,7 @@ import type { MainStatSlotOptions } from "../utils/main-stat-options";
 import { nextFocusId } from "../utils/tier-draft";
 import { BuildPicker } from "./BuildPicker";
 import { BuildRow } from "./BuildRow";
+import { ClearDraftButton } from "./ClearDraftButton";
 import { MainStatPicker } from "./MainStatPicker";
 import { PANEL_BUTTON } from "./panel-ui";
 import { PublishBar } from "./PublishBar";
@@ -202,10 +204,11 @@ export function BuildEditor({
   initial,
   version,
 }: BuildEditorProps) {
-  const { draft, update, showError, bar } = usePublishDraft<BuildDraft>({
+  const { draft, update, showError, bar, clear } = usePublishDraft<BuildDraft>({
     initial,
     version,
     isEmpty: isBuildEmpty,
+    empty: clearBuild,
     toRequest: (sent, sentVersion) => toBuildsRequest(characterId, sent, sentVersion),
     normalize: normalizeBuild,
     validate: buildError,
@@ -249,6 +252,7 @@ export function BuildEditor({
         ))}
         <MainStatPicker slots={mainStatOptions} selected={draft.mainStats} onToggle={toggleStat} />
       </div>
+      <ClearDraftButton label="Vaciar build" {...clear} />
       <PublishBar {...bar} />
     </>
   );

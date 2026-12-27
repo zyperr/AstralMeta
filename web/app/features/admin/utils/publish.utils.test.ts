@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clearStep,
   hasChanges,
   isSameDraft,
   normalizePatch,
@@ -195,5 +196,20 @@ describe("planPublish", () => {
 
   it("publica un cambio válido", () => {
     expect(planPublish(base)).toEqual({ step: "send" });
+  });
+});
+
+describe("clearStep", () => {
+  it("vacía directo si no hay cambios sin publicar", () => {
+    expect(clearStep({ dirty: false, isEmpty: false, publishedEmpty: false })).toBe("clear");
+  });
+
+  it("pide confirmar si se perderían cambios sin publicar", () => {
+    expect(clearStep({ dirty: true, isEmpty: false, publishedEmpty: false })).toBe("confirm");
+  });
+
+  it("no se ofrece si ya está vacío o si nunca se publicó (para eso está Descartar)", () => {
+    expect(clearStep({ dirty: true, isEmpty: true, publishedEmpty: false })).toBe("none");
+    expect(clearStep({ dirty: true, isEmpty: false, publishedEmpty: true })).toBe("none");
   });
 });

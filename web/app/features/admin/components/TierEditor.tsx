@@ -10,6 +10,7 @@ import type { TierDraft } from "../interfaces/tier-editor.interface";
 import { countCharacters } from "../utils/content-status.labels";
 import {
   addTo,
+  clearTiers,
   findPlace,
   isEmptyTierDraft,
   moveToTier,
@@ -20,6 +21,7 @@ import {
   toTiersRequest,
   unassigned,
 } from "../utils/tier-draft";
+import { ClearDraftButton } from "./ClearDraftButton";
 import { PublishBar } from "./PublishBar";
 import { TierMoveBar } from "./TierMoveBar";
 import { TierPool } from "./TierPool";
@@ -43,10 +45,11 @@ interface TierEditorProps {
 
 export function TierEditor({ mode, characters, initial, version }: TierEditorProps) {
   const { label } = MODE_META[mode];
-  const { draft, update, bar } = usePublishDraft<TierDraft>({
+  const { draft, update, bar, clear } = usePublishDraft<TierDraft>({
     initial,
     version,
     isEmpty: isEmptyTierDraft,
+    empty: clearTiers,
     toRequest: (value, current) => toTiersRequest(mode, value, current),
     clearConfirm: { title: `¿Vaciar ${label}?`, confirmLabel: "Vaciar tier list" },
   });
@@ -181,6 +184,8 @@ export function TierEditor({ mode, characters, initial, version }: TierEditorPro
           className={view === "pool" ? "" : "max-[1021px]:hidden"}
         />
       </div>
+
+      <ClearDraftButton label="Vaciar tier list" {...clear} />
 
       <PublishBar {...bar}>
         {place && character && (

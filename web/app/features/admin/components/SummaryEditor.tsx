@@ -8,6 +8,7 @@ import type { SummaryDraft, SummaryList } from "../interfaces/summary-draft.inte
 import { MAX_SUMMARY_POINTS } from "../utils/publish-request";
 import {
   addPoint,
+  clearSummary,
   isSummaryEmpty,
   MAX_SUMMARY_POINT_LENGTH,
   normalizeSummary,
@@ -17,6 +18,7 @@ import {
   summaryError,
   toSummaryRequest,
 } from "../utils/summary-draft";
+import { ClearDraftButton } from "./ClearDraftButton";
 import { PANEL_BUTTON } from "./panel-ui";
 import { PublishBar } from "./PublishBar";
 
@@ -146,10 +148,11 @@ interface SummaryEditorProps {
 }
 
 export function SummaryEditor({ characterId, initial, version }: SummaryEditorProps) {
-  const { draft, update, bar } = usePublishDraft({
+  const { draft, update, bar, clear } = usePublishDraft({
     initial,
     version,
     isEmpty: isSummaryEmpty,
+    empty: clearSummary,
     toRequest: (sent, sentVersion) => toSummaryRequest(characterId, sent, sentVersion),
     normalize: normalizeSummary,
     validate: summaryError,
@@ -170,6 +173,7 @@ export function SummaryEditor({ characterId, initial, version }: SummaryEditorPr
           />
         ))}
       </div>
+      <ClearDraftButton label="Vaciar resumen" {...clear} />
       <PublishBar {...bar} />
     </>
   );
