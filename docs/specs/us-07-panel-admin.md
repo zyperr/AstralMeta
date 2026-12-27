@@ -137,9 +137,9 @@ Se elige un tier de destino y cada toque en "Sin asignar" agrega un personaje al
 | ID | Tarea | Requisitos | Depende de |
 |---|---|---|---|
 | T1 ✅ | Backend: estado del contenido, opciones de estadísticas, permisos de la API key y mensajes | R4, R5, R11, R13 | — |
-| T2 | Web: estructura y encabezado del panel, Contenido con la lista de personajes, lectura sin caché, base de guardado y aviso de cambios sin guardar | R1–R3, R5, R6, R11, R16–R20 | T1 |
-| T3 | Editor de tier list | R7–R10, R21 | T2 |
-| T4 | Pantalla de personaje y editor de resumen | R11, R14, R15 | T2 |
+| T2 ✅ | Web: estructura y encabezado del panel, Contenido con la lista de personajes, lectura sin caché, base de guardado y aviso de cambios sin guardar | R1–R3, R5, R6, R11, R16–R20 | T1 |
+| T3 ✅ | Editor de tier list | R7–R10, R21 | T2 |
+| T4 ✅ | Pantalla de personaje y editor de resumen | R11, R14, R15 | T2 |
 | T5 | Editor de builds | R12, R13, R15, R21 | T4 |
 | T6 | Documentación e integración completa | todos | T3, T5 |
 
@@ -160,3 +160,15 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 
 - No queda registro de quién cambió qué.
 - Si un cono o set guardado desaparece de la base tras un sync, la API ya lo omite al leer y el siguiente guardado lo elimina.
+
+## Pendiente: editor de builds (T5)
+
+En pausa desde el 2026-12-26: la iteración actual termina con T3 y T4. T5 y T6 quedan para la próxima.
+
+**Resolver en el backend antes de construir el editor (R21).** Al leer un personaje, la API omite las estadísticas principales guardadas que ya no están entre las opciones de su ranura, y las omite todas si no hay reliquias sincronizadas. El editor no puede detectarlo y, como el `PUT` reemplaza todo, publicar las borraría sin aviso. La API debe informar al panel qué datos guardados no son válidos, para que el editor bloquee la publicación y lo diga.
+
+Al retomar:
+
+1. Corregir la lectura en el backend, con tests.
+2. Construir el editor en la sección "Build" de `/admin/personajes/[id]`, sobre la base de publicación existente.
+3. Completar T6 (documentación y prueba integral) y pasar el jurado final sobre toda la US-07.
