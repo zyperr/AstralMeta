@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getAccess } from "../../core/services/session.service";
+import { ServiceUnavailableError } from "../../core/utils/service-unavailable";
 import { AuthCard } from "../../features/auth/components/AuthCard";
 import { LogoutButton } from "../../features/auth/components/LogoutButton";
-import { getAccess } from "../../features/auth/services/session.service";
-import { ServiceUnavailableError } from "../../features/auth/utils/auth.errors";
 
 export const metadata: Metadata = { title: "Acceso denegado" };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ServiceUnavailableError, loginErrorMessage } from "./auth.errors";
+import { loginErrorMessage } from "./auth.errors";
 
 const UNAVAILABLE = "El servicio no está disponible. Inténtalo de nuevo en unos minutos.";
 
@@ -27,14 +27,5 @@ describe("loginErrorMessage", () => {
 
   it.each([null, 200, 403, 404, 500, 503])("con el estado %j dice que no está disponible", (s) => {
     expect(loginErrorMessage(s, null)).toBe(UNAVAILABLE);
-  });
-});
-
-describe("ServiceUnavailableError", () => {
-  it("tiene un mensaje fijo", () => {
-    const error = new ServiceUnavailableError();
-    expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe("ServiceUnavailableError");
-    expect(error.message).toBe("No se pudo comprobar la sesión.");
   });
 });

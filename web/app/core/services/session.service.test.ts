@@ -9,8 +9,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { cookies } from "next/headers";
-import { ServiceUnavailableError } from "../utils/auth.errors";
-import { getAccess, requireAdmin } from "./session.service";
+import { ServiceUnavailableError } from "../utils/service-unavailable";
+import { getAccess, getSessionToken, requireAdmin } from "./session.service";
 
 const fetchMock = vi.fn<typeof fetch>();
 const user = { id: "1", email: "ana@example.com", role: "admin" };
@@ -32,6 +32,21 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe("getSessionToken", () => {
+  it("devuelve el token de la cookie", async () => {
+    expect(await getSessionToken()).toBe("aaa.bbb");
+  });
+
+  it.each([
+    ["sin cookie", undefined],
+    ["con cookie vacía", ""],
+    ["con cookie mal formada", "a; role=admin"],
+  ])("devuelve null %s", async (_, value) => {
+    withCookie(value);
+    expect(await getSessionToken()).toBeNull();
+  });
 });
 
 describe("getAccess", () => {

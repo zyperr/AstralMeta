@@ -1,0 +1,4 @@
+/* Color de error del panel: se define solo aquí. */
+:root {
+  --admin-error: #ff9d8a;
+}

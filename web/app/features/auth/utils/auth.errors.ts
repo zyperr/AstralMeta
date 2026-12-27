@@ -20,11 +20,3 @@ export function loginErrorMessage(status: number | null, retryAfter: string | nu
       return UNAVAILABLE;
   }
 }
-
-/** No se pudo comprobar la sesión. La atrapa app/admin/error.tsx. */
-export class ServiceUnavailableError extends Error {
-  constructor() {
-    super("No se pudo comprobar la sesión.");
-    this.name = "ServiceUnavailableError";
-  }
-}
