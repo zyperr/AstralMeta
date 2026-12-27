@@ -1,6 +1,6 @@
 # US-07: Panel de administración
 
-- **Estado:** aprobada el 2026-12-26 (especificación y diseño visual); en implementación, falta T6
+- **Estado:** aprobada el 2026-12-26 (especificación y diseño visual); terminada el 2026-12-27
 - **Fecha:** 2026-12-26
 - **Depende de:** US-08 (autenticación y roles), ya en `desarrollo`
 
@@ -142,7 +142,7 @@ Se elige un tier de destino y cada toque en "Sin asignar" agrega un personaje al
 | T3 ✅ | Editor de tier list | R7–R10, R21 | T2 |
 | T4 ✅ | Pantalla de personaje y editor de resumen | R11, R14, R15 | T2 |
 | T5 ✅ | Editor de builds | R12, R13, R15, R21 | T4 |
-| T6 | Documentación e integración completa | todos | T3, T5 |
+| T6 ✅ | Documentación, jurado y prueba con sesión real | todos | T3, T5 |
 
 R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 
@@ -169,4 +169,24 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 - Los tres editores tienen un botón para vaciar el borrador de una vez (R15). No borra nada de la web hasta publicar y confirmar; solo aparece si hay algo publicado, y confirma antes si hay cambios sin publicar.
 - El orden se cambia dentro de cada prioridad. Al cambiar de prioridad, el ítem pasa al final de la nueva.
 
-**Falta T6:** documentación, prueba integral con sesión real (publicar, conflicto y borrar) y jurado final sobre toda la US-07.
+## Cierre (T6), 2026-12-27
+
+Documentación: "Usar el panel" en `README.md` y cómo sumar un editor en la skill `frontend-feature-next`.
+
+Dos jueces independientes revisaron toda la historia (`dca0eda..c0a0adb`). Corregido:
+
+- **Grave.** Tras salir con Atrás confirmando, el siguiente Atrás desde otro editor perdía los cambios sin preguntar (R19).
+- Después de publicar sin respuesta, seguir editando daba un conflicto falso con lo propio. El editor recuerda las versiones que envió (`sentVersions`).
+- Un resumen con tabulaciones pegadas se guardaba y después no se podía editar. Ahora se cambian por espacios.
+- El resumen cortaba en 80 caracteres un texto pegado, sin avisar.
+
+Prueba con sesión real, hecha por el propietario: publicar y recargar una build, conflicto entre dos pestañas, vaciar y borrar, y "Publicar" visible en el celular.
+
+### Pendientes menores
+
+- Atrás sale sin preguntar en los navegadores sin Navigation API (R19).
+- Al cargar la versión nueva tras un conflicto, el diálogo dice "Vuelves a lo último que publicaste", y no es así.
+- Se puede salir mientras se publica, y el aviso dice que los cambios se pierden aunque pueden guardarse.
+- Un error muy largo puede tapar el editor en pantallas de 300 px.
+- Vaciar la tier list en pantallas angostas con un personaje elegido pierde el foco del teclado.
+- `MainStatPicker` importa `RELIC_SLOT_LABEL` de `features/characters`: debería estar en `core/`.
