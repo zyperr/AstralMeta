@@ -47,6 +47,13 @@ La variable es solo para tests: no va en el `.env` y nunca debe apuntar al Redis
   producción son necesarias: `CLIENT_IP_HEADER` nombra un header que la plataforma sobrescribe siempre
   (`x-real-ip`, `x-vercel-forwarded-for`), nunca `x-forwarded-for`, y Next no debe ser accesible sin ese proxy.
 - Administradores: `pnpm admin:usuario --help`. Compila el backend, así que puede reiniciar un `pnpm dev` abierto.
+  Subcomandos: `crear` (`--usuario <nombre>` obligatorio con el rol `user`, opcional con `--rol admin`), `usuario`
+  (`--email x --usuario nombre`: asigna o cambia el nombre de usuario con las reglas de 3 a 20 caracteres `a-z 0-9 _ -`
+  y los reservados, sin la espera de 30 días de la web; así se le da nombre a los admins anteriores a la US-24), `clave`,
+  `rol` (`--rol user` sobre una cuenta sin nombre falla antes de escribir: asignale uno primero con `usuario`),
+  `activar` y `desactivar`. La contraseña siempre se pide de forma interactiva.
+- Borrado de cuentas (US-24): el backend corre todos los días a las 03:00 (hora del servidor, `@nestjs/schedule`) una
+  tarea que borra las cuentas `user` con el borrado pedido hace más de 14 días y registra cuántas borró en el log.
 - `DIMBREATH_CACHE_DIR` (vacío = `backend/.cache/dimbreath`) y `DIMBREATH_CACHE_TTL_MINUTES` (60; `0` la desactiva):
   caché en disco de las descargas de Dimbreath para evitar el HTTP 429 de GitLab al sincronizar; la copia
   vencida sirve de respaldo si GitLab falla. Para forzar datos nuevos, borrá `backend/.cache`.

@@ -4,7 +4,14 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { IsNull, QueryFailedError } from 'typeorm';
+import {
+  IsNull,
+  LessThan,
+  LessThanOrEqual,
+  Not,
+  Or,
+  QueryFailedError,
+} from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
 import { UserIdentity } from './user-identity.entity.js';
 import { User } from './user.entity.js';
@@ -70,12 +77,14 @@ describe('UsersService.create', () => {
     const user = await service.create({
       email: '  Ana@Example.COM ',
       password: PASSWORD,
+      username: 'ana_01',
     });
 
     expect(passwords.hash).toHaveBeenCalledWith(PASSWORD);
     expect(repo.insert).toHaveBeenCalledWith({
       email: 'ana@example.com',
       password_hash: HASH,
+      username: 'ana_01',
       role: 'user',
       email_verified_at: expect.any(Function),
     });
@@ -104,7 +113,11 @@ describe('UsersService.create', () => {
     repo.insert.mockRejectedValue(databaseError('23505'));
 
     const error = await captureError(
-      service.create({ email: 'ana@example.com', password: PASSWORD }),
+      service.create({
+        email: 'ana@example.com',
+        password: PASSWORD,
+        username: 'ana_01',
+      }),
     );
 
     expect(error).toBeInstanceOf(ConflictException);
@@ -118,11 +131,52 @@ describe('UsersService.create', () => {
     repo.insert.mockRejectedValue(databaseError('42P01'));
 
     const error = await captureError(
-      service.create({ email: 'ana@example.com', password: PASSWORD }),
+      service.create({
+        email: 'ana@example.com',
+        password: PASSWORD,
+        username: 'ana_01',
+      }),
     );
 
     expect(inspect(error, { depth: 10 })).not.toContain(HASH);
     expect(error).toMatchObject({ code: '42P01' });
+  });
+
+  it('un admin se puede crear sin nombre de usuario (R39)', async () => {
+    const { service, repo } = buildService();
+
+    await service.create({
+      email: 'jefa@example.com',
+      password: PASSWORD,
+      role: 'admin',
+    });
+
+    expect(repo.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ username: null, role: 'admin' }),
+    );
+  });
+
+  it('una cuenta de rol user exige nombre de usuario válido, sin escribir', async () => {
+    const { service, repo, passwords } = buildService();
+
+    const sinNombre = await captureError(
+      service.create({ email: 'ana@example.com', password: PASSWORD }),
+    );
+    const reservado = await captureError(
+      service.create({
+        email: 'ana@example.com',
+        password: PASSWORD,
+        username: 'admin',
+      }),
+    );
+
+    expect(sinNombre).toBeInstanceOf(BadRequestException);
+    expect(sinNombre.message).toBe(
+      'Una cuenta de rol user necesita un nombre de usuario',
+    );
+    expect(reservado.message).toBe('Ese nombre de usuario está reservado');
+    expect(repo.insert).not.toHaveBeenCalled();
+    expect(passwords.hash).not.toHaveBeenCalled();
   });
 });
 
@@ -161,6 +215,7 @@ describe('UsersService: búsquedas', () => {
         email: true,
         username: true,
         email_verified_at: true,
+        deletion_scheduled_at: true,
         role: true,
         is_active: true,
         token_version: true,
@@ -177,6 +232,7 @@ describe('UsersService: búsquedas', () => {
     expect(options.select).toMatchObject({
       username: true,
       email_verified_at: true,
+      deletion_scheduled_at: true,
     });
   });
 
@@ -584,4 +640,283 @@ describe('UsersService: métodos de acceso externos (US-24)', () => {
       expect(error.message).toBe(mensaje);
     },
   );
+});
+
+describe('UsersService: cuenta del jugador (T6)', () => {
+  /** Manager con una transacción que comparte sus consultas. */
+  function conTransaccion() {
+    const built = buildService();
+    const manager = {
+      findOne: vi.fn(),
+      find: vi.fn().mockResolvedValue([]),
+      update: vi.fn().mockResolvedValue({ affected: 1 }),
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+      transaction: vi.fn(),
+    };
+    manager.transaction.mockImplementation(
+      (trabajo: (m: typeof manager) => Promise<unknown>) => trabajo(manager),
+    );
+    Object.assign(built.repo, {
+      manager,
+      delete: vi.fn().mockResolvedValue({ affected: 2 }),
+    });
+    return { ...built, manager };
+  }
+
+  it('findCuenta lee la fila con el hash y los proveedores vinculados', async () => {
+    const { service, repo, manager } = conTransaccion();
+    repo.findOne.mockResolvedValue({ id: 'uuid-1', password_hash: HASH });
+    manager.find.mockResolvedValue([
+      { provider: 'google' },
+      { provider: 'discord' },
+    ]);
+
+    await expect(service.findCuenta('uuid-1')).resolves.toEqual({
+      id: 'uuid-1',
+      password_hash: HASH,
+      metodos: ['discord', 'google'],
+    });
+    const [opciones] = repo.findOne.mock.calls[0];
+    expect(opciones.where).toEqual({ id: 'uuid-1' });
+    expect(opciones.select).toMatchObject({
+      password_hash: true,
+      username_changed_at: true,
+      deletion_scheduled_at: true,
+    });
+    expect(manager.find).toHaveBeenCalledWith(UserIdentity, {
+      where: { user_id: 'uuid-1' },
+      select: { provider: true },
+    });
+  });
+
+  it('findCuenta devuelve null sin buscar métodos si la cuenta no existe', async () => {
+    const { service, manager } = conTransaccion();
+
+    await expect(service.findCuenta('uuid-x')).resolves.toBeNull();
+    expect(manager.find).not.toHaveBeenCalled();
+  });
+
+  it('cambiarUsername actualiza nombre y fecha solo si pasaron los 30 días, en un UPDATE', async () => {
+    const { service, repo } = buildService();
+    const limite = new Date('2026-12-01T00:00:00Z');
+
+    await expect(
+      service.cambiarUsername('uuid-1', 'ana_nueva', limite),
+    ).resolves.toBe(true);
+
+    expect(repo.update).toHaveBeenCalledWith(
+      {
+        id: 'uuid-1',
+        username_changed_at: Or(IsNull(), LessThanOrEqual(limite)),
+      },
+      { username: 'ana_nueva', username_changed_at: expect.any(Function) },
+    );
+    expect(repo.update.mock.calls[0][1].username_changed_at()).toBe('now()');
+  });
+
+  it('cambiarUsername devuelve false si el UPDATE no afecta filas, y valida el nombre', async () => {
+    const { service, repo } = buildService();
+    repo.update.mockResolvedValue({ affected: 0 });
+
+    await expect(
+      service.cambiarUsername('uuid-1', 'ana_nueva', new Date()),
+    ).resolves.toBe(false);
+    await expect(
+      service.cambiarUsername('uuid-1', 'admin', new Date()),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('cambiarUsername con un nombre tomado responde 409', async () => {
+    const { service, repo } = buildService();
+    repo.update.mockRejectedValue(
+      databaseError('23505', 'users_username_unique'),
+    );
+
+    const error = await captureError(
+      service.cambiarUsername('uuid-1', 'tomado', new Date()),
+    );
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.message).toBe('Ese nombre de usuario ya está en uso');
+  });
+
+  it('asignarUsername (comando admin) valida el nombre y no toca la fecha de cambio', async () => {
+    const { service, repo } = buildService();
+
+    await service.asignarUsername('uuid-1', 'jefa');
+
+    expect(singleUpdate(repo)).toEqual({
+      criteria: { id: 'uuid-1' },
+      values: { username: 'jefa' },
+    });
+    await expect(service.asignarUsername('uuid-1', 'ab')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('programarBorrado marca la fecha e incrementa la versión solo en cuentas user sin borrado, y devuelve la fecha', async () => {
+    const { service, repo } = buildService();
+    const fecha = new Date('2027-01-10T12:00:00Z');
+    repo.findOne.mockResolvedValue({ deletion_scheduled_at: fecha });
+
+    await expect(service.programarBorrado('uuid-1')).resolves.toBe(fecha);
+
+    const [criterio, valores] = repo.update.mock.calls[0];
+    expect(criterio).toEqual({
+      id: 'uuid-1',
+      role: 'user',
+      deletion_scheduled_at: IsNull(),
+    });
+    expect(valores.deletion_scheduled_at()).toBe('now()');
+    expect(valores.token_version()).toBe('token_version + 1');
+    expect(repo.findOne).toHaveBeenCalledWith({
+      where: { id: 'uuid-1' },
+      select: { id: true, deletion_scheduled_at: true },
+    });
+  });
+
+  it('programarBorrado devuelve null sin leer si el UPDATE no afecta filas', async () => {
+    const { service, repo } = buildService();
+    repo.update.mockResolvedValue({ affected: 0 });
+
+    await expect(service.programarBorrado('uuid-1')).resolves.toBeNull();
+    expect(repo.findOne).not.toHaveBeenCalled();
+  });
+
+  it('cancelarBorrado limpia la fecha solo si había un borrado programado', async () => {
+    const { service, repo } = buildService();
+
+    await expect(service.cancelarBorrado('uuid-1')).resolves.toBe(true);
+    expect(repo.update).toHaveBeenCalledWith(
+      { id: 'uuid-1', deletion_scheduled_at: Not(IsNull()) },
+      { deletion_scheduled_at: null },
+    );
+    repo.update.mockResolvedValue({ affected: 0 });
+    await expect(service.cancelarBorrado('uuid-1')).resolves.toBe(false);
+  });
+
+  it('borrarVencidas borra solo cuentas user con el borrado de hace más de 14 días (R32)', async () => {
+    const { service, repo } = conTransaccion();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-24T03:00:00Z'));
+    try {
+      await expect(service.borrarVencidas(14)).resolves.toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(
+      (repo as unknown as { delete: ReturnType<typeof vi.fn> }).delete,
+    ).toHaveBeenCalledWith({
+      role: 'user',
+      deletion_scheduled_at: LessThan(new Date('2027-01-10T03:00:00Z')),
+    });
+  });
+
+  describe('quitarMetodo (R27, R37)', () => {
+    function cuenta(
+      manager: ReturnType<typeof conTransaccion>['manager'],
+      fila: { role: string; password_hash: string | null } | null,
+      proveedores: string[],
+    ) {
+      manager.findOne.mockResolvedValue(fila && { id: 'uuid-1', ...fila });
+      manager.find.mockResolvedValue(
+        proveedores.map((provider) => ({ provider })),
+      );
+    }
+
+    it('bloquea la fila del usuario dentro de la transacción antes de decidir', async () => {
+      const { service, manager } = conTransaccion();
+      cuenta(manager, { role: 'user', password_hash: HASH }, ['google']);
+
+      await expect(service.quitarMetodo('uuid-1', 'google')).resolves.toBe(
+        'quitado',
+      );
+
+      expect(manager.transaction).toHaveBeenCalledTimes(1);
+      expect(manager.findOne).toHaveBeenCalledWith(User, {
+        where: { id: 'uuid-1' },
+        select: { id: true, role: true, password_hash: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+      expect(manager.delete).toHaveBeenCalledWith(UserIdentity, {
+        user_id: 'uuid-1',
+        provider: 'google',
+      });
+    });
+
+    it('quita la contraseña si queda un proveedor', async () => {
+      const { service, manager } = conTransaccion();
+      cuenta(manager, { role: 'user', password_hash: HASH }, ['discord']);
+
+      await expect(service.quitarMetodo('uuid-1', 'password')).resolves.toBe(
+        'quitado',
+      );
+      expect(manager.update).toHaveBeenCalledWith(
+        User,
+        { id: 'uuid-1' },
+        { password_hash: null },
+      );
+    });
+
+    it.each([
+      [
+        'el único proveedor',
+        { role: 'user', password_hash: null },
+        ['google'],
+        'google',
+        'ultimo',
+      ],
+      [
+        'la única contraseña',
+        { role: 'user', password_hash: HASH },
+        [],
+        'password',
+        'ultimo',
+      ],
+      [
+        'un proveedor no vinculado',
+        { role: 'user', password_hash: HASH },
+        ['google'],
+        'discord',
+        'inexistente',
+      ],
+      [
+        'una contraseña que no hay',
+        { role: 'user', password_hash: null },
+        ['google', 'discord'],
+        'password',
+        'inexistente',
+      ],
+      [
+        'la contraseña de un admin',
+        { role: 'admin', password_hash: HASH },
+        ['google'],
+        'password',
+        'admin',
+      ],
+    ] as const)(
+      '%s no se quita',
+      async (_caso, fila, proveedores, metodo, resultado) => {
+        const { service, manager } = conTransaccion();
+        cuenta(manager, fila, [...proveedores]);
+
+        await expect(service.quitarMetodo('uuid-1', metodo)).resolves.toBe(
+          resultado,
+        );
+        expect(manager.update).not.toHaveBeenCalled();
+        expect(manager.delete).not.toHaveBeenCalled();
+      },
+    );
+
+    it('una cuenta que ya no existe da inexistente', async () => {
+      const { service, manager } = conTransaccion();
+      cuenta(manager, null, []);
+
+      await expect(service.quitarMetodo('uuid-1', 'google')).resolves.toBe(
+        'inexistente',
+      );
+      expect(manager.delete).not.toHaveBeenCalled();
+    });
+  });
 });

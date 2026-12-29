@@ -6,7 +6,14 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isEmail } from 'class-validator';
-import { IsNull, Repository } from 'typeorm';
+import {
+  IsNull,
+  LessThan,
+  LessThanOrEqual,
+  Not,
+  Or,
+  Repository,
+} from 'typeorm';
 import { PasswordService } from './password.service.js';
 import type { OAuthProvider, UserRole } from './user.constants.js';
 import { UserIdentity } from './user-identity.entity.js';
@@ -23,7 +30,21 @@ export type UserSummary = Pick<
 
 /** Estado que valida cada pedido con sesión. */
 export type SessionState = UserSummary &
-  Pick<User, 'username' | 'email_verified_at'>;
+  Pick<User, 'username' | 'email_verified_at' | 'deletion_scheduled_at'>;
+
+/** La cuenta con su hash y sus métodos externos (T6). Solo para el servicio de la cuenta. */
+export type CuentaCompleta = UserSummary &
+  Pick<
+    User,
+    | 'username'
+    | 'password_hash'
+    | 'username_changed_at'
+    | 'deletion_scheduled_at'
+  > & { metodos: OAuthProvider[] };
+
+/** Resultado de quitar un método de acceso (R27, R37). */
+export type ResultadoQuitarMetodo =
+  'quitado' | 'inexistente' | 'ultimo' | 'admin';
 
 /** Alta de una cuenta con email sin verificar (US-24). El hash ya viene hecho. */
 export type PendingUserInput = {
@@ -52,6 +73,8 @@ export type CreateUserInput = {
   email: string;
   password: string;
   role?: UserRole;
+  /** Ya normalizado. Obligatorio con el rol user; un admin puede no tenerlo (R39). */
+  username?: string;
 };
 
 /**
@@ -99,11 +122,20 @@ export class UsersService {
     email,
     password,
     role = 'user',
+    username,
   }: CreateUserInput): Promise<UserSummary> {
     const normalized = normalizeEmail(email);
     if (!isEmail(normalized)) {
       throw new BadRequestException('El email no tiene un formato válido');
     }
+    if (username === undefined && role === 'user') {
+      throw new BadRequestException(
+        'Una cuenta de rol user necesita un nombre de usuario',
+      );
+    }
+    const motivo =
+      username === undefined ? null : motivoUsernameInvalido(username);
+    if (motivo) throw new BadRequestException(motivo);
     const password_hash = await this.passwords.hash(password);
 
     // Sin consulta previa: la restricción única resuelve las altas simultáneas.
@@ -112,6 +144,7 @@ export class UsersService {
       this.userRepo.insert({
         email: normalized,
         password_hash,
+        username: username ?? null,
         role,
         email_verified_at: NOW,
       }),
@@ -279,6 +312,7 @@ export class UsersService {
         password_hash: true,
         username: true,
         email_verified_at: true,
+        deletion_scheduled_at: true,
         role: true,
         is_active: true,
         token_version: true,
@@ -298,11 +332,155 @@ export class UsersService {
         email: true,
         username: true,
         email_verified_at: true,
+        deletion_scheduled_at: true,
         role: true,
         is_active: true,
         token_version: true,
       },
     });
+  }
+
+  /** La cuenta para `/account`: incluye el hash y los proveedores vinculados. */
+  async findCuenta(id: string): Promise<CuentaCompleta | null> {
+    const cuenta = await this.userRepo.findOne({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        password_hash: true,
+        username_changed_at: true,
+        deletion_scheduled_at: true,
+        role: true,
+        is_active: true,
+        token_version: true,
+      },
+    });
+    if (!cuenta) return null;
+    const identidades = await this.userRepo.manager.find(UserIdentity, {
+      where: { user_id: id },
+      select: { provider: true },
+    });
+    const metodos = identidades.map(({ provider }) => provider).sort();
+    return { ...cuenta, metodos } as CuentaCompleta;
+  }
+
+  /**
+   * Cambia el nombre y guarda la fecha (R10), solo si el cambio anterior es de
+   * `limite` o antes: el UPDATE lo decide, sin leer antes. El nombre ya viene
+   * normalizado; se vuelve a validar como defensa. `false` si no correspondía.
+   */
+  async cambiarUsername(
+    id: string,
+    username: string,
+    limite: Date,
+  ): Promise<boolean> {
+    const motivo = motivoUsernameInvalido(username);
+    if (motivo) throw new BadRequestException(motivo);
+    const { affected } = await this.write(() =>
+      this.userRepo.update(
+        { id, username_changed_at: Or(IsNull(), LessThanOrEqual(limite)) },
+        { username, username_changed_at: NOW },
+      ),
+    );
+    return affected === 1;
+  }
+
+  /** Comando admin (R39): asigna el nombre sin la regla de los 30 días. */
+  async asignarUsername(id: string, username: string): Promise<void> {
+    const motivo = motivoUsernameInvalido(username);
+    if (motivo) throw new BadRequestException(motivo);
+    await this.update(id, { username });
+  }
+
+  /**
+   * Quita la contraseña o un proveedor salvo que sea el último método (R27);
+   * un admin conserva su contraseña (R37). Decide con la fila del usuario
+   * bloqueada: dos pedidos en paralelo no pueden dejarla sin métodos.
+   */
+  quitarMetodo(
+    id: string,
+    metodo: OAuthProvider | 'password',
+  ): Promise<ResultadoQuitarMetodo> {
+    return this.write(() =>
+      this.userRepo.manager.transaction(async (manager) => {
+        const cuenta = await manager.findOne(User, {
+          where: { id },
+          select: { id: true, role: true, password_hash: true },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!cuenta) return 'inexistente';
+        const identidades = await manager.find(UserIdentity, {
+          where: { user_id: id },
+          select: { provider: true },
+        });
+        const tieneClave = cuenta.password_hash !== null;
+        const tiene =
+          metodo === 'password'
+            ? tieneClave
+            : identidades.some((i) => i.provider === metodo);
+        if (!tiene) return 'inexistente';
+        if (metodo === 'password' && cuenta.role === 'admin') return 'admin';
+        if (identidades.length + (tieneClave ? 1 : 0) <= 1) return 'ultimo';
+
+        if (metodo === 'password') {
+          await manager.update(User, { id }, { password_hash: null });
+        } else {
+          await manager.delete(UserIdentity, { user_id: id, provider: metodo });
+        }
+        return 'quitado';
+      }),
+    );
+  }
+
+  /**
+   * Programa el borrado de una cuenta `user` (R30) y cierra todas sus sesiones
+   * en el mismo UPDATE. Devuelve la fecha que guardó la base, o `null` si es
+   * admin, no existe o ya tenía un borrado programado.
+   */
+  async programarBorrado(id: string): Promise<Date | null> {
+    const { affected } = await this.write(() =>
+      this.userRepo.update(
+        { id, role: 'user', deletion_scheduled_at: IsNull() },
+        {
+          deletion_scheduled_at: NOW,
+          token_version: INCREMENT_TOKEN_VERSION,
+        },
+      ),
+    );
+    if (affected !== 1) return null;
+    const fila = await this.userRepo.findOne({
+      where: { id },
+      select: { id: true, deletion_scheduled_at: true },
+    });
+    return fila?.deletion_scheduled_at ?? null;
+  }
+
+  /** Cancela el borrado durante la gracia (R31). `false` si no había uno. */
+  async cancelarBorrado(id: string): Promise<boolean> {
+    const { affected } = await this.write(() =>
+      this.userRepo.update(
+        { id, deletion_scheduled_at: Not(IsNull()) },
+        { deletion_scheduled_at: null },
+      ),
+    );
+    return affected === 1;
+  }
+
+  /**
+   * Borra las cuentas `user` cuyo borrado se pidió hace más de `dias` días
+   * (R32). Sus métodos y códigos se borran por las FK en cascada. Devuelve
+   * cuántas borró.
+   */
+  async borrarVencidas(dias: number): Promise<number> {
+    const limite = new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
+    const { affected } = await this.write(() =>
+      this.userRepo.delete({
+        role: 'user',
+        deletion_scheduled_at: LessThan(limite),
+      }),
+    );
+    return affected ?? 0;
   }
 
   recordLogin(id: string): Promise<void> {

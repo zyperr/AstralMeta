@@ -1,3 +1,4 @@
+import { fechaCorta } from '../users/utils/borrado.js';
 import type { MensajeEmail } from './email.service.js';
 
 export type ContenidoEmail = Omit<MensajeEmail, 'to'>;
@@ -70,12 +71,7 @@ export const emailContrasenaCambiada = (): ContenidoEmail =>
   ]);
 
 export const emailBorradoProgramado = (fecha: Date): ContenidoEmail => {
-  const dia = fecha.toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const dia = fechaCorta(fecha);
   return armar('Tu cuenta de AstralMeta se va a borrar', [
     `Pediste borrar tu cuenta. Se va a borrar definitivamente el ${dia}.`,
     'Si cambiás de opinión, iniciá sesión antes de esa fecha y cancelá el borrado.',

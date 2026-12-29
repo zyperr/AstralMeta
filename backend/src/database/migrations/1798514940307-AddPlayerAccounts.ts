@@ -28,6 +28,12 @@ export class AddPlayerAccounts1798514940307 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "users" ADD CONSTRAINT "users_username_format" CHECK (username ~ '^[a-z0-9_-]{3,20}$')`,
     );
+    // Las cuentas no admin que existieran sin nombre reciben uno provisorio
+    // (`usuario-` y 8 caracteres del id), que cumple el formato; el admin lo
+    // cambia con `pnpm admin:usuario usuario` (A-006).
+    await queryRunner.query(
+      `UPDATE "users" SET "username" = 'usuario-' || left(replace("id"::text, '-', ''), 8) WHERE "username" IS NULL AND "role" <> 'admin'`,
+    );
     // Solo los administradores previos a la US-24 pueden no tener nombre (R39).
     await queryRunner.query(
       `ALTER TABLE "users" ADD CONSTRAINT "users_username_required" CHECK (username IS NOT NULL OR role = 'admin')`,
