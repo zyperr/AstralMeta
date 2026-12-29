@@ -1,4 +1,4 @@
-/** Datos del juego compartidos por todas las features (vías, elementos y rarezas). */
+/** Datos del juego compartidos por todas las features (vías, elementos, rarezas y ranuras de reliquia). */
 
 export type PathId =
   | "destruction"
@@ -195,6 +195,19 @@ export const ELEMENT_FROM_API: Record<string, ElementId> = {
   Wind: "wind",
   Quantum: "quantum",
   Imaginary: "imaginary",
+};
+
+/** Ranura de una pieza de reliquia u ornamento (RelicType del juego). */
+export type RelicSlot = "HEAD" | "HAND" | "BODY" | "FOOT" | "NECK" | "OBJECT";
+
+/** Etiqueta en español de cada ranura de reliquia u ornamento. */
+export const RELIC_SLOT_LABEL: Record<RelicSlot, string> = {
+  HEAD: "Cabeza",
+  HAND: "Manos",
+  BODY: "Torso",
+  FOOT: "Pies",
+  NECK: "Esfera",
+  OBJECT: "Cuerda",
 };
 
 export type Rarity = 3 | 4 | 5;
