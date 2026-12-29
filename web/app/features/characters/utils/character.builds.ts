@@ -1,4 +1,9 @@
-import { ELEMENT_FROM_API, ELEMENTS, type ElementId } from "../../../core/utils/game.meta";
+import {
+  ELEMENT_FROM_API,
+  ELEMENTS,
+  type ElementId,
+  type RelicSlot,
+} from "../../../core/utils/game.meta";
 import type {
   BuildImpact,
   BuildLightCone,
@@ -7,7 +12,6 @@ import type {
   BuildSet,
   BuildSetPiece,
   CharacterBuilds,
-  RelicSlot,
 } from "../interfaces/character.interface";
 
 const NUMBER_FORMAT = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
@@ -102,16 +106,6 @@ export function basisLine(builds: CharacterBuilds): string | null {
     ? `${base} con ${builds.basisLightConeName}.`
     : `${base}, sin cono de luz.`;
 }
-
-/** Etiqueta en español de cada ranura de reliquia u ornamento. */
-export const RELIC_SLOT_LABEL: Record<RelicSlot, string> = {
-  HEAD: "Cabeza",
-  HAND: "Manos",
-  BODY: "Torso",
-  FOOT: "Pies",
-  NECK: "Esfera",
-  OBJECT: "Cuerda",
-};
 
 export interface SplitBuilds {
   primary: {

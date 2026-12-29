@@ -1,11 +1,15 @@
 import Image from "next/image";
-import { RARITY_STYLE, type ElementId } from "../../../core/utils/game.meta";
+import {
+  RARITY_STYLE,
+  RELIC_SLOT_LABEL,
+  type ElementId,
+  type RelicSlot,
+} from "../../../core/utils/game.meta";
 import type {
   BuildLightCone,
   BuildMainStat,
   BuildSet,
   BuildSetPiece,
-  RelicSlot,
 } from "../interfaces/character.interface";
 import {
   describeImpact,
@@ -15,7 +19,6 @@ import {
   mainStatOptionsLabel,
   mainStatShortLabel,
   pieceFor,
-  RELIC_SLOT_LABEL,
 } from "../utils/character.builds";
 import {
   Card,

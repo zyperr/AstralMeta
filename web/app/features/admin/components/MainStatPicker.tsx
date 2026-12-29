@@ -1,6 +1,6 @@
 import { useId } from "react";
+import { RELIC_SLOT_LABEL } from "../../../core/utils/game.meta";
 import { FOCUS_RING } from "../../../core/utils/ui";
-import { RELIC_SLOT_LABEL } from "../../characters/utils/character.builds";
 import type { BuildDraft } from "../interfaces/build-draft.interface";
 import type { MainStatSlot } from "../interfaces/publish.interface";
 import { MAX_MAIN_STATS_PER_SLOT } from "../utils/build-draft";
