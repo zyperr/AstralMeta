@@ -194,7 +194,7 @@ Prueba con sesión real, hecha por el propietario: publicar y recargar una build
 
 ### Plan de los pendientes menores (rama `fix/us-07-pendientes`)
 
-Implementado el 2026-12-28; falta la prueba manual. Decisiones del usuario:
+Implementado el 2026-12-28 y probado a mano por el usuario. Decisiones del usuario:
 
 1. **Atrás sin Navigation API:** se acepta como límite. Se agrega a §6 y no se toca el código.
 2. **Cargar la versión nueva tras un conflicto:** el diálogo usa su propio texto: título "¿Cargar la versión nueva?", descripción "Se pierden tus cambios sin publicar y ves la versión que se guardó después de abrir el editor.", botones "Cargar la versión nueva" y "Seguir editando" (`usePublishDraft.ts`, `reload`).
