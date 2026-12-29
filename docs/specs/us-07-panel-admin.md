@@ -161,6 +161,7 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 
 - No queda registro de quién cambió qué.
 - Si un cono o set guardado desaparece de la base tras un sync, la API ya lo omite al leer y el siguiente guardado lo elimina.
+- En los navegadores sin Navigation API (Firefox, Safari anteriores a la 26), Atrás sale del editor sin preguntar; recargar o cerrar la pestaña sí avisa (R19).
 
 ## Editor de builds (T5): hecho el 2026-12-27
 
@@ -190,3 +191,16 @@ Prueba con sesión real, hecha por el propietario: publicar y recargar una build
 - Un error muy largo puede tapar el editor en pantallas de 300 px.
 - Vaciar la tier list en pantallas angostas con un personaje elegido pierde el foco del teclado.
 - `MainStatPicker` importa `RELIC_SLOT_LABEL` de `features/characters`: debería estar en `core/`.
+
+### Plan de los pendientes menores (rama `fix/us-07-pendientes`)
+
+Implementado el 2026-12-28; falta la prueba manual. Decisiones del usuario:
+
+1. **Atrás sin Navigation API:** se acepta como límite. Se agrega a §6 y no se toca el código.
+2. **Cargar la versión nueva tras un conflicto:** el diálogo usa su propio texto: título "¿Cargar la versión nueva?", descripción "Se pierden tus cambios sin publicar y ves la versión que se guardó después de abrir el editor.", botones "Cargar la versión nueva" y "Seguir editando" (`usePublishDraft.ts`, `reload`).
+3. **Salir mientras se publica:** se puede salir, pero el aviso cambia: "Se está publicando. Si sales ahora, puede que se guarde o no." El estado `publishing` llega a `useUnsavedChanges` para que el link del panel, Atrás y cerrar sesión muestren ese texto (`UnsavedChanges.tsx`, `usePublishDraft.ts`). Al recargar o cerrar la pestaña el aviso es el del navegador, que no permite cambiar el texto.
+4. **Error largo a 300 px:** el texto del aviso de la barra de publicar tiene altura máxima (30% de la pantalla) y scroll propio (`PublishBar.tsx`).
+5. **Foco al vaciar la tier list en pantallas angostas:** el foco pasa al botón de publicar después del render, cuando ya se ve, y vaciar también quita el personaje elegido (`usePublishDraft.ts`, `TierEditor.tsx`).
+6. **`RELIC_SLOT_LABEL` y `RelicSlot`** se mueven a `web/app/core/utils/game.meta.ts`; se actualizan `character.builds.ts`, `BuildLoadout.tsx`, `MainStatPicker.tsx` y su test.
+
+Verificación: `pnpm lint`, `pnpm --filter web exec tsc --noEmit`, `pnpm --filter web test` y una prueba manual a 300 y 360 px con teclado (puntos 2 a 5), porque los componentes no tienen tests de DOM.

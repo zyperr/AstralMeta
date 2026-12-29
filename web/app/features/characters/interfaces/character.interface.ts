@@ -1,4 +1,4 @@
-import type { ElementId, PathId, Rarity } from "../../../core/utils/game.meta";
+import type { ElementId, PathId, Rarity, RelicSlot } from "../../../core/utils/game.meta";
 import type { CharacterRarity } from "../utils/character.meta";
 
 /**
@@ -254,9 +254,6 @@ export interface BuildLightConeEntryApi {
     stats_lv80: { hp: number; atk: number; def: number } | null;
   };
 }
-
-/** Ranura de una pieza de reliquia u ornamento (RelicType del juego). */
-export type RelicSlot = "HEAD" | "HAND" | "BODY" | "FOOT" | "NECK" | "OBJECT";
 
 /**
  * Pieza de un set (una por ranura). El icono es una ruta RELATIVA.

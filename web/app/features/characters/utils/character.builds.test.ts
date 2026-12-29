@@ -13,7 +13,6 @@ import {
   mainStatShortLabel,
   BUILD_STAT_LABEL,
   pieceFor,
-  RELIC_SLOT_LABEL,
   splitPrimaryBuild,
 } from "./character.builds";
 import type { CharacterBuildsApi } from "../interfaces/character.interface";
@@ -201,19 +200,6 @@ describe("pieceFor", () => {
     expect(pieceFor(builds().relicSets[0], "NECK")).toBeNull();
     expect(pieceFor(builds().relicSets[1], "HEAD")).toBeNull();
     expect(pieceFor(null, "HEAD")).toBeNull();
-  });
-});
-
-describe("RELIC_SLOT_LABEL", () => {
-  it("etiqueta las seis ranuras en español", () => {
-    expect(Object.values(RELIC_SLOT_LABEL)).toEqual([
-      "Cabeza",
-      "Manos",
-      "Torso",
-      "Pies",
-      "Esfera",
-      "Cuerda",
-    ]);
   });
 });
 

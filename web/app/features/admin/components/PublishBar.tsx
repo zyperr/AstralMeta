@@ -76,7 +76,12 @@ export function PublishBar({
               <path d={notice.tone === "error" ? "M9 2v8M9 14.5v.5" : "M3 9.5l4 4 8-9"} />
             </svg>
           )}
-          <p id={noticeId} aria-live="polite" className="min-w-0 flex-[1_1_200px]">
+          {/* Con altura máxima: un error largo no debe tapar el editor. */}
+          <p
+            id={noticeId}
+            aria-live="polite"
+            className="max-h-[30vh] min-w-0 flex-[1_1_200px] overflow-y-auto wrap-anywhere"
+          >
             {notice?.text}
           </p>
           {notice?.action === "login" && (

@@ -3,6 +3,7 @@ import {
   ELEMENT_FROM_API,
   PATH_FROM_API,
   type Rarity,
+  type RelicSlot,
 } from "../../../core/utils/game.meta";
 import type {
   BuildImpact,
@@ -19,7 +20,6 @@ import type {
   BuildSetPieceApi,
   CharacterBuilds,
   CharacterBuildsApi,
-  RelicSlot,
   StatImpactApi,
 } from "../interfaces/character.interface";
 

@@ -23,6 +23,14 @@ const LEAVE_COPY: ConfirmCopy = {
   cancelLabel: "Seguir editando",
 };
 
+/** Mientras se publica no se sabe si los cambios se guardan: el aviso no puede decir que se pierden. */
+const PUBLISHING_COPY: ConfirmCopy = {
+  title: "¿Salir mientras se publica?",
+  description: "Se está publicando. Si sales ahora, puede que se guarde o no.",
+  confirmLabel: "Salir igual",
+  cancelLabel: "Seguir editando",
+};
+
 /** Lo mínimo de la Navigation API: TypeScript todavía no trae sus tipos. */
 interface TraverseEvent extends Event {
   navigationType: string;
@@ -42,6 +50,7 @@ interface LeaveOptions {
 interface UnsavedChangesValue {
   /** Da de alta un editor con cambios; devuelve cómo darlo de baja. */
   register: (discard: () => void) => () => void;
+  setPublishing: (publishing: boolean) => void;
   hasUnsaved: () => boolean;
   confirmLeave: (action: () => void, options?: LeaveOptions) => void;
   allowUnload: () => void;
@@ -60,6 +69,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   const unloadAllowed = useRef(false);
   const allowedKey = useRef<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [pending, setPending] = useState<(LeaveOptions & { action: () => void }) | null>(null);
 
   const register = useCallback((discard: () => void) => {
@@ -120,7 +130,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   }, [dirty, confirmLeave]);
 
   const value = useMemo<UnsavedChangesValue>(
-    () => ({ register, hasUnsaved, confirmLeave, allowUnload }),
+    () => ({ register, setPublishing, hasUnsaved, confirmLeave, allowUnload }),
     [register, hasUnsaved, confirmLeave, allowUnload],
   );
 
@@ -131,7 +141,8 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
     pending.action();
   };
 
-  const copy = pending?.copy ?? LEAVE_COPY;
+  const copy = pending?.copy ?? (publishing ? PUBLISHING_COPY : LEAVE_COPY);
+  const description = publishing ? PUBLISHING_COPY.description : copy.description;
 
   return (
     <UnsavedChangesContext.Provider value={value}>
@@ -139,7 +150,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
       <ConfirmDialog
         open={pending !== null}
         title={copy.title}
-        description={copy.description}
+        description={description}
         confirmLabel={copy.confirmLabel}
         cancelLabel={copy.cancelLabel}
         onConfirm={confirm}
@@ -150,8 +161,12 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 }
 
 /** Lo llama el editor activo. `onDiscard` evita que un borrador descartado reaparezca. */
-export function useUnsavedChanges(dirty: boolean, onDiscard: () => void): void {
-  const { register } = useUnsavedChangesContext();
+export function useUnsavedChanges(
+  dirty: boolean,
+  onDiscard: () => void,
+  publishing: boolean,
+): void {
+  const { register, setPublishing } = useUnsavedChangesContext();
   const discardRef = useRef(onDiscard);
 
   useLayoutEffect(() => {
@@ -162,6 +177,12 @@ export function useUnsavedChanges(dirty: boolean, onDiscard: () => void): void {
     if (!dirty) return;
     return register(() => discardRef.current());
   }, [dirty, register]);
+
+  useLayoutEffect(() => {
+    if (!publishing) return;
+    setPublishing(true);
+    return () => setPublishing(false);
+  }, [publishing, setPublishing]);
 }
 
 export function useLeaveGuard() {
