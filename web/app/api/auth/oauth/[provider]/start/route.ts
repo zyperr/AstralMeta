@@ -1,0 +1,47 @@
+import { SESSION_COOKIE, isTokenShape } from "../../../../../core/utils/session-cookie";
+import type { OAuthStartApi } from "../../../../../features/auth/interfaces/auth.interface";
+import { requestOAuthStart } from "../../../../../features/auth/services/auth-api.service";
+import {
+  isAuthorizeUrl,
+  isOAuthMode,
+  isOAuthProvider,
+  isRandomValue,
+  loginErrorPath,
+  oauthErrorCode,
+  readCookie,
+  redirectResponse,
+  vinculoCookie,
+} from "../../../../../features/auth/utils/oauth";
+
+interface RouteContext {
+  params: Promise<{ provider: string }>;
+}
+
+/**
+ * Empieza el ingreso, el registro o el vínculo con Google o Discord (US-24, R12-R15, R26).
+ * `?modo=vincular` exige la sesión. Pone la cookie de vínculo (Lax, 10 min) y redirige al proveedor.
+ */
+export async function GET(request: Request, { params }: RouteContext) {
+  const { provider } = await params;
+  if (!isOAuthProvider(provider)) return new Response(null, { status: 404 });
+
+  const modo = new URL(request.url).searchParams.get("modo") ?? "ingresar";
+  if (!isOAuthMode(modo)) return redirectResponse(loginErrorPath("oauth_invalido"));
+
+  let token: string | null = null;
+  if (modo === "vincular") {
+    const cookie = readCookie(request, SESSION_COOKIE);
+    if (!cookie || !isTokenShape(cookie)) return redirectResponse("/ingresar");
+    token = cookie;
+  }
+
+  const { status, body } = await requestOAuthStart(provider, modo, token, request.headers);
+  if (status === 401 && modo === "vincular") return redirectResponse("/ingresar");
+  if (status !== 200) return redirectResponse(loginErrorPath(oauthErrorCode(status, body)));
+
+  const { url, vinculo } = (body ?? {}) as Partial<OAuthStartApi>;
+  if (!isAuthorizeUrl(provider, url) || !isRandomValue(vinculo)) {
+    return redirectResponse(loginErrorPath("no_disponible"));
+  }
+  return redirectResponse(url, [vinculoCookie(vinculo)]);
+}

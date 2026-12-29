@@ -21,6 +21,8 @@ import { ContentStatusModule } from './contentStatus/content-status.module.js';
 import { UsersModule } from './users/users.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { RegistroModule } from './registro/registro.module.js';
+import { OAuthModule } from './oauth/oauth.module.js';
 import { dbOptions } from './database/data-options.js';
 import { createValidationPipe } from './common/validation.js';
 @Module({
@@ -30,7 +32,10 @@ import { createValidationPipe } from './common/validation.js';
       // Un solo .env en la raíz del monorepo (lo comparte con docker-compose).
       // pnpm corre el backend con cwd = backend/, por eso '..'. Si una variable está en
       // los dos archivos, gana el primero; backend/.env queda solo como respaldo opcional.
-      envFilePath: [join(process.cwd(), '..', '.env'), join(process.cwd(), '.env')],
+      envFilePath: [
+        join(process.cwd(), '..', '.env'),
+        join(process.cwd(), '.env'),
+      ],
     }),
     CharacterModule,
     RelicModule,
@@ -47,6 +52,8 @@ import { createValidationPipe } from './common/validation.js';
     UsersModule,
     RedisModule,
     AuthModule,
+    RegistroModule,
+    OAuthModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: () => ({

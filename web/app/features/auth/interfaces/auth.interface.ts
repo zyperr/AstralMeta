@@ -7,3 +7,25 @@ export interface LoginState {
 export interface LogoutState {
   error: string | null;
 }
+
+/** Proveedores externos; sincronizado con OAUTH_PROVIDERS de backend/src/users/user.constants.ts. */
+export type OAuthProvider = "google" | "discord";
+export type OAuthMode = "ingresar" | "vincular";
+
+/** Respuesta de POST auth/oauth/:provider/start (backend/src/oauth/oauth.service.ts). */
+export interface OAuthStartApi {
+  url: string;
+  vinculo: string;
+}
+
+/** Respuesta 200 de POST auth/oauth/:provider/callback. */
+export type OAuthCallbackApi =
+  | { resultado: "sesion" }
+  | { resultado: "vinculado" }
+  | { resultado: "elegir_usuario"; pendiente: string };
+
+/** Errores de la API con código propio: `{ message, codigo }`. */
+export interface OAuthErrorApi {
+  message?: unknown;
+  codigo?: unknown;
+}
