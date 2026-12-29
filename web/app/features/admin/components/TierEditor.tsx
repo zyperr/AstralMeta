@@ -45,6 +45,7 @@ interface TierEditorProps {
 
 export function TierEditor({ mode, characters, initial, version }: TierEditorProps) {
   const { label } = MODE_META[mode];
+  const [selected, setSelected] = useState<number | null>(null);
   const { draft, update, bar, clear } = usePublishDraft<TierDraft>({
     initial,
     version,
@@ -52,9 +53,9 @@ export function TierEditor({ mode, characters, initial, version }: TierEditorPro
     empty: clearTiers,
     toRequest: (value, current) => toTiersRequest(mode, value, current),
     clearConfirm: { title: `¿Vaciar ${label}?`, confirmLabel: "Vaciar tier list" },
+    onCleared: () => setSelected(null),
   });
 
-  const [selected, setSelected] = useState<number | null>(null);
   const [destination, setDestination] = useState<TierRank>("S");
   const [view, setView] = useState<View>("tiers");
   const [query, setQuery] = useState("");

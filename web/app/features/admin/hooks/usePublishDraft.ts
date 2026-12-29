@@ -26,6 +26,14 @@ const DISCARD_COPY: ConfirmCopy = {
   cancelLabel: "Seguir editando",
 };
 
+const RELOAD_COPY: ConfirmCopy = {
+  title: "¿Cargar la versión nueva?",
+  description:
+    "Se pierden tus cambios sin publicar y ves la versión que se guardó después de abrir el editor.",
+  confirmLabel: "Cargar la versión nueva",
+  cancelLabel: "Seguir editando",
+};
+
 const CLEAR_COPY: ConfirmCopy = {
   title: "¿Vaciar el editor?",
   description: "Se pierden los cambios que no publicaste. Lo publicado sigue en la web hasta que publiques.",
@@ -51,6 +59,8 @@ interface PublishDraftOptions<D extends { patch: string }> {
   /** Error propio del editor antes de publicar, o null. */
   validate?: (draft: D) => string | null;
   clearConfirm: { title: string; confirmLabel: string };
+  /** Se llama cuando el borrador se vació, no si se cancela la confirmación. */
+  onCleared?: () => void;
 }
 
 export function usePublishDraft<D extends { patch: string }>({
@@ -62,6 +72,7 @@ export function usePublishDraft<D extends { patch: string }>({
   normalize,
   validate,
   clearConfirm,
+  onCleared,
 }: PublishDraftOptions<D>) {
   const clean = (value: D): D => {
     const normalized = normalize ? normalize(value) : value;
@@ -113,14 +124,15 @@ export function usePublishDraft<D extends { patch: string }>({
     setConfirm(null);
   }, [published]);
 
-  useUnsavedChanges(dirty, discard);
+  useUnsavedChanges(dirty, discard, publishing);
 
-  // Descartar quita su propio botón: el foco pasa a Publicar cuando el diálogo ya se cerró.
+  // Descartar y vaciar quitan su propio botón: el foco pasa a Publicar después del render, cuando
+  // el diálogo ya se cerró y la fila de publicar ya se ve en pantallas angostas.
   useEffect(() => {
     if (confirm || !focusPublish.current) return;
     focusPublish.current = false;
     publishRef.current?.focus();
-  }, [confirm]);
+  }, [confirm, draft]);
 
   const send = async (sent: D) => {
     if (inFlight.current) return;
@@ -203,20 +215,11 @@ export function usePublishDraft<D extends { patch: string }>({
     const run = () => {
       update(empty);
       setNotice(CLEARED);
+      onCleared?.();
+      focusPublish.current = true;
     };
-    // Vaciar quita su propio botón: el foco pasa a Publicar.
-    if (step === "confirm") {
-      setConfirm({
-        ...CLEAR_COPY,
-        onConfirm: () => {
-          run();
-          focusPublish.current = true;
-        },
-      });
-    } else {
-      run();
-      publishRef.current?.focus();
-    }
+    if (step === "confirm") setConfirm({ ...CLEAR_COPY, onConfirm: run });
+    else run();
   };
 
   const reload = () => {
@@ -224,7 +227,7 @@ export function usePublishDraft<D extends { patch: string }>({
       allowUnload();
       window.location.reload();
     };
-    if (dirty) setConfirm({ ...DISCARD_COPY, onConfirm: run });
+    if (dirty) setConfirm({ ...RELOAD_COPY, onConfirm: run });
     else run();
   };
 
