@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
+import { onTestFinished } from 'vitest';
 import type { AuthService } from '../auth/auth.service.js';
-import { EMAIL_NO_ENVIADO } from '../email/email.constants.js';
 import type { EmailService } from '../email/email.service.js';
 import type { RedisService } from '../redis/redis.service.js';
 import { PasswordService } from '../users/password.service.js';
@@ -114,6 +114,40 @@ const intentosIp = (purpose: 'verify_email' | 'reset_password', ip = IP) =>
 
 const avanzar = (segundos: number) =>
   vi.setSystemTime(Date.now() + segundos * 1000);
+
+/** Deja terminar el trabajo en segundo plano (envíos fallidos y su cupo). */
+const vaciar = async () => {
+  for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r));
+};
+
+/** Falla si la operación espera al envío del email (R36). */
+const aTiempo = <T>(promesa: Promise<T>) =>
+  Promise.race([
+    promesa,
+    new Promise<never>((_, rechazar) =>
+      setTimeout(
+        () => rechazar(new Error('La respuesta esperó al envío del email')),
+        1000,
+      ),
+    ),
+  ]);
+
+/** Rechazos de promesas sin manejar mientras corre el test. */
+function vigilarRechazos(): unknown[] {
+  const rechazos: unknown[] = [];
+  const anotar = (motivo: unknown) => rechazos.push(motivo);
+  process.on('unhandledRejection', anotar);
+  onTestFinished(() => {
+    process.off('unhandledRejection', anotar);
+  });
+  return rechazos;
+}
+
+/** Contadores del límite de envío de códigos (R4). */
+const contadoresEnvio = () =>
+  [...redis.contadores.keys()].filter((clave) =>
+    clave.startsWith('rl:codigo:'),
+  );
 
 async function capturar(promesa: Promise<unknown>): Promise<Error> {
   try {
@@ -390,16 +424,69 @@ describe('RegistroService.registrar', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('si el email no sale responde 503 y no consume el límite de envío (R36)', async () => {
+  it('si el email no sale responde igual, lo registra sin datos y devuelve el cupo de envío (R36, W1)', async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    const rechazos = vigilarRechazos();
     email.falla = true;
 
-    const error = await capturar(registrar());
+    await expect(registrar()).resolves.toBeUndefined();
+    await vaciar();
 
-    expect(error).toBeInstanceOf(ServiceUnavailableException);
-    expect(error.message).toBe(EMAIL_NO_ENVIADO);
+    const codigo = email.ultimoCodigo(EMAIL, email.intentados);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(codigo);
+    expect(rechazos).toEqual([]);
+    expect(contadoresEnvio()).toEqual([]);
+    expect(users.usuarios).toHaveLength(1);
     email.falla = false;
     await expect(registrar()).resolves.toBeUndefined();
     expect(email.enviados).toHaveLength(1);
+  });
+
+  it('si el aviso a una cuenta verificada no sale, responde igual y devuelve el cupo (R6, R36)', async () => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const rechazos = vigilarRechazos();
+    verificada({ email: EMAIL, username: 'ana' });
+    email.falla = true;
+
+    await expect(registrar({ username: 'otro_1' })).resolves.toBeUndefined();
+    await vaciar();
+
+    expect(rechazos).toEqual([]);
+    expect(contadoresEnvio()).toEqual([]);
+  });
+
+  it('responde sin esperar a que el email termine de enviarse (R36, W1)', async () => {
+    email.cuelga = true;
+
+    await expect(aTiempo(registrar())).resolves.toBeUndefined();
+
+    expect(email.intentados).toEqual([
+      expect.objectContaining({ to: EMAIL, subject: ASUNTO_CODIGO }),
+    ]);
+    expect(users.usuarios).toHaveLength(1);
+  });
+
+  it('registros en paralelo desde una IP dejan pasar exactamente 10 (W2)', async () => {
+    const resultados = await Promise.allSettled(
+      Array.from({ length: 15 }, (_, i) =>
+        registrar({ email: `p${i}@ejemplo.com`, username: `paralelo_${i}` }),
+      ),
+    );
+
+    const rechazados = resultados.filter((r) => r.status === 'rejected');
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
+    expect(rechazados).toHaveLength(5);
+    for (const r of rechazados) {
+      expect((r as PromiseRejectedResult).reason).toBeInstanceOf(
+        LimiteExcedidoException,
+      );
+    }
+    expect(users.usuarios).toHaveLength(10);
+    expect(redis.contadores.get(`rl:registro:ip:${IP}`)?.valor).toBe(10);
   });
 
   it('sin Redis responde 503 sin escribir ni enviar', async () => {
@@ -608,15 +695,51 @@ describe('RegistroService.reenviar', () => {
     expect(email.enviados).toHaveLength(1);
   });
 
-  it('si el email no sale responde 503 y se puede reintentar enseguida (R36)', async () => {
+  it('si el email no sale responde igual, lo registra sin datos y se puede reintentar enseguida (R36, W1)', async () => {
     await registrar();
     avanzar(61);
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    const rechazos = vigilarRechazos();
     email.falla = true;
 
-    await expect(servicio.reenviar(EMAIL)).rejects.toThrow(EMAIL_NO_ENVIADO);
+    await expect(servicio.reenviar(EMAIL)).resolves.toBeUndefined();
+    await vaciar();
 
+    const codigo = email.ultimoCodigo(EMAIL, email.intentados);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(codigo);
+    expect(rechazos).toEqual([]);
     email.falla = false;
     await expect(servicio.reenviar(EMAIL)).resolves.toBeUndefined();
+    expect(email.enviados).toHaveLength(2);
+  });
+
+  it('responde sin esperar a que el email termine de enviarse (R36, W1)', async () => {
+    await registrar();
+    avanzar(61);
+    email.cuelga = true;
+
+    await expect(aTiempo(servicio.reenviar(EMAIL))).resolves.toBeUndefined();
+    expect(email.intentados).toHaveLength(2);
+  });
+
+  it('10 reenvíos en paralelo envían un solo código (R4, W2)', async () => {
+    await registrar();
+    avanzar(61);
+
+    const resultados = await Promise.allSettled(
+      Array.from({ length: 10 }, () => servicio.reenviar(EMAIL)),
+    );
+
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    for (const r of resultados.filter((r) => r.status === 'rejected')) {
+      expect((r as PromiseRejectedResult).reason).toBeInstanceOf(
+        LimiteExcedidoException,
+      );
+    }
     expect(email.enviados).toHaveLength(2);
   });
 });
@@ -799,20 +922,52 @@ describe('RegistroService.pedirCodigoContrasena (R22)', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('si el email no sale responde 503 y no consume el límite (R36)', async () => {
+  it('si el email no sale responde igual, lo registra sin datos y devuelve el cupo (R36, W1)', async () => {
     cuenta();
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    const rechazos = vigilarRechazos();
     email.falla = true;
 
-    const error = await capturar(servicio.pedirCodigoContrasena(EMAIL));
+    await expect(
+      servicio.pedirCodigoContrasena(EMAIL),
+    ).resolves.toBeUndefined();
+    await vaciar();
 
-    expect(error).toBeInstanceOf(ServiceUnavailableException);
-    expect(error.message).toBe(EMAIL_NO_ENVIADO);
+    const codigo = email.ultimoCodigo(EMAIL, email.intentados);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(codigo);
+    expect(rechazos).toEqual([]);
     expect(redis.contadores.size).toBe(0);
     email.falla = false;
     await expect(
       servicio.pedirCodigoContrasena(EMAIL),
     ).resolves.toBeUndefined();
     expect(email.enviados).toHaveLength(1);
+  });
+
+  it('responde sin esperar a que el email termine de enviarse (R36, W1)', async () => {
+    cuenta();
+    email.cuelga = true;
+
+    await expect(
+      aTiempo(servicio.pedirCodigoContrasena(EMAIL)),
+    ).resolves.toBeUndefined();
+    expect(email.intentados).toHaveLength(1);
+  });
+
+  it('10 pedidos en paralelo envían un solo código (R4, R22, W2)', async () => {
+    cuenta();
+
+    const resultados = await Promise.allSettled(
+      Array.from({ length: 10 }, () => servicio.pedirCodigoContrasena(EMAIL)),
+    );
+
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(email.enviados).toHaveLength(1);
+    expect(codigos.filas).toHaveLength(1);
   });
 
   it('sin Redis responde 503 sin enviar', async () => {
@@ -892,11 +1047,13 @@ describe('RegistroService.restablecerContrasena (R23, R24)', () => {
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => {});
     const { usuario, codigo } = await pedir();
+    const rechazos = vigilarRechazos();
     email.falla = true;
 
     await expect(
       restablecer(EMAIL, codigo, CLAVE_NUEVA),
     ).resolves.toBeUndefined();
+    await vaciar();
 
     expect(await bcrypt.compare(CLAVE_NUEVA, usuario.password_hash!)).toBe(
       true,
@@ -905,6 +1062,18 @@ describe('RegistroService.restablecerContrasena (R23, R24)', () => {
     expect(codigos.filas).toHaveLength(0);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
+    expect(rechazos).toEqual([]);
+  });
+
+  it('el aviso de contraseña cambiada no demora la respuesta (R36, W1)', async () => {
+    const { usuario, codigo } = await pedir();
+    email.cuelga = true;
+
+    await expect(
+      aTiempo(restablecer(EMAIL, codigo, CLAVE_NUEVA)),
+    ).resolves.toBeUndefined();
+    expect(usuario.token_version).toBe(2);
+    expect(email.intentados.at(-1)?.subject).toBe(ASUNTO_CONTRASENA_CAMBIADA);
   });
 
   it.each([

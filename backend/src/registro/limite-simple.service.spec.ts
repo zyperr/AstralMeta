@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { RedisService } from '../redis/redis.service.js';
+import { RedisEnMemoria } from './en-memoria.fake-spec.js';
 import {
   LimiteSimpleService,
   SCRIPT_CONSULTAR_LIMITE,
+  SCRIPT_LIBERAR_LIMITE,
+  SCRIPT_RESERVAR_LIMITE,
   SCRIPT_SUMAR_LIMITE,
 } from './limite-simple.service.js';
 import {
@@ -55,12 +58,39 @@ describe('LimiteSimpleService', () => {
     );
   });
 
+  it('reservar pasa límite y ventana de cada clave en una sola llamada y devuelve la espera (W2)', async () => {
+    const { servicio, evaluar } = crear(0);
+
+    await expect(servicio.reservar(reglas)).resolves.toBe(0);
+    expect(evaluar).toHaveBeenCalledTimes(1);
+    expect(evaluar).toHaveBeenCalledWith(
+      SCRIPT_RESERVAR_LIMITE,
+      ['rl:a', 'rl:b'],
+      ['1', '60', '5', '3600'],
+    );
+  });
+
+  it('liberar pasa las claves (W2)', async () => {
+    const { servicio, evaluar } = crear(1);
+
+    await servicio.liberar(reglas);
+
+    expect(evaluar).toHaveBeenCalledWith(
+      SCRIPT_LIBERAR_LIMITE,
+      ['rl:a', 'rl:b'],
+      [],
+    );
+  });
+
   it.each([['texto'], [-1], [1.5], [null]])(
     'una respuesta inesperada (%j) es un 503',
     async (respuesta) => {
       const { servicio } = crear(respuesta);
 
       await expect(servicio.consultar(reglas)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      await expect(servicio.reservar(reglas)).rejects.toThrow(
         ServiceUnavailableException,
       );
     },
@@ -71,12 +101,59 @@ describe('LimiteSimpleService', () => {
       evaluar: vi.fn().mockRejectedValue(new Error('caído')),
     } as unknown as RedisService);
 
-    await expect(servicio.consultar(reglas)).rejects.toThrow(
-      ServiceUnavailableException,
+    for (const operacion of [
+      () => servicio.consultar(reglas),
+      () => servicio.sumar(reglas),
+      () => servicio.reservar(reglas),
+      () => servicio.liberar(reglas),
+    ]) {
+      await expect(operacion()).rejects.toThrow(ServiceUnavailableException);
+    }
+  });
+});
+
+describe('LimiteSimpleService.reservar contra el script emulado (W2)', () => {
+  let redis: RedisEnMemoria;
+  let servicio: LimiteSimpleService;
+
+  beforeEach(() => {
+    redis = new RedisEnMemoria();
+    servicio = new LimiteSimpleService(redis as unknown as RedisService);
+  });
+
+  const valores = () =>
+    Object.fromEntries(
+      [...redis.contadores].map(([clave, { valor }]) => [clave, valor]),
     );
-    await expect(servicio.sumar(reglas)).rejects.toThrow(
-      ServiceUnavailableException,
+
+  it('N reservas en paralelo dejan pasar exactamente el límite', async () => {
+    const regla = [{ clave: 'rl:x', limite: 5, ventanaSegundos: 3600 }];
+
+    const esperas = await Promise.all(
+      Array.from({ length: 12 }, () => servicio.reservar(regla)),
     );
+
+    expect(esperas.filter((espera) => espera === 0)).toHaveLength(5);
+    expect(esperas.filter((espera) => espera > 0)).toHaveLength(7);
+    expect(valores()).toEqual({ 'rl:x': 5 });
+  });
+
+  it('si una regla no permite, no suma en ninguna', async () => {
+    await servicio.reservar(reglas);
+
+    await expect(servicio.reservar(reglas)).resolves.toBe(60);
+    expect(valores()).toEqual({ 'rl:a': 1, 'rl:b': 1 });
+  });
+
+  it('liberar devuelve el cupo y nunca baja de cero', async () => {
+    await servicio.reservar(reglas);
+    await servicio.liberar(reglas);
+
+    expect(valores()).toEqual({});
+    await servicio.liberar(reglas);
+    expect(valores()).toEqual({});
+    await expect(servicio.reservar(reglas)).resolves.toBe(0);
+    expect(valores()).toEqual({ 'rl:a': 1, 'rl:b': 1 });
   });
 });
 

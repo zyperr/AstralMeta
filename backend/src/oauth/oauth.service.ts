@@ -241,7 +241,8 @@ export class OAuthService {
 
   /**
    * Crea la cuenta verificada sin contraseña y su método, y abre sesión de
-   * 8 h. Un nombre inválido o tomado no gasta el pendiente.
+   * 8 h; en la misma transacción borra la cuenta pendiente con ese email (W3).
+   * Un nombre inválido o tomado no gasta el pendiente.
    */
   async completar(pendiente: string, username: string): Promise<SesionAbierta> {
     this.auth.comprobarConfiguracion();
@@ -302,10 +303,14 @@ export class OAuthService {
       };
     }
 
+    // Solo una cuenta verificada bloquea (W3): una pendiente no probó que el
+    // email sea suyo, y `completar` la reemplaza.
     const existente = await consultarDependencia(() =>
       this.users.findByEmail(identidad.email),
     );
-    if (existente) throw emailExistente(PROVEEDORES[provider].nombre);
+    if (existente?.email_verified_at) {
+      throw emailExistente(PROVEEDORES[provider].nombre);
+    }
 
     const pendiente = aleatorio();
     const datos: PendienteOAuth = {

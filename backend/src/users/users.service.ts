@@ -195,8 +195,11 @@ export class UsersService {
 
   /**
    * Crea en una transacción la cuenta verificada, sin contraseña, y su método
-   * (R17). El nombre ya viene normalizado; se vuelve a validar como defensa.
-   * Devuelve el id.
+   * (R17). En la misma transacción borra la cuenta pendiente con ese email (y
+   * sus códigos, por cascada): no probó que el email fuera suyo (W3). Si la
+   * cuenta quedó verificada mientras tanto, no se borra y el alta da 409 por
+   * el email. El nombre ya viene normalizado; se vuelve a validar como
+   * defensa. Devuelve el id.
    */
   async crearConIdentidad({
     email,
@@ -213,6 +216,11 @@ export class UsersService {
 
     return this.write(() =>
       this.userRepo.manager.transaction(async (manager) => {
+        await manager.delete(User, {
+          email: normalized,
+          email_verified_at: IsNull(),
+          role: 'user',
+        });
         const { generatedMaps } = await manager.insert(User, {
           email: normalized,
           username,

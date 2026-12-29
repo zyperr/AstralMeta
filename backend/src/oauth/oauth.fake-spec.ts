@@ -62,13 +62,24 @@ export class UsuariosOAuthEnMemoria extends UsuariosEnMemoria {
     if (this.conflictoAlCrear) {
       throw new ConflictException(this.conflictoAlCrear);
     }
-    if (this.usuarios.some((u) => u.email === datos.email)) {
+    // Como la transacción real: borra la cuenta pendiente con ese email y
+    // crea la nueva; si algo falla, no cambia nada.
+    const restantes = this.usuarios.filter(
+      (u) =>
+        !(
+          u.email === datos.email &&
+          u.email_verified_at === null &&
+          u.role === 'user'
+        ),
+    );
+    if (restantes.some((u) => u.email === datos.email)) {
       throw new ConflictException(EMAIL_EN_USO);
     }
-    if (this.usuarios.some((u) => u.username === datos.username)) {
+    if (restantes.some((u) => u.username === datos.username)) {
       throw new ConflictException(USERNAME_EN_USO);
     }
     this.exigirIdentidadLibre(datos);
+    this.usuarios = restantes;
     const id = randomUUID();
     this.usuarios.push({
       id,

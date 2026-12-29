@@ -18,6 +18,8 @@ import { normalizeEmail } from '../users/utils/normalize-email.js';
 import { SQL_RESERVAR_INTENTO } from './email-codes.service.js';
 import {
   SCRIPT_CONSULTAR_LIMITE,
+  SCRIPT_LIBERAR_LIMITE,
+  SCRIPT_RESERVAR_LIMITE,
   SCRIPT_SUMAR_LIMITE,
 } from './limite-simple.service.js';
 
@@ -184,6 +186,38 @@ export class RedisEnMemoria {
       });
       return espera;
     }
+    // Corre sin `await` intermedios: atómico como el script en Redis.
+    if (script === SCRIPT_RESERVAR_LIMITE) {
+      let espera = 0;
+      claves.forEach((clave, i) => {
+        const limite = Number(argumentos[2 * i]);
+        const actual = this.contadores.get(clave);
+        if (actual && actual.valor >= limite) {
+          espera = Math.max(espera, Math.ceil((actual.vence - ahora) / 1000));
+        }
+      });
+      if (espera > 0) return espera;
+      claves.forEach((clave, i) => {
+        const ventana = Number(argumentos[2 * i + 1]);
+        const actual = this.contadores.get(clave);
+        if (actual) actual.valor += 1;
+        else
+          this.contadores.set(clave, {
+            valor: 1,
+            vence: ahora + ventana * 1000,
+          });
+      });
+      return 0;
+    }
+    if (script === SCRIPT_LIBERAR_LIMITE) {
+      for (const clave of claves) {
+        const actual = this.contadores.get(clave);
+        if (!actual) continue;
+        if (actual.valor <= 1) this.contadores.delete(clave);
+        else actual.valor -= 1;
+      }
+      return 1;
+    }
     if (script === SCRIPT_SUMAR_LIMITE) {
       claves.forEach((clave, i) => {
         const ventana = Number(argumentos[i]);
@@ -267,17 +301,24 @@ export class CodigosEnMemoria {
 }
 
 export class EmailFalso {
+  /** Emails que salieron. */
   enviados: MensajeEmail[] = [];
+  /** Todo pedido de envío, haya salido o no. */
+  intentados: MensajeEmail[] = [];
   falla = false;
+  /** El envío nunca termina (Resend colgado). */
+  cuelga = false;
 
   async enviar(mensaje: MensajeEmail) {
+    this.intentados.push(mensaje);
     if (this.falla) throw new ServiceUnavailableException(EMAIL_NO_ENVIADO);
+    if (this.cuelga) return new Promise<void>(() => {});
     this.enviados.push(mensaje);
   }
 
-  /** El código de 6 dígitos del último email enviado a `to`. */
-  ultimoCodigo(to: string): string {
-    const mensaje = this.enviados.filter((m) => m.to === to).at(-1);
+  /** El código de 6 dígitos del último email a `to` (enviado, por defecto). */
+  ultimoCodigo(to: string, lista = this.enviados): string {
+    const mensaje = lista.filter((m) => m.to === to).at(-1);
     const codigo = mensaje?.text.match(/^\d{6}$/m)?.[0];
     if (!codigo) throw new Error(`No hay un código enviado a ${to}`);
     return codigo;

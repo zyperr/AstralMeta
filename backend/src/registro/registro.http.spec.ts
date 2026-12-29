@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import request from 'supertest';
+import { onTestFinished } from 'vitest';
 import { configurarApp } from '../app.setup.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { createValidationPipe } from '../common/validation.js';
@@ -119,6 +120,25 @@ const estado = () =>
     codigos: codigos.filas,
     enviados: email.enviados,
   });
+
+/** Deja terminar el trabajo en segundo plano (envíos fallidos y su cupo). */
+const vaciar = async () => {
+  for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r));
+};
+
+/** Si la respuesta esperara al envío colgado, el pedido vence (R36). */
+const SIN_ESPERAR_MS = 2000;
+
+/** Rechazos de promesas sin manejar mientras corre el test. */
+function vigilarRechazos(): unknown[] {
+  const rechazos: unknown[] = [];
+  const anotar = (motivo: unknown) => rechazos.push(motivo);
+  process.on('unhandledRejection', anotar);
+  onTestFinished(() => {
+    process.off('unhandledRejection', anotar);
+  });
+  return rechazos;
+}
 
 beforeEach(() => {
   vi.spyOn(bcrypt, 'hash').mockImplementation(((clave: string) =>
@@ -253,18 +273,41 @@ describe('POST /auth/register', () => {
     expect(estado()).toEqual(antes);
   });
 
-  it('responde 503 con el mensaje de R36 si el email no sale', async () => {
+  it('responde 202 aunque el email no salga y se puede reintentar enseguida (R36, W1)', async () => {
     const servidor = await crearApp();
+    const rechazos = vigilarRechazos();
     email.falla = true;
 
     const respuesta = await registrar(servidor);
 
-    expect(respuesta.status).toBe(503);
-    expect(respuesta.body.message).toBe(
-      'No pudimos enviar el email. Probá de nuevo en unos minutos.',
-    );
+    expect(respuesta.status).toBe(202);
+    expect(respuesta.body).toEqual(ENVIADO);
+    await vaciar();
+    expect(rechazos).toEqual([]);
     email.falla = false;
     await registrar(servidor).expect(202);
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('responde 202 sin esperar a que el email termine de enviarse (R36, W1)', async () => {
+    const servidor = await crearApp();
+    email.cuelga = true;
+
+    const respuesta = await registrar(servidor).timeout(SIN_ESPERAR_MS);
+
+    expect(respuesta.status).toBe(202);
+    expect(respuesta.body).toEqual(ENVIADO);
+    expect(email.intentados).toHaveLength(1);
+  });
+
+  it('sin Redis sigue respondiendo 503 sin escribir', async () => {
+    const servidor = await crearApp();
+    redis.caido = true;
+
+    const respuesta = await registrar(servidor);
+
+    expect(respuesta.status).toBe(503);
+    expect(estado()).toEqual({ usuarios: [], codigos: [], enviados: [] });
   });
 });
 
@@ -439,6 +482,36 @@ describe('POST /auth/verify-email/resend', () => {
     expect(respuesta.body).toEqual({ statusCode: 429, message: ESPERA });
     expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
     expect(email.enviados).toHaveLength(1);
+  });
+
+  it('responde 202 aunque el email no salga y se puede reintentar enseguida (R36, W1)', async () => {
+    const servidor = await crearApp();
+    await registrar(servidor);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+    const rechazos = vigilarRechazos();
+    email.falla = true;
+
+    const respuesta = await reenviar(servidor);
+
+    expect(respuesta.status).toBe(202);
+    expect(respuesta.body).toEqual(ENVIADO);
+    await vaciar();
+    expect(rechazos).toEqual([]);
+    email.falla = false;
+    await reenviar(servidor).expect(202);
+    expect(email.enviados).toHaveLength(2);
+  });
+
+  it('responde 202 sin esperar a que el email termine de enviarse (R36, W1)', async () => {
+    const servidor = await crearApp();
+    await registrar(servidor);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+    email.cuelga = true;
+
+    const respuesta = await reenviar(servidor).timeout(SIN_ESPERAR_MS);
+
+    expect(respuesta.status).toBe(202);
+    expect(respuesta.body).toEqual(ENVIADO);
   });
 
   it('responde 400 sin email válido', async () => {
@@ -617,20 +690,44 @@ describe('POST /auth/password/forgot (R22)', () => {
     expect([...redis.contadores]).toEqual(contadores);
   });
 
-  it('responde 503 si el email no sale y se puede reintentar enseguida (R36)', async () => {
+  it('responde 202 aunque el email no salga y se puede reintentar enseguida (R36, W1)', async () => {
     const servidor = await crearApp();
     await cuentaVerificada();
+    const rechazos = vigilarRechazos();
     email.falla = true;
 
     const respuesta = await olvide(servidor);
 
-    expect(respuesta.status).toBe(503);
-    expect(respuesta.body.message).toBe(
-      'No pudimos enviar el email. Probá de nuevo en unos minutos.',
-    );
+    expect(respuesta.status).toBe(202);
+    expect(respuesta.body).toEqual(OLVIDE);
+    await vaciar();
+    expect(rechazos).toEqual([]);
     expect(redis.contadores.size).toBe(0);
     email.falla = false;
     await olvide(servidor).expect(202);
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('responde 202 sin esperar a que el email termine de enviarse (R36, W1)', async () => {
+    const servidor = await crearApp();
+    await cuentaVerificada();
+    email.cuelga = true;
+
+    const respuesta = await olvide(servidor).timeout(SIN_ESPERAR_MS);
+
+    expect(respuesta.status).toBe(202);
+    expect(respuesta.body).toEqual(OLVIDE);
+  });
+
+  it('sin Redis sigue respondiendo 503 sin enviar', async () => {
+    const servidor = await crearApp();
+    await cuentaVerificada();
+    redis.caido = true;
+
+    const respuesta = await olvide(servidor);
+
+    expect(respuesta.status).toBe(503);
+    expect(email.intentados).toHaveLength(0);
   });
 
   it.each([
@@ -701,6 +798,20 @@ describe('POST /auth/password/reset (R23, R24)', () => {
       .post('/auth/login')
       .send({ email: EMAIL, password: CLAVE_NUEVA })
       .expect(200);
+  });
+
+  it('responde 204 sin esperar a que el aviso termine de enviarse (R36, W1)', async () => {
+    const servidor = await crearApp();
+    const usuario = await cuentaVerificada();
+    const codigo = await pedirCodigo(servidor);
+    email.cuelga = true;
+
+    const respuesta = await restablecer(servidor, { codigo }).timeout(
+      SIN_ESPERAR_MS,
+    );
+
+    expect(respuesta.status).toBe(204);
+    expect(usuario.token_version).toBe(2);
   });
 
   it('responde 204 aunque el aviso no salga', async () => {

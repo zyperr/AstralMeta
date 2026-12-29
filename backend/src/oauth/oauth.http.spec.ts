@@ -197,6 +197,22 @@ async function cuentaConSesion(
 const usuario = (email: string) =>
   users.usuarios.find((u) => u.email === email)!;
 
+/** Cuenta registrada con email que todavía no ingresó el código (R1). */
+function cuentaPendiente(email = 'nuevo@ejemplo.com') {
+  const pendiente = {
+    id: randomUUID(),
+    email,
+    password_hash: '$2b$04$hashpendiente',
+    username: 'pendiente_1',
+    email_verified_at: null,
+    role: 'user' as const,
+    is_active: true,
+    token_version: 1,
+  };
+  users.usuarios.push(pendiente);
+  return pendiente;
+}
+
 const estado = () =>
   copia({
     usuarios: users.usuarios,
@@ -745,6 +761,23 @@ describe('POST /auth/oauth/:provider/callback: ingresar', () => {
     });
   });
 
+  it('una cuenta pendiente con ese email no bloquea: pide el nombre y no la toca (W3)', async () => {
+    const servidor = await crearApp();
+    cuentaPendiente();
+    const usuarios = copia(users.usuarios);
+
+    const respuesta = await flujo(servidor);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body).toEqual({
+      resultado: 'elegir_usuario',
+      pendiente: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+    });
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+    expect(users.usuarios).toEqual(usuarios);
+    expect(users.identidades).toEqual([]);
+  });
+
   it('si el proveedor rechaza el código responde 400 oauth_invalido', async () => {
     const servidor = await crearApp();
     proveedor.fallaToken = new ErrorProveedor(400);
@@ -981,6 +1014,85 @@ describe('POST /auth/oauth/complete', () => {
     // Después, el mismo método inicia sesión en la cuenta nueva (R16).
     const otra = await flujo(servidor);
     expect(otra.body).toEqual({ resultado: 'sesion' });
+  });
+
+  it('borra la cuenta pendiente con ese email y crea la nueva en su lugar (W3)', async () => {
+    const servidor = await crearApp();
+    const vieja = cuentaPendiente();
+    const pendiente = await pendienteNuevo(servidor);
+
+    const respuesta = await completar(servidor, pendiente, 'nuevo_1');
+
+    expect(respuesta.status).toBe(200);
+    const [creado] = users.usuarios;
+    expect(respuesta.body).toEqual({
+      id: creado.id,
+      email: 'nuevo@ejemplo.com',
+      role: 'user',
+      username: 'nuevo_1',
+    });
+    expect(creado.id).not.toBe(vieja.id);
+    expect(users.usuarios).toEqual([
+      expect.objectContaining({
+        email: 'nuevo@ejemplo.com',
+        username: 'nuevo_1',
+        password_hash: null,
+        email_verified_at: expect.any(Date),
+      }),
+    ]);
+    expect(users.identidades).toEqual([
+      {
+        user_id: creado.id,
+        provider: 'google',
+        provider_user_id: 'google-123',
+        email: 'nuevo@ejemplo.com',
+      },
+    ]);
+    expect(cookies(respuesta)[0]).toContain('Max-Age=28800');
+    // La contraseña de la cuenta pendiente ya no sirve.
+    await request(servidor)
+      .post('/auth/login')
+      .send({ email: 'nuevo@ejemplo.com', password: CLAVE })
+      .expect(401);
+  });
+
+  it('si la cuenta pendiente quedó verificada en el medio responde 409 sin crear nada (W3)', async () => {
+    const servidor = await crearApp();
+    const vieja = cuentaPendiente();
+    const pendiente = await pendienteNuevo(servidor);
+    vieja.email_verified_at = new Date() as never;
+    const usuarios = copia(users.usuarios);
+
+    const respuesta = await completar(servidor, pendiente, 'nuevo_1');
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual({
+      message:
+        'Ya existe una cuenta con ese email. Ingresá y vinculá Google desde tu cuenta.',
+      codigo: 'email_existente',
+    });
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+    expect(users.usuarios).toEqual(usuarios);
+    expect(users.identidades).toEqual([]);
+  });
+
+  it('si el alta falla, la cuenta pendiente queda como estaba (W3)', async () => {
+    const servidor = await crearApp();
+    cuentaPendiente();
+    const pendiente = await pendienteNuevo(servidor);
+    const usuarios = copia(users.usuarios);
+    users.identidades.push({
+      user_id: randomUUID(),
+      provider: 'google',
+      provider_user_id: 'google-123',
+      email: 'otro@ejemplo.com',
+    });
+
+    const respuesta = await completar(servidor, pendiente, 'nuevo_1');
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body.codigo).toBe('identidad_en_otra_cuenta');
+    expect(users.usuarios).toEqual(usuarios);
   });
 
   it('el registro pendiente sirve una sola vez', async () => {

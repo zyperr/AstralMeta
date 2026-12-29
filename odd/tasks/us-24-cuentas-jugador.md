@@ -184,6 +184,26 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
     cookie `oauth_pendiente` (`httpOnly`, `Lax`, 900 s) y va a `/registro/usuario`; error o `?error=` del proveedor
     → `/ingresar?error=<codigo>` (`cancelado` si el usuario canceló).
 
+## Diseño de las advertencias de Judgment Day (decidido por el orquestador)
+
+- W1 (R36 nueva, A-004/B-003): `register`, `verify-email/resend` y `password/forgot` responden su 202 sin esperar a
+  Resend. El email se envía en segundo plano (promesa no esperada, siempre con `catch`: nunca un rechazo sin manejar);
+  si falla se registra en el log sin email ni código y se devuelve el cupo del límite de envío. Ninguno de los tres
+  responde 503 por Resend (sí por Redis o la base caídos). El aviso de contraseña cambiada del reset también va en
+  segundo plano. Tests: la respuesta llega aunque el envío no haya terminado (envío que nunca resuelve), un envío
+  fallido no deja rechazos sin manejar, se loguea sin datos y devuelve el cupo.
+- W2 (A-003/B-004): límite de envío atómico. Script Lua nuevo en `LimiteSimpleService` que, en una sola llamada,
+  comprueba todas las reglas y solo si todas pasan hace INCR (+EXPIRE al crear) y devuelve 0; si no, devuelve la espera
+  y no suma nada. `liberar(reglas)` hace DECR sin bajar de 0. Se usa para el envío de códigos por email (R4) y el
+  registro por IP. Los contadores que suman solo rechazos (intentos de código por IP) pueden seguir con
+  consultar + sumar. Test: N reservas en paralelo contra el fake que emula el script dejan pasar exactamente el límite;
+  probar el Lua contra Redis real si `pnpm --filter backend test:redis` está disponible.
+- W3 (A-005/B-007): una cuenta pendiente (sin `email_verified_at`) no bloquea Google/Discord. En el callback sin
+  vínculo, solo una cuenta **verificada** con ese email da 409 `email_existente`; si la cuenta es pendiente se sigue a
+  `elegir_usuario`. En `complete`, dentro de la misma transacción, se borra la cuenta pendiente con ese email (y sus
+  códigos por cascada) y se crea la nueva. Si en el medio la cuenta quedó verificada → 409 `email_existente` sin crear
+  nada.
+
 ## Log
 
 - L1 (2026-12-28, pedido original): "Empezemos a planear la historias de usuario, yo diria de empezar por la US-16 asi ya tenemos armado la sesion de los usuarios. vamos a planearla bien antes de comenzar. decime que hay anotado en la US-16"
@@ -199,3 +219,5 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
 - L11: T5 hecha. Pendiente para T7: página `/registro/usuario` que lee `oauth_pendiente` y llama a `POST /auth/oauth/complete`; mensajes para `/ingresar?error=<codigo>`. El usuario pidió separar los commits: "cuando termine si te podes poner la 10 y separar para hacer los commits porfas seria un golazo".
 - L12 (2026-12-29): Judgment Day sobre 04c4e83..dfc0ec5. Graves: JD-A-001 (fuerza bruta de códigos en paralelo, corroborado por JD-B-001) y JD-A-002 (robo de cuenta pendiente, JD-B-002 lo vio como WARNING). Decisiones del usuario: "Verificar pide la contraseña (recomendado)"; "No revelar: 202 siempre (recomendado)"; advertencias a corregir: "Límite de envíos atómico, Pendiente no bloquea Google/Discord". Quedan para T6: migración y comando admin (A-006/B-005/B-006). Aceptadas sin cambio: A-007 y A-008. Spec actualizada: R3, R7, R36.
 - L13: Ronda 1 de Judgment Day: jd-fix-agent corrigió JD-A-001 y JD-A-002; re-juicio de A y B: ambos `verified`, sin regresiones. Verificación final: backend 1201 tests, tsc 0, lint, build; SQL atómico probado contra Postgres real en base descartable. JUDGMENT: APPROVED para los graves. Advertencias pendientes como trabajo aparte.
+- L14: commit ee9c3c8 del usuario con la corrección de Judgment Day. Arranca la tanda de advertencias: "ya podes empezar con la tanda de las advertensias".
+- L15: Advertencias W1-W3 hechas (gentle-ai-worker) y verificadas por el orquestador: backend 1227 tests, tsc 0, lint, build; `test:redis` 37/37 contra un Redis descartable (contenedor borrado). Pendiente menor para T6: en `complete`, elegir el mismo username que tenía la cuenta pendiente del mismo email da 409 (se valida antes del borrado).

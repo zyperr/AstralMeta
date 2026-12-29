@@ -388,6 +388,7 @@ describe('UsersService: métodos de acceso externos (US-24)', () => {
         .fn()
         .mockResolvedValueOnce({ generatedMaps: [{ id: 'uuid-9' }] })
         .mockResolvedValue({ generatedMaps: [{ id: 'identidad-1' }] }),
+      delete: vi.fn().mockResolvedValue({ affected: 0 }),
       transaction: vi.fn(),
     };
     manager.transaction.mockImplementation(
@@ -442,6 +443,55 @@ describe('UsersService: métodos de acceso externos (US-24)', () => {
       provider_user_id: '123',
       email: 'ana@example.com',
     });
+  });
+
+  it('crearConIdentidad borra en la misma transacción la cuenta pendiente con ese email antes de crear la nueva (W3)', async () => {
+    const { service, manager, repo } = conManager();
+    Object.assign(repo, { delete: vi.fn() });
+
+    await service.crearConIdentidad({
+      email: ' Ana@Example.com ',
+      username: 'ana_01',
+      provider: 'google',
+      provider_user_id: '1',
+    });
+
+    // Solo una cuenta `user` sin verificar: una verificada da 409 por el email.
+    expect(manager.delete).toHaveBeenCalledTimes(1);
+    expect(manager.delete).toHaveBeenCalledWith(User, {
+      email: 'ana@example.com',
+      email_verified_at: IsNull(),
+      role: 'user',
+    });
+    expect(manager.delete.mock.invocationCallOrder[0]).toBeLessThan(
+      manager.insert.mock.invocationCallOrder[0],
+    );
+    expect(
+      (repo as unknown as { delete: ReturnType<typeof vi.fn> }).delete,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('crearConIdentidad no deja borrada la cuenta pendiente si el alta falla (W3)', async () => {
+    const { service, manager } = conManager();
+    manager.insert.mockReset();
+    manager.insert.mockRejectedValue(
+      databaseError('23505', 'users_email_unique'),
+    );
+
+    const error = await captureError(
+      service.crearConIdentidad({
+        email: 'ana@example.com',
+        username: 'ana_01',
+        provider: 'google',
+        provider_user_id: '1',
+      }),
+    );
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.message).toBe('Ya existe un usuario con ese email');
+    // El borrado y el alta fallida van en la misma transacción: se revierten juntos.
+    expect(manager.transaction).toHaveBeenCalledTimes(1);
+    expect(manager.delete).toHaveBeenCalledTimes(1);
   });
 
   it.each([

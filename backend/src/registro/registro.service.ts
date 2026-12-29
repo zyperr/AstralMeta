@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { AuthService, type SesionAbierta } from '../auth/auth.service.js';
 import { consultarDependencia } from '../auth/dependencia.js';
-import { EmailService } from '../email/email.service.js';
+import { EmailService, type MensajeEmail } from '../email/email.service.js';
 import {
   emailCodigoContrasena,
   emailCodigoVerificacion,
@@ -97,12 +97,14 @@ export class RegistroService {
     if (motivo) throw new BadRequestException(motivo);
 
     const registro = reglaRegistro(ip);
+    // Antes del hash: un pedido fuera del límite no gasta bcrypt.
     await this.exigirLimite(registro, ESPERA_CODIGO);
     // Valida la contraseña (400 sin contar el intento) y se calcula en todos
     // los casos, para que el tiempo de respuesta no delate si la cuenta existe.
     const password_hash = await this.passwords.hash(password);
-    // Un 409 también cuenta: si no, el registro consultaría nombres sin límite.
-    await this.limites.sumar(registro);
+    // Atómico (W2). Un 409 también cuenta: si no, el registro consultaría
+    // nombres sin límite.
+    await this.reservar(registro, ESPERA_CODIGO);
 
     const existente = await consultarDependencia(() =>
       this.users.findByEmail(correo),
@@ -110,19 +112,23 @@ export class RegistroService {
     await this.exigirNombreLibre(nombre, existente);
 
     const envio = reglasEnvioCodigo(correo, 'verify_email');
-    await this.exigirLimite(envio, ESPERA_CODIGO);
-
-    const pendiente = existente?.email_verified_at
-      ? null
-      : await this.guardarPendiente(existente, correo, password_hash, nombre);
-    if (pendiente) {
-      await this.enviarCodigo(pendiente, correo);
-    } else {
+    await this.reservar(envio, ESPERA_CODIGO);
+    const mensaje = await this.conCupo(envio, async () => {
+      const pendiente = existente?.email_verified_at
+        ? null
+        : await this.guardarPendiente(existente, correo, password_hash, nombre);
       // La cuenta ya estaba verificada: se avisa sin tocarla (R6).
-      await this.email.enviar({ to: correo, ...emailCuentaExistente() });
-    }
-    // Solo si el email salió (R36).
-    await this.limites.sumar(envio);
+      if (!pendiente) return emailCuentaExistente();
+      const codigo = await consultarDependencia(() =>
+        this.codigos.emitir(pendiente, 'verify_email'),
+      );
+      return emailCodigoVerificacion(codigo);
+    });
+    this.enviarEnSegundoPlano(
+      { to: correo, ...mensaje },
+      'del registro',
+      envio,
+    );
   }
 
   /**
@@ -180,37 +186,52 @@ export class RegistroService {
   async reenviar(email: string): Promise<void> {
     const correo = normalizeEmail(email);
     const envio = reglasEnvioCodigo(correo, 'verify_email');
-    await this.exigirLimite(envio, ESPERA_CODIGO);
+    await this.reservar(envio, ESPERA_CODIGO);
 
-    const cuenta = await consultarDependencia(() =>
-      this.users.findByEmail(correo),
-    );
-    if (cuenta && !cuenta.email_verified_at) {
-      await this.enviarCodigo(cuenta.id, correo);
+    const codigo = await this.conCupo(envio, async () => {
+      const cuenta = await consultarDependencia(() =>
+        this.users.findByEmail(correo),
+      );
+      if (!cuenta || cuenta.email_verified_at) return null;
+      return consultarDependencia(() =>
+        this.codigos.emitir(cuenta.id, 'verify_email'),
+      );
+    });
+    if (codigo) {
+      this.enviarEnSegundoPlano(
+        { to: correo, ...emailCodigoVerificacion(codigo) },
+        'del código de verificación',
+        envio,
+      );
     }
-    await this.limites.sumar(envio);
   }
 
   /**
    * Código para elegir una contraseña nueva (R22). El límite de envío se
-   * consulta y se suma igual aunque el email no tenga cuenta, y no se suma si
-   * el email no salió (R36).
+   * reserva igual aunque el email no tenga cuenta, y se devuelve si el email
+   * no salió (R36).
    */
   async pedirCodigoContrasena(email: string): Promise<void> {
     const correo = normalizeEmail(email);
     const envio = reglasEnvioCodigo(correo, 'reset_password');
-    await this.exigirLimite(envio, ESPERA_CODIGO);
+    await this.reservar(envio, ESPERA_CODIGO);
 
-    const cuenta = await consultarDependencia(() =>
-      this.users.findByEmail(correo),
-    );
-    if (puedeRecuperarContrasena(cuenta)) {
-      const codigo = await consultarDependencia(() =>
+    const codigo = await this.conCupo(envio, async () => {
+      const cuenta = await consultarDependencia(() =>
+        this.users.findByEmail(correo),
+      );
+      if (!puedeRecuperarContrasena(cuenta)) return null;
+      return consultarDependencia(() =>
         this.codigos.emitir(cuenta.id, 'reset_password'),
       );
-      await this.email.enviar({ to: correo, ...emailCodigoContrasena(codigo) });
+    });
+    if (codigo) {
+      this.enviarEnSegundoPlano(
+        { to: correo, ...emailCodigoContrasena(codigo) },
+        'del código de contraseña',
+        envio,
+      );
     }
-    await this.limites.sumar(envio);
   }
 
   /**
@@ -243,17 +264,11 @@ export class RegistroService {
       this.users.changePassword(cuenta.id, password),
     );
 
-    try {
-      await this.email.enviar({
-        to: cuenta.email,
-        ...emailContrasenaCambiada(),
-      });
-    } catch {
-      // La contraseña ya cambió: el aviso fallido no deshace el cambio.
-      this.logger.warn(
-        `No se pudo enviar el aviso de contraseña cambiada (usuario ${cuenta.id})`,
-      );
-    }
+    // La contraseña ya cambió: el aviso fallido no deshace el cambio.
+    this.enviarEnSegundoPlano(
+      { to: cuenta.email, ...emailContrasenaCambiada() },
+      `del aviso de contraseña cambiada (usuario ${cuenta.id})`,
+    );
   }
 
   async usernameDisponible(
@@ -290,6 +305,57 @@ export class RegistroService {
   ): Promise<void> {
     const espera = await this.limites.consultar(reglas);
     if (espera > 0) throw new LimiteExcedidoException(mensaje, espera);
+  }
+
+  /** Comprueba y suma en un solo paso: pedidos en paralelo no lo pasan (W2). */
+  private async reservar(
+    reglas: ReglaLimite[],
+    mensaje: string,
+  ): Promise<void> {
+    const espera = await this.limites.reservar(reglas);
+    if (espera > 0) throw new LimiteExcedidoException(mensaje, espera);
+  }
+
+  /** Si el trabajo falla (base caída, 409), el email no sale: devuelve el cupo. */
+  private async conCupo<T>(
+    cupo: ReglaLimite[],
+    trabajo: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await trabajo();
+    } catch (error) {
+      await this.devolverCupo(cupo);
+      throw error;
+    }
+  }
+
+  /** Nunca falla: sin Redis el cupo vence solo con su ventana. */
+  private async devolverCupo(cupo: ReglaLimite[]): Promise<void> {
+    try {
+      await this.limites.liberar(cupo);
+    } catch {
+      this.logger.warn('No se pudo devolver el cupo de envío de códigos');
+    }
+  }
+
+  /**
+   * Envía sin esperar a Resend (R36): la respuesta no depende del envío ni
+   * delata qué emails tienen cuenta. Si falla, se registra sin el email ni el
+   * código y se devuelve el cupo de envío. Nunca deja un rechazo sin manejar.
+   */
+  private enviarEnSegundoPlano(
+    mensaje: MensajeEmail,
+    descripcion: string,
+    cupo?: ReglaLimite[],
+  ): void {
+    void (async () => {
+      try {
+        await this.email.enviar(mensaje);
+      } catch {
+        this.logger.warn(`No se pudo enviar el email ${descripcion}`);
+        if (cupo) await this.devolverCupo(cupo);
+      }
+    })();
   }
 
   /**
@@ -344,12 +410,5 @@ export class RegistroService {
       );
       return otra && !otra.email_verified_at ? actualizar(otra.id) : null;
     }
-  }
-
-  private async enviarCodigo(userId: string, correo: string): Promise<void> {
-    const codigo = await consultarDependencia(() =>
-      this.codigos.emitir(userId, 'verify_email'),
-    );
-    await this.email.enviar({ to: correo, ...emailCodigoVerificacion(codigo) });
   }
 }
