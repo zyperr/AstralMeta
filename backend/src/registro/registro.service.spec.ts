@@ -1,0 +1,915 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import bcrypt from 'bcrypt';
+import type { AuthService } from '../auth/auth.service.js';
+import { EMAIL_NO_ENVIADO } from '../email/email.constants.js';
+import type { EmailService } from '../email/email.service.js';
+import type { RedisService } from '../redis/redis.service.js';
+import { PasswordService } from '../users/password.service.js';
+import type { UsersService } from '../users/users.service.js';
+import { EmailCodesService } from './email-codes.service.js';
+import {
+  CodigosEnMemoria,
+  copia,
+  EmailFalso,
+  RedisEnMemoria,
+  type UsuarioFalso,
+  UsuariosEnMemoria,
+} from './en-memoria.fake-spec.js';
+import { LimiteExcedidoException } from './limite-excedido.exception.js';
+import { LimiteSimpleService } from './limite-simple.service.js';
+import {
+  CODIGO_INCORRECTO,
+  DEMASIADAS_CONSULTAS,
+  ESPERA_CODIGO,
+} from './registro.constants.js';
+import { RegistroService } from './registro.service.js';
+
+const CLAVE = 'una-clave-larga-de-prueba';
+const OTRA_CLAVE = 'otra-clave-larga-de-prueba';
+const IP = '203.0.113.7';
+const EMAIL = 'ana@ejemplo.com';
+const USERNAME_EN_USO = 'Ese nombre de usuario ya está en uso';
+const ASUNTO_CODIGO = 'Tu código de verificación de AstralMeta';
+const ASUNTO_EXISTENTE = 'Ya tenés una cuenta en AstralMeta';
+
+const config = {
+  get: (clave: string) => (clave === 'JWT_SECRET' ? 's'.repeat(32) : undefined),
+} as unknown as ConfigService;
+
+let users: UsuariosEnMemoria;
+let redis: RedisEnMemoria;
+let codigos: CodigosEnMemoria;
+let email: EmailFalso;
+let auth: {
+  comprobarConfiguracion: ReturnType<typeof vi.fn>;
+  abrirSesion: ReturnType<typeof vi.fn>;
+};
+let emailCodes: EmailCodesService;
+let servicio: RegistroService;
+
+const hashOriginal = bcrypt.hash.bind(bcrypt);
+
+beforeEach(() => {
+  // Costo bajo para que los tests no tarden; las reglas de longitud son las reales.
+  vi.spyOn(bcrypt, 'hash').mockImplementation(((clave: string) =>
+    hashOriginal(clave, 4)) as never);
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-01T10:00:00Z') });
+  users = new UsuariosEnMemoria();
+  redis = new RedisEnMemoria();
+  codigos = new CodigosEnMemoria();
+  email = new EmailFalso();
+  auth = {
+    comprobarConfiguracion: vi.fn(),
+    abrirSesion: vi.fn().mockResolvedValue({
+      token: 'token',
+      usuario: {},
+      duracionSegundos: 28800,
+    }),
+  };
+  emailCodes = new EmailCodesService(codigos as never, config);
+  servicio = new RegistroService(
+    users as unknown as UsersService,
+    new PasswordService(),
+    emailCodes,
+    new LimiteSimpleService(redis as unknown as RedisService),
+    email as unknown as EmailService,
+    auth as unknown as AuthService,
+  );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+const registrar = (
+  datos: Partial<{ email: string; password: string; username: string }> = {},
+  ip = IP,
+) =>
+  servicio.registrar(
+    { email: EMAIL, password: CLAVE, username: 'Ana_01', ...datos },
+    ip,
+  );
+
+const avanzar = (segundos: number) =>
+  vi.setSystemTime(Date.now() + segundos * 1000);
+
+async function capturar(promesa: Promise<unknown>): Promise<Error> {
+  try {
+    await promesa;
+  } catch (error) {
+    return error as Error;
+  }
+  throw new Error('Se esperaba un error');
+}
+
+function verificada(datos: { email: string; username: string | null }) {
+  users.usuarios.push({
+    id: crypto.randomUUID(),
+    password_hash: '$2b$04$hashguardado',
+    email_verified_at: new Date('2026-01-01T00:00:00Z'),
+    role: 'user',
+    is_active: true,
+    token_version: 1,
+    ...datos,
+  });
+}
+
+/** Estado completo guardado: cuentas, códigos, contadores y emails. */
+const estado = () =>
+  copia({
+    usuarios: users.usuarios,
+    codigos: codigos.filas,
+    contadores: [...redis.contadores],
+    enviados: email.enviados,
+  });
+
+describe('RegistroService.registrar', () => {
+  it('crea la cuenta pendiente con el nombre normalizado y envía el código (R1, R2)', async () => {
+    await expect(registrar()).resolves.toBeUndefined();
+
+    expect(users.usuarios).toHaveLength(1);
+    const [cuenta] = users.usuarios;
+    expect(cuenta).toMatchObject({
+      email: EMAIL,
+      username: 'ana_01',
+      email_verified_at: null,
+      role: 'user',
+    });
+    expect(await bcrypt.compare(CLAVE, cuenta.password_hash!)).toBe(true);
+    expect(email.enviados).toHaveLength(1);
+    expect(email.enviados[0]).toMatchObject({
+      to: EMAIL,
+      subject: ASUNTO_CODIGO,
+    });
+    expect(codigos.filas).toHaveLength(1);
+    expect(codigos.filas[0]).toMatchObject({
+      user_id: cuenta.id,
+      purpose: 'verify_email',
+      attempts: 0,
+    });
+    expect(codigos.filas[0].code_hash).not.toContain(email.ultimoCodigo(EMAIL));
+  });
+
+  it('con una cuenta verificada envía "Ya tenés una cuenta" sin cambiar nada (R6)', async () => {
+    verificada({ email: EMAIL, username: 'ana' });
+    const antes = copia(users.usuarios);
+
+    await expect(
+      registrar({ username: 'otro_nombre' }),
+    ).resolves.toBeUndefined();
+
+    expect(users.usuarios).toEqual(antes);
+    expect(codigos.filas).toHaveLength(0);
+    expect(email.enviados).toEqual([
+      expect.objectContaining({ to: EMAIL, subject: ASUNTO_EXISTENTE }),
+    ]);
+    expect(email.enviados[0].text).not.toMatch(/^\d{6}$/m);
+  });
+
+  it('con un email pendiente reemplaza contraseña y nombre y anula el código anterior (R7)', async () => {
+    await registrar();
+    const primero = email.ultimoCodigo(EMAIL);
+    const id = users.usuarios[0].id;
+    avanzar(61);
+
+    await registrar({ password: OTRA_CLAVE, username: 'ana_nueva' });
+
+    expect(users.usuarios).toHaveLength(1);
+    expect(users.usuarios[0]).toMatchObject({ id, username: 'ana_nueva' });
+    expect(
+      await bcrypt.compare(OTRA_CLAVE, users.usuarios[0].password_hash!),
+    ).toBe(true);
+    const segundo = email.ultimoCodigo(EMAIL);
+    expect(email.enviados).toHaveLength(2);
+    if (primero !== segundo) {
+      await expect(servicio.verificar(EMAIL, primero)).rejects.toThrow(
+        CODIGO_INCORRECTO,
+      );
+    }
+    await expect(servicio.verificar(EMAIL, segundo)).resolves.toBeDefined();
+  });
+
+  it('un email pendiente puede volver a registrarse con su mismo nombre', async () => {
+    await registrar();
+    avanzar(61);
+
+    await expect(registrar({ password: OTRA_CLAVE })).resolves.toBeUndefined();
+    expect(users.usuarios[0].username).toBe('ana_01');
+  });
+
+  it('responde 409 si el nombre es de otra cuenta, sin escribir ni enviar', async () => {
+    verificada({ email: 'otra@ejemplo.com', username: 'ana_01' });
+    const antes = estado();
+
+    const error = await capturar(registrar());
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.message).toBe(USERNAME_EN_USO);
+    const despues = estado();
+    expect(despues.usuarios).toEqual(antes.usuarios);
+    expect(despues.codigos).toEqual(antes.codigos);
+    expect(despues.enviados).toEqual(antes.enviados);
+  });
+
+  it('el 409 no depende de que el email ya tenga cuenta', async () => {
+    verificada({ email: EMAIL, username: 'ana_01' });
+
+    const conCuenta = await capturar(registrar());
+    const sinCuenta = await capturar(registrar({ email: 'nueva@ejemplo.com' }));
+
+    expect(conCuenta).toBeInstanceOf(ConflictException);
+    expect(sinCuenta).toBeInstanceOf(ConflictException);
+    expect(conCuenta.message).toBe(sinCuenta.message);
+    expect(email.enviados).toHaveLength(0);
+  });
+
+  it.each([
+    ['corto', 'ab', 'El nombre de usuario debe tener entre 3 y 20 caracteres'],
+    [
+      'con espacios',
+      'ana maria',
+      'El nombre de usuario solo admite letras, números, _ y -',
+    ],
+    ['reservado', 'Admin', 'Ese nombre de usuario está reservado'],
+  ])(
+    'rechaza un nombre %s con 400 sin escribir ni contar',
+    async (_c, username, motivo) => {
+      const error = await capturar(registrar({ username }));
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe(motivo);
+      expect(estado()).toEqual({
+        usuarios: [],
+        codigos: [],
+        contadores: [],
+        enviados: [],
+      });
+    },
+  );
+
+  it.each([
+    ['corta', 'corta', 'La contraseña debe tener al menos 12 caracteres'],
+    [
+      'de más de 72 bytes',
+      'ñ'.repeat(37),
+      'La contraseña no puede superar los 72 bytes (los acentos y los emojis ocupan más de uno)',
+    ],
+  ])(
+    'rechaza una contraseña %s con 400 sin escribir ni contar',
+    async (_c, password, mensaje) => {
+      const error = await capturar(registrar({ password }));
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe(mensaje);
+      expect(estado()).toEqual({
+        usuarios: [],
+        codigos: [],
+        contadores: [],
+        enviados: [],
+      });
+    },
+  );
+
+  it('un segundo envío al mismo email antes del minuto responde 429 sin cambiar la cuenta (R4)', async () => {
+    await registrar();
+    const antes = estado();
+    avanzar(20);
+
+    const error = await capturar(registrar({ password: OTRA_CLAVE }));
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect(error.message).toBe(ESPERA_CODIGO);
+    expect((error as LimiteExcedidoException).getStatus()).toBe(429);
+    expect((error as LimiteExcedidoException).esperaSegundos).toBe(40);
+    const despues = estado();
+    expect(despues.usuarios).toEqual(antes.usuarios);
+    expect(despues.codigos).toEqual(antes.codigos);
+    expect(despues.enviados).toEqual(antes.enviados);
+  });
+
+  it('el aviso a una cuenta verificada también respeta el límite de envíos', async () => {
+    verificada({ email: EMAIL, username: 'ana' });
+    await registrar({ username: 'otro_1' });
+
+    const error = await capturar(registrar({ username: 'otro_2' }));
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('como mucho 5 envíos por hora al mismo email (R4)', async () => {
+    for (let i = 0; i < 5; i++) {
+      await registrar();
+      avanzar(61);
+    }
+
+    const error = await capturar(registrar());
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect((error as LimiteExcedidoException).esperaSegundos).toBe(
+      3600 - 5 * 61,
+    );
+    expect(email.enviados).toHaveLength(5);
+  });
+
+  it('como mucho 10 registros por hora desde la misma IP', async () => {
+    for (let i = 0; i < 10; i++) {
+      await registrar({ email: `j${i}@ejemplo.com`, username: `jugador_${i}` });
+    }
+
+    const error = await capturar(
+      registrar({ email: 'j10@ejemplo.com', username: 'jugador_10' }),
+    );
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect(error.message).toBe(ESPERA_CODIGO);
+    expect(users.usuarios).toHaveLength(10);
+    await expect(
+      registrar(
+        { email: 'j10@ejemplo.com', username: 'jugador_10' },
+        '198.51.100.1',
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it('si el email no sale responde 503 y no consume el límite de envío (R36)', async () => {
+    email.falla = true;
+
+    const error = await capturar(registrar());
+
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error.message).toBe(EMAIL_NO_ENVIADO);
+    email.falla = false;
+    await expect(registrar()).resolves.toBeUndefined();
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('sin Redis responde 503 sin escribir ni enviar', async () => {
+    redis.caido = true;
+
+    const error = await capturar(registrar());
+
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(users.usuarios).toHaveLength(0);
+    expect(email.enviados).toHaveLength(0);
+  });
+
+  it('sin base responde 503 sin enviar', async () => {
+    users.caido = true;
+
+    const error = await capturar(registrar());
+
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(email.enviados).toHaveLength(0);
+  });
+});
+
+describe('RegistroService.verificar', () => {
+  it('con el código correcto marca la cuenta verificada y abre la sesión normal', async () => {
+    await registrar();
+    const codigo = email.ultimoCodigo(EMAIL);
+
+    await expect(servicio.verificar(EMAIL, codigo)).resolves.toEqual({
+      token: 'token',
+      usuario: {},
+      duracionSegundos: 28800,
+    });
+
+    expect(users.usuarios[0].email_verified_at).toEqual(new Date());
+    expect(codigos.filas).toHaveLength(0);
+    expect(auth.abrirSesion).toHaveBeenCalledWith(
+      expect.objectContaining({ id: users.usuarios[0].id, username: 'ana_01' }),
+    );
+    expect(auth.abrirSesion.mock.calls[0]).toHaveLength(1);
+  });
+
+  it('acepta el código con espacios alrededor', async () => {
+    await registrar();
+
+    await expect(
+      servicio.verificar(EMAIL, ` ${email.ultimoCodigo(EMAIL)} `),
+    ).resolves.toBeDefined();
+  });
+
+  it('con un código incorrecto responde 400 y la cuenta sigue pendiente', async () => {
+    await registrar();
+    const codigo = email.ultimoCodigo(EMAIL);
+    const otro = codigo === '000000' ? '111111' : '000000';
+
+    const error = await capturar(servicio.verificar(EMAIL, otro));
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error.message).toBe(CODIGO_INCORRECTO);
+    expect(users.usuarios[0].email_verified_at).toBeNull();
+    expect(codigos.filas[0].attempts).toBe(1);
+    expect(auth.abrirSesion).not.toHaveBeenCalled();
+  });
+
+  it('a los 15 minutos el código venció (R2)', async () => {
+    await registrar();
+    const codigo = email.ultimoCodigo(EMAIL);
+    avanzar(15 * 60);
+
+    await expect(servicio.verificar(EMAIL, codigo)).rejects.toThrow(
+      CODIGO_INCORRECTO,
+    );
+    expect(users.usuarios[0].email_verified_at).toBeNull();
+  });
+
+  it('el mismo 400 si el email no existe o ya está verificado', async () => {
+    verificada({ email: 'vieja@ejemplo.com', username: 'vieja' });
+    const antes = copia(users.usuarios);
+
+    for (const correo of ['nadie@ejemplo.com', 'vieja@ejemplo.com']) {
+      const error = await capturar(servicio.verificar(correo, '123456'));
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe(CODIGO_INCORRECTO);
+    }
+    expect(users.usuarios).toEqual(antes);
+    expect(auth.abrirSesion).not.toHaveBeenCalled();
+  });
+
+  it('sin configuración de sesión responde 503 sin gastar el código', async () => {
+    await registrar();
+    const codigo = email.ultimoCodigo(EMAIL);
+    auth.comprobarConfiguracion.mockImplementation(() => {
+      throw new ServiceUnavailableException('sin configuración');
+    });
+
+    await expect(servicio.verificar(EMAIL, codigo)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    expect(codigos.filas).toHaveLength(1);
+    expect(users.usuarios[0].email_verified_at).toBeNull();
+  });
+});
+
+describe('RegistroService.reenviar', () => {
+  it('a una cuenta pendiente le envía un código nuevo que anula el anterior (R4)', async () => {
+    await registrar();
+    const primero = email.ultimoCodigo(EMAIL);
+    avanzar(61);
+
+    await expect(servicio.reenviar(EMAIL)).resolves.toBeUndefined();
+
+    const segundo = email.ultimoCodigo(EMAIL);
+    expect(email.enviados).toHaveLength(2);
+    expect(email.enviados[1].subject).toBe(ASUNTO_CODIGO);
+    expect(codigos.filas).toHaveLength(1);
+    if (primero !== segundo) {
+      await expect(servicio.verificar(EMAIL, primero)).rejects.toThrow(
+        CODIGO_INCORRECTO,
+      );
+    }
+    await expect(servicio.verificar(EMAIL, segundo)).resolves.toBeDefined();
+  });
+
+  it('a un email sin cuenta o ya verificado no le envía nada y responde igual', async () => {
+    verificada({ email: 'vieja@ejemplo.com', username: 'vieja' });
+
+    await expect(
+      servicio.reenviar('nadie@ejemplo.com'),
+    ).resolves.toBeUndefined();
+    await expect(
+      servicio.reenviar('vieja@ejemplo.com'),
+    ).resolves.toBeUndefined();
+
+    expect(email.enviados).toHaveLength(0);
+    expect(codigos.filas).toHaveLength(0);
+  });
+
+  it('el límite de 1 por minuto vale igual exista o no la cuenta (R4)', async () => {
+    await registrar();
+
+    const pendiente = await capturar(servicio.reenviar(EMAIL));
+    await servicio.reenviar('nadie@ejemplo.com');
+    const inexistente = await capturar(servicio.reenviar('nadie@ejemplo.com'));
+
+    for (const error of [pendiente, inexistente]) {
+      expect(error).toBeInstanceOf(LimiteExcedidoException);
+      expect(error.message).toBe(ESPERA_CODIGO);
+      expect((error as LimiteExcedidoException).esperaSegundos).toBe(60);
+    }
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('si el email no sale responde 503 y se puede reintentar enseguida (R36)', async () => {
+    await registrar();
+    avanzar(61);
+    email.falla = true;
+
+    await expect(servicio.reenviar(EMAIL)).rejects.toThrow(EMAIL_NO_ENVIADO);
+
+    email.falla = false;
+    await expect(servicio.reenviar(EMAIL)).resolves.toBeUndefined();
+    expect(email.enviados).toHaveLength(2);
+  });
+});
+
+describe('RegistroService.usernameDisponible (R11)', () => {
+  it('un nombre libre está disponible', async () => {
+    await expect(servicio.usernameDisponible('Libre_1', IP)).resolves.toEqual({
+      disponible: true,
+    });
+  });
+
+  it('un nombre tomado no está disponible, sin importar mayúsculas', async () => {
+    verificada({ email: 'otra@ejemplo.com', username: 'tomado' });
+
+    await expect(servicio.usernameDisponible(' TOMADO ', IP)).resolves.toEqual({
+      disponible: false,
+      motivo: USERNAME_EN_USO,
+    });
+  });
+
+  it('un nombre inválido devuelve el motivo sin contar la consulta', async () => {
+    await expect(servicio.usernameDisponible('api', IP)).resolves.toEqual({
+      disponible: false,
+      motivo: 'Ese nombre de usuario está reservado',
+    });
+    expect(redis.contadores.size).toBe(0);
+  });
+
+  it('como mucho 30 consultas por minuto por IP', async () => {
+    for (let i = 0; i < 30; i++) {
+      await servicio.usernameDisponible(`nombre_${i}`, IP);
+    }
+
+    const error = await capturar(servicio.usernameDisponible('nombre_30', IP));
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect(error.message).toBe(DEMASIADAS_CONSULTAS);
+    expect((error as LimiteExcedidoException).esperaSegundos).toBe(60);
+    await expect(
+      servicio.usernameDisponible('nombre_30', '198.51.100.1'),
+    ).resolves.toEqual({ disponible: true });
+  });
+});
+
+const ASUNTO_CODIGO_CONTRASENA =
+  'Tu código para cambiar la contraseña de AstralMeta';
+const ASUNTO_CONTRASENA_CAMBIADA = 'Tu contraseña de AstralMeta cambió';
+const CLAVE_NUEVA = 'una-clave-nueva-de-prueba';
+
+/** Agrega una cuenta verificada de rol `user` con los cambios dados. */
+function cuenta(datos: Partial<UsuarioFalso> = {}): UsuarioFalso {
+  const usuario: UsuarioFalso = {
+    id: crypto.randomUUID(),
+    email: EMAIL,
+    username: 'ana',
+    password_hash: '$2b$04$hashguardado',
+    email_verified_at: new Date('2026-01-01T00:00:00Z'),
+    role: 'user',
+    is_active: true,
+    token_version: 1,
+    ...datos,
+  };
+  users.usuarios.push(usuario);
+  return usuario;
+}
+
+const sinCodigos = () => ({ codigos: [], enviados: [] });
+
+describe('RegistroService.pedirCodigoContrasena (R22)', () => {
+  it('a una cuenta verificada le envía un código de un solo uso', async () => {
+    const ana = cuenta();
+    const antes = copia(users.usuarios);
+
+    await expect(
+      servicio.pedirCodigoContrasena(EMAIL),
+    ).resolves.toBeUndefined();
+
+    expect(email.enviados).toEqual([
+      expect.objectContaining({ to: EMAIL, subject: ASUNTO_CODIGO_CONTRASENA }),
+    ]);
+    const codigo = email.ultimoCodigo(EMAIL);
+    expect(codigos.filas).toEqual([
+      expect.objectContaining({
+        user_id: ana.id,
+        purpose: 'reset_password',
+        attempts: 0,
+      }),
+    ]);
+    expect(codigos.filas[0].code_hash).not.toContain(codigo);
+    expect(users.usuarios).toEqual(antes);
+    expect(redis.contadores.size).toBe(2);
+  });
+
+  it.each([
+    ['un email sin cuenta', () => undefined],
+    ['una cuenta admin', () => cuenta({ role: 'admin', username: null })],
+    ['una cuenta sin verificar', () => cuenta({ email_verified_at: null })],
+    ['una cuenta desactivada', () => cuenta({ is_active: false })],
+  ])(
+    'con %s responde igual sin enviar nada, pero cuenta el envío',
+    async (_caso, preparar) => {
+      preparar();
+      const antes = copia(users.usuarios);
+
+      await expect(
+        servicio.pedirCodigoContrasena(EMAIL),
+      ).resolves.toBeUndefined();
+
+      expect({ codigos: codigos.filas, enviados: email.enviados }).toEqual(
+        sinCodigos(),
+      );
+      expect(users.usuarios).toEqual(antes);
+      expect(redis.contadores.size).toBe(2);
+      const error = await capturar(servicio.pedirCodigoContrasena(EMAIL));
+      expect(error).toBeInstanceOf(LimiteExcedidoException);
+    },
+  );
+
+  it('un segundo pedido antes del minuto responde 429 sin cambiar nada, exista o no la cuenta (R4)', async () => {
+    cuenta();
+    await servicio.pedirCodigoContrasena(EMAIL);
+    await servicio.pedirCodigoContrasena('nadie@ejemplo.com');
+    const antes = estado();
+    avanzar(20);
+
+    for (const correo of [EMAIL, 'nadie@ejemplo.com']) {
+      const error = await capturar(servicio.pedirCodigoContrasena(correo));
+      expect(error).toBeInstanceOf(LimiteExcedidoException);
+      expect(error.message).toBe(ESPERA_CODIGO);
+      expect((error as LimiteExcedidoException).getStatus()).toBe(429);
+      expect((error as LimiteExcedidoException).esperaSegundos).toBe(40);
+    }
+    expect(estado()).toEqual(antes);
+  });
+
+  it('como mucho 5 códigos por hora al mismo email (R4)', async () => {
+    cuenta();
+    for (let i = 0; i < 5; i++) {
+      await servicio.pedirCodigoContrasena(EMAIL);
+      avanzar(61);
+    }
+
+    const error = await capturar(servicio.pedirCodigoContrasena(EMAIL));
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect((error as LimiteExcedidoException).esperaSegundos).toBe(
+      3600 - 5 * 61,
+    );
+    expect(email.enviados).toHaveLength(5);
+  });
+
+  it('un código nuevo anula el anterior (R4)', async () => {
+    cuenta();
+    await servicio.pedirCodigoContrasena(EMAIL);
+    const primero = email.ultimoCodigo(EMAIL);
+    avanzar(61);
+    await servicio.pedirCodigoContrasena(EMAIL);
+    const segundo = email.ultimoCodigo(EMAIL);
+
+    expect(codigos.filas).toHaveLength(1);
+    if (primero !== segundo) {
+      await expect(
+        servicio.restablecerContrasena(EMAIL, primero, CLAVE_NUEVA),
+      ).rejects.toThrow(CODIGO_INCORRECTO);
+    }
+    await expect(
+      servicio.restablecerContrasena(EMAIL, segundo, CLAVE_NUEVA),
+    ).resolves.toBeUndefined();
+  });
+
+  it('el límite es distinto del de verificación de email', async () => {
+    await registrar();
+    cuenta({ email: 'otra@ejemplo.com', username: 'otra' });
+
+    await expect(
+      servicio.pedirCodigoContrasena('otra@ejemplo.com'),
+    ).resolves.toBeUndefined();
+    await expect(
+      servicio.pedirCodigoContrasena(EMAIL),
+    ).resolves.toBeUndefined();
+  });
+
+  it('si el email no sale responde 503 y no consume el límite (R36)', async () => {
+    cuenta();
+    email.falla = true;
+
+    const error = await capturar(servicio.pedirCodigoContrasena(EMAIL));
+
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(error.message).toBe(EMAIL_NO_ENVIADO);
+    expect(redis.contadores.size).toBe(0);
+    email.falla = false;
+    await expect(
+      servicio.pedirCodigoContrasena(EMAIL),
+    ).resolves.toBeUndefined();
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('sin Redis responde 503 sin enviar', async () => {
+    cuenta();
+    redis.caido = true;
+
+    await expect(servicio.pedirCodigoContrasena(EMAIL)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    expect(email.enviados).toHaveLength(0);
+    expect(codigos.filas).toHaveLength(0);
+  });
+});
+
+describe('RegistroService.restablecerContrasena (R23, R24)', () => {
+  async function pedir(datos: Partial<UsuarioFalso> = {}) {
+    const usuario = cuenta(datos);
+    await servicio.pedirCodigoContrasena(EMAIL);
+    return { usuario, codigo: email.ultimoCodigo(EMAIL) };
+  }
+
+  const otroCodigo = (codigo: string) =>
+    codigo === '000000' ? '111111' : '000000';
+
+  it('cambia la contraseña, cierra las sesiones, gasta el código y avisa por email (R23)', async () => {
+    const { usuario, codigo } = await pedir();
+    const contadores = copia([...redis.contadores]);
+
+    await expect(
+      servicio.restablecerContrasena(EMAIL, ` ${codigo} `, CLAVE_NUEVA),
+    ).resolves.toBeUndefined();
+
+    expect(await bcrypt.compare(CLAVE_NUEVA, usuario.password_hash!)).toBe(
+      true,
+    );
+    expect(usuario.token_version).toBe(2);
+    expect(usuario.password_changed_at).toEqual(new Date());
+    expect(codigos.filas).toHaveLength(0);
+    expect(email.enviados).toHaveLength(2);
+    expect(email.enviados[1]).toMatchObject({
+      to: EMAIL,
+      subject: ASUNTO_CONTRASENA_CAMBIADA,
+    });
+    expect(email.enviados[1].text).not.toMatch(/^\d{6}$/m);
+    expect([...redis.contadores]).toEqual(contadores);
+  });
+
+  it('el código sirve una sola vez', async () => {
+    const { usuario, codigo } = await pedir();
+    await servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA);
+    const antes = copia(users.usuarios);
+
+    const error = await capturar(
+      servicio.restablecerContrasena(EMAIL, codigo, `${CLAVE_NUEVA}-2`),
+    );
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error.message).toBe(CODIGO_INCORRECTO);
+    expect(users.usuarios).toEqual(antes);
+    expect(usuario.token_version).toBe(2);
+  });
+
+  it('a una cuenta sin contraseña (solo Google o Discord) le crea una (R24)', async () => {
+    const { usuario, codigo } = await pedir({ password_hash: null });
+
+    await servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA);
+
+    expect(usuario.password_hash).not.toBeNull();
+    expect(await bcrypt.compare(CLAVE_NUEVA, usuario.password_hash!)).toBe(
+      true,
+    );
+    expect(usuario.token_version).toBe(2);
+  });
+
+  it('si el aviso no sale, el cambio queda hecho y se registra sin el email', async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    const { usuario, codigo } = await pedir();
+    email.falla = true;
+
+    await expect(
+      servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+    ).resolves.toBeUndefined();
+
+    expect(await bcrypt.compare(CLAVE_NUEVA, usuario.password_hash!)).toBe(
+      true,
+    );
+    expect(usuario.token_version).toBe(2);
+    expect(codigos.filas).toHaveLength(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
+  });
+
+  it.each([
+    ['corta', 'corta', 'La contraseña debe tener al menos 12 caracteres'],
+    [
+      'de más de 72 bytes',
+      'ñ'.repeat(37),
+      'La contraseña no puede superar los 72 bytes (los acentos y los emojis ocupan más de uno)',
+    ],
+  ])(
+    'con una contraseña %s responde 400 sin gastar el intento ni cambiar nada',
+    async (_caso, password, mensaje) => {
+      const { codigo } = await pedir();
+      const antes = estado();
+
+      const error = await capturar(
+        servicio.restablecerContrasena(EMAIL, codigo, password),
+      );
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe(mensaje);
+      expect(estado()).toEqual(antes);
+      await expect(
+        servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+      ).resolves.toBeUndefined();
+    },
+  );
+
+  it('con un código incorrecto responde 400, suma un intento y no cambia la cuenta (R3)', async () => {
+    const { codigo } = await pedir();
+    const antes = estado();
+
+    const error = await capturar(
+      servicio.restablecerContrasena(EMAIL, otroCodigo(codigo), CLAVE_NUEVA),
+    );
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error.message).toBe(CODIGO_INCORRECTO);
+    const despues = estado();
+    expect(despues.usuarios).toEqual(antes.usuarios);
+    expect(despues.contadores).toEqual(antes.contadores);
+    expect(despues.enviados).toEqual(antes.enviados);
+    expect(despues.codigos).toEqual([{ ...antes.codigos[0], attempts: 1 }]);
+  });
+
+  it('al quinto intento fallido el código queda anulado (R3)', async () => {
+    const { usuario, codigo } = await pedir();
+    for (let i = 0; i < 5; i++) {
+      await expect(
+        servicio.restablecerContrasena(EMAIL, otroCodigo(codigo), CLAVE_NUEVA),
+      ).rejects.toThrow(CODIGO_INCORRECTO);
+    }
+
+    await expect(
+      servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+    ).rejects.toThrow(CODIGO_INCORRECTO);
+    expect(usuario.token_version).toBe(1);
+  });
+
+  it('a los 15 minutos el código venció (R2)', async () => {
+    const { codigo } = await pedir();
+    const usuarios = copia(users.usuarios);
+    avanzar(15 * 60);
+
+    await expect(
+      servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+    ).rejects.toThrow(CODIGO_INCORRECTO);
+    expect(users.usuarios).toEqual(usuarios);
+    expect(email.enviados).toHaveLength(1);
+  });
+
+  it('un código de verificación de email no sirve para cambiar la contraseña', async () => {
+    await registrar();
+    const codigo = email.ultimoCodigo(EMAIL);
+    const antes = estado();
+
+    await expect(
+      servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+    ).rejects.toThrow(CODIGO_INCORRECTO);
+    expect(estado()).toEqual(antes);
+  });
+
+  it.each([
+    ['un email sin cuenta', null],
+    ['una cuenta admin', { role: 'admin', username: null }],
+    ['una cuenta sin verificar', { email_verified_at: null }],
+    ['una cuenta desactivada', { is_active: false }],
+  ] as const)(
+    'con %s responde el mismo 400 sin gastar el código ni cambiar nada',
+    async (_caso, datos) => {
+      // Un código válido emitido igual, para probar que no se acepta.
+      const usuario = cuenta(datos ?? { email: 'otra@ejemplo.com' });
+      const codigo = await emailCodes.emitir(usuario.id, 'reset_password');
+      const antes = estado();
+
+      const error = await capturar(
+        servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+      );
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).toBe(CODIGO_INCORRECTO);
+      expect(estado()).toEqual(antes);
+    },
+  );
+
+  it('sin base responde 503 sin gastar el código', async () => {
+    const { codigo } = await pedir();
+    const antes = estado();
+    users.caido = true;
+
+    await expect(
+      servicio.restablecerContrasena(EMAIL, codigo, CLAVE_NUEVA),
+    ).rejects.toThrow(ServiceUnavailableException);
+    expect(estado()).toEqual(antes);
+  });
+});
