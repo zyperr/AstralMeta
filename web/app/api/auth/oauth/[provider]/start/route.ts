@@ -19,7 +19,7 @@ interface RouteContext {
 
 /**
  * Empieza el ingreso, el registro o el vínculo con Google o Discord (US-24, R12-R15, R26).
- * `?modo=vincular` exige la sesión. Pone la cookie de vínculo (Lax, 10 min) y redirige al proveedor.
+ * `?modo=vincular` y `?modo=confirmar` (volver a ingresar antes de borrar la cuenta, T6) exigen la sesión. Pone la cookie de vínculo (Lax, 10 min) y redirige al proveedor.
  */
 export async function GET(request: Request, { params }: RouteContext) {
   const { provider } = await params;
@@ -28,15 +28,16 @@ export async function GET(request: Request, { params }: RouteContext) {
   const modo = new URL(request.url).searchParams.get("modo") ?? "ingresar";
   if (!isOAuthMode(modo)) return redirectResponse(loginErrorPath("oauth_invalido"));
 
+  const conSesion = modo === "vincular" || modo === "confirmar";
   let token: string | null = null;
-  if (modo === "vincular") {
+  if (conSesion) {
     const cookie = readCookie(request, SESSION_COOKIE);
     if (!cookie || !isTokenShape(cookie)) return redirectResponse("/ingresar");
     token = cookie;
   }
 
   const { status, body } = await requestOAuthStart(provider, modo, token, request.headers);
-  if (status === 401 && modo === "vincular") return redirectResponse("/ingresar");
+  if (status === 401 && conSesion) return redirectResponse("/ingresar");
   if (status !== 200) return redirectResponse(loginErrorPath(oauthErrorCode(status, body)));
 
   const { url, vinculo } = (body ?? {}) as Partial<OAuthStartApi>;

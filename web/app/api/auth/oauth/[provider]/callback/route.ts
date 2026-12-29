@@ -63,6 +63,8 @@ async function resolve(request: Request, provider: OAuthProvider): Promise<Outco
         : failure("no_disponible");
     case "vinculado":
       return { path: `/cuenta?vinculado=${provider}`, cookies: [] };
+    case "confirmado":
+      return { path: `/cuenta?confirmado=${provider}`, cookies: [] };
     case "elegir_usuario": {
       const { pendiente } = resultado as { pendiente?: unknown };
       return isRandomValue(pendiente)

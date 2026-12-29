@@ -1,7 +1,7 @@
 import type { OAuthMode, OAuthProvider } from "../interfaces/auth.interface";
 
 export const OAUTH_PROVIDERS = ["google", "discord"] as const satisfies readonly OAuthProvider[];
-export const OAUTH_MODES = ["ingresar", "vincular"] as const satisfies readonly OAuthMode[];
+export const OAUTH_MODES = ["ingresar", "vincular", "confirmar"] as const satisfies readonly OAuthMode[];
 
 /** Ata el flujo al navegador que lo empezó (evita el login CSRF). La API guarda solo su hash. */
 export const VINCULO_COOKIE = "oauth_vinculo";

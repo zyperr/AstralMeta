@@ -33,6 +33,8 @@ export type UsuarioFalso = {
   is_active: boolean;
   token_version: number;
   password_changed_at?: Date;
+  username_changed_at?: Date | null;
+  deletion_scheduled_at?: Date | null;
 };
 
 export const fallo = () =>

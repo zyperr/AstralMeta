@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { join } from 'path';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -23,6 +24,7 @@ import { RedisModule } from './redis/redis.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { RegistroModule } from './registro/registro.module.js';
 import { OAuthModule } from './oauth/oauth.module.js';
+import { CuentaModule } from './cuenta/cuenta.module.js';
 import { dbOptions } from './database/data-options.js';
 import { createValidationPipe } from './common/validation.js';
 @Module({
@@ -54,6 +56,9 @@ import { createValidationPipe } from './common/validation.js';
     AuthModule,
     RegistroModule,
     OAuthModule,
+    CuentaModule,
+    // Tarea diaria del borrado de cuentas (US-24, R32).
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: () => ({

@@ -4,7 +4,8 @@ import {
   type OAuthProvider,
 } from '../../users/user.constants.js';
 
-export const MODOS_OAUTH = ['ingresar', 'vincular'] as const;
+/** `confirmar`: volver a ingresar con el proveedor antes de borrar la cuenta (T6, R29). */
+export const MODOS_OAUTH = ['ingresar', 'vincular', 'confirmar'] as const;
 export type ModoOAuth = (typeof MODOS_OAUTH)[number];
 
 export class ProviderParamDto {
@@ -13,7 +14,9 @@ export class ProviderParamDto {
 }
 
 export class StartOAuthDto {
-  @IsIn(MODOS_OAUTH, { message: 'modo debe ser ingresar o vincular' })
+  @IsIn(MODOS_OAUTH, {
+    message: 'modo debe ser ingresar, vincular o confirmar',
+  })
   modo: ModoOAuth;
 }
 

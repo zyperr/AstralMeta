@@ -27,6 +27,7 @@ const publico = {
   email: usuario.email,
   role: usuario.role,
   username: usuario.username,
+  borradoProgramadoPara: null,
 };
 const OCHO_HORAS = 8 * 60 * 60;
 const TREINTA_DIAS = 30 * 24 * 60 * 60;
@@ -264,6 +265,18 @@ describe('AuthService.validarSesion', () => {
     expect(users.findSessionState).toHaveBeenCalledWith(usuario.id);
   });
 
+  it('informa la fecha del borrado definitivo durante la gracia (R31)', async () => {
+    const { servicio, users } = preparar();
+    users.findSessionState.mockResolvedValue({
+      ...usuario,
+      deletion_scheduled_at: new Date('2027-01-10T12:00:00Z'),
+    });
+
+    const { usuario: visto } = await servicio.validarSesion('t');
+
+    expect(visto.borradoProgramadoPara).toBe('2027-01-24T12:00:00.000Z');
+  });
+
   it('rechaza un token anulado sin consultar la base', async () => {
     const { servicio, redis, users } = preparar();
     redis.existe.mockResolvedValue(true);
@@ -341,5 +354,41 @@ describe('AuthService.cerrarSesion', () => {
     await expect(
       servicio.cerrarSesion({ jti: 'un-jti', exp: 1_000_100 }),
     ).rejects.toThrow(ServiceUnavailableException);
+  });
+});
+
+describe('AuthService.reemitirSesion (R28)', () => {
+  it('firma con la versión vigente y el tiempo que le quedaba a la sesión', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
+    try {
+      const { servicio, users, tokens } = preparar();
+      users.findSessionState.mockResolvedValue({
+        ...usuario,
+        token_version: 5,
+      });
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+
+      await expect(
+        servicio.reemitirSesion(usuario.id, { jti: 'j', exp }),
+      ).resolves.toEqual({ token: 'token-firmado', duracionSegundos: 3600 });
+      expect(tokens.firmar).toHaveBeenCalledWith(usuario.id, 5, 3600);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('una cuenta desactivada o borrada da 401 sin firmar', async () => {
+    const { servicio, users, tokens } = preparar();
+    users.findSessionState.mockResolvedValue({ ...usuario, is_active: false });
+
+    await expect(
+      servicio.reemitirSesion(usuario.id, { jti: 'j', exp: 1 }),
+    ).rejects.toThrow(sesionInvalida);
+    users.findSessionState.mockResolvedValue(null);
+    await expect(
+      servicio.reemitirSesion(usuario.id, { jti: 'j', exp: 1 }),
+    ).rejects.toThrow(sesionInvalida);
+    expect(tokens.firmar).not.toHaveBeenCalled();
   });
 });

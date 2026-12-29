@@ -986,6 +986,7 @@ describe('POST /auth/oauth/complete', () => {
       email: 'nuevo@ejemplo.com',
       role: 'user',
       username: 'nuevo_1',
+      borradoProgramadoPara: null,
     });
     expect(users.usuarios).toEqual([
       expect.objectContaining({
@@ -1030,6 +1031,7 @@ describe('POST /auth/oauth/complete', () => {
       email: 'nuevo@ejemplo.com',
       role: 'user',
       username: 'nuevo_1',
+      borradoProgramadoPara: null,
     });
     expect(creado.id).not.toBe(vieja.id);
     expect(users.usuarios).toEqual([
@@ -1243,5 +1245,180 @@ describe('POST /auth/oauth/complete', () => {
 
     expect(respuesta.status).toBe(400);
     expect(users.usuarios).toEqual([]);
+  });
+});
+
+describe('modo confirmar (T6, R29)', () => {
+  /** Ana con Google vinculado: el proveedor falso devuelve su identidad. */
+  async function anaConGoogle(servidor: Servidor) {
+    const cookie = await cuentaConSesion(servidor);
+    users.identidades.push({
+      user_id: usuario('ana@ejemplo.com').id,
+      provider: 'google',
+      provider_user_id: 'google-123',
+      email: 'ana@ejemplo.com',
+    });
+    return cookie;
+  }
+
+  const claveReauth = (id: string) => `auth:reauth:${id}`;
+
+  it('el modo inválido nombra los tres modos', async () => {
+    const servidor = await crearApp();
+
+    const respuesta = await iniciar(servidor, 'google', 'otro');
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body.message).toEqual([
+      'modo debe ser ingresar, vincular o confirmar',
+    ]);
+  });
+
+  it('sin sesión responde 401 sin escribir', async () => {
+    const servidor = await crearApp();
+
+    const respuesta = await iniciar(servidor, 'google', 'confirmar');
+
+    expect(respuesta.status).toBe(401);
+    expect(redis.valores.size).toBe(0);
+    expect(redis.contadores.size).toBe(0);
+  });
+
+  it('con sesión de admin responde 403 sin escribir (R37)', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(
+      servidor,
+      'admin@ejemplo.com',
+      'admin',
+    );
+
+    const respuesta = await iniciar(servidor, 'google', 'confirmar', cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(ADMIN_SIN_OAUTH);
+    expect(redis.valores.size).toBe(0);
+  });
+
+  it('la identidad de la misma cuenta deja la confirmación 10 min en Redis, sin cookie ni vínculo nuevo', async () => {
+    const servidor = await crearApp();
+    const cookie = await anaConGoogle(servidor);
+    const { state } = await empezar(servidor, 'google', 'confirmar', cookie);
+    expect(redis.leer(claveEstado(state))).toEqual(
+      expect.objectContaining({
+        modo: 'confirmar',
+        userId: usuario('ana@ejemplo.com').id,
+      }),
+    );
+    const identidades = copia(users.identidades);
+    const usuarios = copia(users.usuarios);
+
+    const respuesta = await flujo(servidor, 'google', 'confirmar', cookie);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body).toEqual({ resultado: 'confirmado' });
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+    const id = usuario('ana@ejemplo.com').id;
+    expect(redis.valores.get(claveReauth(id))?.segundos).toBe(600);
+    expect(users.identidades).toEqual(identidades);
+    expect(users.usuarios).toEqual(usuarios);
+  });
+
+  it('la identidad de otra cuenta responde 403 sin confirmar', async () => {
+    const servidor = await crearApp();
+    await cuentaConSesion(servidor, 'otra@ejemplo.com');
+    users.identidades.push({
+      user_id: usuario('otra@ejemplo.com').id,
+      provider: 'google',
+      provider_user_id: 'google-123',
+      email: 'otra@ejemplo.com',
+    });
+    const cookie = await cuentaConSesion(servidor);
+    const identidades = copia(users.identidades);
+
+    const respuesta = await flujo(servidor, 'google', 'confirmar', cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual({
+      message: 'Esa cuenta de Google no está vinculada a tu cuenta.',
+      codigo: 'reautenticacion_invalida',
+    });
+    expect(redis.valores.has(claveReauth(usuario('ana@ejemplo.com').id))).toBe(
+      false,
+    );
+    expect(users.identidades).toEqual(identidades);
+  });
+
+  it('una identidad sin vincular responde 403 y no se vincula', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+
+    const respuesta = await flujo(servidor, 'google', 'confirmar', cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.codigo).toBe('reautenticacion_invalida');
+    expect(users.identidades).toEqual([]);
+    expect(
+      [...redis.valores.keys()].some((k) => k.startsWith('auth:reauth:')),
+    ).toBe(false);
+  });
+
+  it('si la cuenta pasó a admin durante el flujo responde 403 sin confirmar (R37)', async () => {
+    const servidor = await crearApp();
+    const cookie = await anaConGoogle(servidor);
+    const { state, vinculo } = await empezar(
+      servidor,
+      'google',
+      'confirmar',
+      cookie,
+    );
+    usuario('ana@ejemplo.com').role = 'admin';
+
+    const respuesta = await volver(servidor, 'google', {
+      code: CODIGO_PROVEEDOR,
+      state,
+      vinculo,
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(ADMIN_SIN_OAUTH);
+    expect(redis.valores.has(claveReauth(usuario('ana@ejemplo.com').id))).toBe(
+      false,
+    );
+  });
+});
+
+describe('POST /auth/oauth/complete: nombre de la cuenta pendiente (W3)', () => {
+  it('elegir el mismo nombre que tenía la cuenta pendiente de ese email no da 409', async () => {
+    const servidor = await crearApp();
+    const vieja = cuentaPendiente();
+    const respuesta = await flujo(servidor);
+    const { pendiente } = respuesta.body as { pendiente: string };
+
+    const creada = await completar(servidor, pendiente, 'Pendiente_1');
+
+    expect(creada.status).toBe(200);
+    expect(creada.body).toEqual({
+      id: users.usuarios[0].id,
+      email: 'nuevo@ejemplo.com',
+      role: 'user',
+      username: 'pendiente_1',
+      borradoProgramadoPara: null,
+    });
+    expect(users.usuarios).toHaveLength(1);
+    expect(users.usuarios[0].id).not.toBe(vieja.id);
+  });
+
+  it('el nombre de la pendiente de otro email sigue dando 409', async () => {
+    const servidor = await crearApp();
+    cuentaPendiente('otro@ejemplo.com');
+    const respuesta = await flujo(servidor);
+    const { pendiente } = respuesta.body as { pendiente: string };
+    const antes = estado();
+
+    const creada = await completar(servidor, pendiente, 'pendiente_1');
+
+    expect(creada.status).toBe(409);
+    expect(creada.body.message).toBe('Ese nombre de usuario ya está en uso');
+    expect(estado()).toEqual(antes);
   });
 });

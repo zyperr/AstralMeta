@@ -35,6 +35,7 @@ import {
 import type { ModoOAuth } from './dto/oauth.dto.js';
 import { ErrorProveedor, OAuthHttpClient } from './oauth-http.client.js';
 import { OAuthEstadoService } from './oauth-estado.js';
+import { ReautenticacionService } from './reautenticacion.service.js';
 import {
   adminSinOAuth,
   cuentaInactiva,
@@ -47,6 +48,7 @@ import {
   proveedorCaido,
   proveedorNoConfigurado,
   proveedorYaVinculado,
+  reautenticacionInvalida,
 } from './oauth.constants.js';
 import {
   type ConfigProveedor,
@@ -102,7 +104,10 @@ function comoEstado(valor: unknown): EstadoOAuth | null {
     return null;
   }
   if (v.modo === 'ingresar') return v as EstadoOAuth;
-  if (v.modo === 'vincular' && typeof v.userId === 'string') {
+  if (
+    (v.modo === 'vincular' || v.modo === 'confirmar') &&
+    typeof v.userId === 'string'
+  ) {
     return v as EstadoOAuth;
   }
   return null;
@@ -131,6 +136,7 @@ function mismoVinculo(vinculo: string, hashGuardado: string): boolean {
 export type ResultadoCallback =
   | { resultado: 'sesion'; sesion: SesionAbierta }
   | { resultado: 'vinculado' }
+  | { resultado: 'confirmado' }
   | { resultado: 'elegir_usuario'; pendiente: string };
 
 /**
@@ -148,11 +154,13 @@ export class OAuthService {
     private readonly limites: LimiteSimpleService,
     private readonly http: OAuthHttpClient,
     private readonly config: ConfigService,
+    private readonly reautenticacion: ReautenticacionService,
   ) {}
 
   /**
    * URL de autorización con `state` y PKCE S256, y el `vinculo` que Next guarda
-   * en una cookie para atar el flujo al navegador. Vincular exige sesión.
+   * en una cookie para atar el flujo al navegador. Vincular y confirmar
+   * exigen sesión.
    */
   async iniciar(
     provider: OAuthProvider,
@@ -167,7 +175,7 @@ export class OAuthService {
       throw new LimiteExcedidoException(DEMASIADAS_CONSULTAS, espera);
     }
     const userId =
-      modo === 'vincular' ? await this.cuentaDeSesion(token) : undefined;
+      modo === 'ingresar' ? undefined : await this.cuentaDeSesion(token);
 
     const state = aleatorio();
     const verifier = aleatorio();
@@ -234,22 +242,29 @@ export class OAuthService {
     }
     const verificada = { ...identidad, email: identidad.email };
 
-    return datos.modo === 'vincular'
-      ? this.vincular(provider, datos.userId!, verificada)
-      : this.ingresar(provider, verificada);
+    switch (datos.modo) {
+      case 'vincular':
+        return this.vincular(provider, datos.userId!, verificada);
+      case 'confirmar':
+        return this.confirmar(provider, datos.userId!, verificada);
+      default:
+        return this.ingresar(provider, verificada);
+    }
   }
 
   /**
    * Crea la cuenta verificada sin contraseña y su método, y abre sesión de
    * 8 h; en la misma transacción borra la cuenta pendiente con ese email (W3).
-   * Un nombre inválido o tomado no gasta el pendiente.
+   * Un nombre inválido o tomado no gasta el pendiente. El nombre de la cuenta
+   * pendiente con ese email se puede elegir: se libera en la misma transacción.
    */
   async completar(pendiente: string, username: string): Promise<SesionAbierta> {
     this.auth.comprobarConfiguracion();
     if (!FORMATO_ALEATORIO.test(pendiente)) throw oauthInvalido();
     const clave = clavePendiente(pendiente);
     // Sin un pendiente válido no se revela nada del nombre.
-    if (!comoPendiente(await this.estado.leer(clave))) throw oauthInvalido();
+    const leido = comoPendiente(await this.estado.leer(clave));
+    if (!leido) throw oauthInvalido();
 
     const nombre = normalizarUsername(username);
     const motivo = motivoUsernameInvalido(nombre);
@@ -257,7 +272,9 @@ export class OAuthService {
     const duenio = await consultarDependencia(() =>
       this.users.findIdByUsername(nombre),
     );
-    if (duenio) throw new ConflictException(USERNAME_EN_USO);
+    if (duenio && !(await this.esDeLaPendiente(duenio.id, leido.email))) {
+      throw new ConflictException(USERNAME_EN_USO);
+    }
 
     const datos = comoPendiente(await this.estado.tomar(clave));
     if (!datos) throw oauthInvalido();
@@ -327,6 +344,45 @@ export class OAuthService {
     return { resultado: 'elegir_usuario', pendiente };
   }
 
+  /**
+   * `true` si el nombre es de la cuenta pendiente con ese email: `crearConIdentidad`
+   * la borra antes del alta (W3).
+   */
+  private async esDeLaPendiente(
+    duenioId: string,
+    email: string,
+  ): Promise<boolean> {
+    const existente = await consultarDependencia(() =>
+      this.users.findByEmail(email),
+    );
+    return (
+      !!existente &&
+      existente.id === duenioId &&
+      !existente.email_verified_at &&
+      existente.role === 'user'
+    );
+  }
+
+  /**
+   * R29: la identidad tiene que estar vinculada a la cuenta que inició el
+   * flujo. Deja la confirmación 10 minutos para borrar la cuenta.
+   */
+  private async confirmar(
+    provider: OAuthProvider,
+    userId: string,
+    identidad: IdentidadVerificada,
+  ): Promise<ResultadoCallback> {
+    const cuenta = await this.cuentaHabilitada(userId);
+    const vinculada = await consultarDependencia(() =>
+      this.users.findIdentidad(provider, identidad.id),
+    );
+    if (vinculada?.user_id !== cuenta.id) {
+      throw reautenticacionInvalida(PROVEEDORES[provider].nombre);
+    }
+    await this.reautenticacion.marcar(cuenta.id, provider);
+    return { resultado: 'confirmado' };
+  }
+
   /** R26: vincula el método a la cuenta que inició el flujo. */
   private async vincular(
     provider: OAuthProvider,
@@ -367,7 +423,7 @@ export class OAuthService {
     return cuenta;
   }
 
-  /** Id de la cuenta de la sesión para vincular; admin no puede (R37). */
+  /** Id de la cuenta de la sesión para vincular o confirmar; admin no puede (R37). */
   private async cuentaDeSesion(token: unknown): Promise<string> {
     if (token === undefined || token === '') {
       throw new UnauthorizedException(NO_AUTENTICADO);

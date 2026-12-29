@@ -7,6 +7,8 @@ import {
 
 /** Segundos que viven el `state` y el `code_verifier` (R15). */
 export const DURACION_ESTADO_SEGUNDOS = 10 * 60;
+/** Segundos que vale volver a ingresar con el proveedor para borrar la cuenta (R29). */
+export const DURACION_REAUTENTICACION_SEGUNDOS = 10 * 60;
 /** Segundos para elegir el nombre de usuario tras el primer ingreso (R17). */
 export const DURACION_PENDIENTE_SEGUNDOS = 15 * 60;
 
@@ -55,6 +57,13 @@ export const proveedorYaVinculado = (nombre: string) =>
   new ConflictException({
     message: `Tu cuenta ya tiene vinculada otra cuenta de ${nombre}.`,
     codigo: 'proveedor_ya_vinculado',
+  });
+
+/** `confirmar` con una cuenta del proveedor que no es de quien tiene la sesión. */
+export const reautenticacionInvalida = (nombre: string) =>
+  new ForbiddenException({
+    message: `Esa cuenta de ${nombre} no está vinculada a tu cuenta.`,
+    codigo: 'reautenticacion_invalida',
   });
 
 /** R17: nunca se une sola a una cuenta existente. */

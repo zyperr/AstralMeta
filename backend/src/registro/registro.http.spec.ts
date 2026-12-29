@@ -324,6 +324,7 @@ describe('POST /auth/verify-email', () => {
       email: EMAIL,
       role: 'user',
       username: 'ana_01',
+      borradoProgramadoPara: null,
     });
     const [cookie] = respuesta.headers['set-cookie'] as unknown as string[];
     expect(cookie).toMatch(/^access_token=[\w-]+\.[\w-]+\.[\w-]+;/);

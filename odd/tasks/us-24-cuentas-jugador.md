@@ -20,7 +20,7 @@ Rama `feat/us-24-cuentas-jugador` desde `desarrollo`. La especificación complet
 | T3 | Registro, verificación, reenvío y login con "Recordarme" | S1, S2 | gentle-ai-worker (backstop de contexto) | hecha | `backend/src/registro/`; suite 1047 OK, tsc 0, lint y build OK (verificado por el orquestador); Lua probado contra Redis real; sin commit |
 | T4 | Contraseña olvidada | S1 | gentle-ai-worker | hecha | `POST /auth/password/forgot` y `/reset`; suite 1093 OK, tsc 0, lint y build OK (verificado por el orquestador); sin commit |
 | T5 | Google y Discord: ingresar, registrarse, vincular | S1, S3 | gentle-ai-worker | hecha (falta prueba manual en navegador) | `backend/src/oauth/`, `web/app/api/auth/oauth/`; backend 1188 y web 1092 tests OK, tsc 0 en ambos, lint y build OK (verificado por el orquestador); sin commit |
-| T6 | Cuenta, borrado, tarea diaria, reglas admin y comando | S1, S4 | inline | pendiente | — |
+| T6 | Cuenta, borrado, tarea diaria, reglas admin y comando | S1, S4 | gentle-ai-worker | hecha | `backend/src/cuenta/`, CLI, migración A-006; backend 1327 y web 1096 tests, tsc 0, lint, build, migration:check; purga probada contra Postgres real (borra solo `user` vencidas, cascada OK); sin commit |
 | T7 | Web: páginas, encabezado, redirección de `/admin/login` | S1 | inline | pendiente | — |
 | T8 | Revisión de seguridad independiente antes del merge | S1 | gentle-ai-verify | pendiente | — |
 
@@ -204,6 +204,43 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
   códigos por cascada) y se crea la nueva. Si en el medio la cuenta quedó verificada → 409 `email_existente` sin crear
   nada.
 
+## Diseño T6 (decidido por el orquestador)
+
+- Módulo nuevo `backend/src/cuenta/` con `@Controller('account')`; todas las rutas exigen sesión (no `@Public`).
+- `GET /account` → `{ email, username, tienePassword, metodos: ('google'|'discord')[], usernameCambiableDesde: string|null,
+  borradoProgramadoPara: string|null }` (R25).
+- `PATCH /account/username {username}` (R10): reglas R8/R9; si `username_changed_at` es de hace menos de 30 días → 400
+  `'Podés volver a cambiar el nombre de usuario a partir del <dd/mm/aaaa>.'`; tomado → 409 de siempre. Guarda
+  `username_changed_at = now()`. El nombre anterior queda libre.
+- Contraseña (R28): `PUT /account/password {actual?, codigo?, nueva}`. Con contraseña exige `actual`; sin contraseña exige
+  un `codigo` pedido con `POST /account/password/codigo` (propósito `reset_password`, mismo límite de envío R4, envío en
+  segundo plano). Cambia la contraseña (incrementa `token_version`) y vuelve a emitir la cookie de la sesión actual con la
+  misma duración, así se cierran solo las demás (R28). Intentos con `actual` incorrecta: 401 genérico y límite de 10 por
+  hora por usuario. Aviso `emailContrasenaCambiada` en segundo plano.
+- Métodos (R27): `DELETE /account/identities/:provider` y `DELETE /account/password`. Si es el último método → 409
+  `'No podés quitar tu único método de acceso.'`. Un admin no puede quitar su contraseña (R37).
+- Borrado (R29-R33): `POST /account/delete {username, password?}`. Confirma identidad con `password` si la cuenta tiene
+  contraseña; si no, exige una reautenticación con el proveedor de los últimos 10 minutos: nuevo `modo: 'confirmar'` en
+  `POST /auth/oauth/:provider/start` (exige sesión; el callback comprueba que la identidad sea del mismo usuario, guarda
+  `auth:reauth:<userId>` 600 s en Redis y responde `{ resultado: 'confirmado' }`; el route handler de Next lleva a
+  `/cuenta?confirmado=<provider>`). `username` debe coincidir con el de la cuenta. Admin → 403 (R33). Pone
+  `deletion_scheduled_at = now()`, incrementa `token_version` (cierra todas las sesiones, borra la cookie) y envía
+  `emailBorradoProgramado(now + 14 días)` en segundo plano.
+- Gracia (R31): el login (contraseña u OAuth) sigue funcionando; `/auth/me` y la respuesta del login suman
+  `borradoProgramadoPara`. `POST /account/delete/cancel` lo limpia. R30 "lo publicado no se muestra" queda para la US-25
+  (todavía no hay contenido publicado).
+- Tarea diaria (R32): `@nestjs/schedule` (dependencia aprobada en la especificación), cron diario 03:00 que borra
+  `users` con `role = 'user'` y `deletion_scheduled_at < now() - interval '14 days'` (identidades y códigos por cascada) y
+  registra cuántas borró. La lógica va en un método testeable aparte del decorador.
+- Comando admin (R39 y regresión A-006/B-005/B-006): subcomando `usuario --email x --usuario nombre` (reglas R8/R9);
+  `crear` exige `--usuario` si el rol es `user` (opcional para `admin`); `rol --rol user` sobre una cuenta sin nombre
+  falla con un mensaje claro antes de tocar la base. Actualizar la ayuda del comando y la skill `entorno-local`.
+- Migración (A-006): antes de crear `users_username_required`, asignar `'usuario-' || left(replace(id::text,'-',''), 8)`
+  a las cuentas no admin sin nombre. La migración ya se aplicó en desarrollo sin filas afectadas y no hay producción, así
+  que se edita en el mismo archivo; probar con `migration:check` en una base descartable.
+- Detalle de W3: en `POST /auth/oauth/complete`, elegir el mismo nombre que tenía la cuenta pendiente del mismo email no
+  da 409 (se libera en la misma transacción).
+
 ## Log
 
 - L1 (2026-12-28, pedido original): "Empezemos a planear la historias de usuario, yo diria de empezar por la US-16 asi ya tenemos armado la sesion de los usuarios. vamos a planearla bien antes de comenzar. decime que hay anotado en la US-16"
@@ -221,3 +258,5 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
 - L13: Ronda 1 de Judgment Day: jd-fix-agent corrigió JD-A-001 y JD-A-002; re-juicio de A y B: ambos `verified`, sin regresiones. Verificación final: backend 1201 tests, tsc 0, lint, build; SQL atómico probado contra Postgres real en base descartable. JUDGMENT: APPROVED para los graves. Advertencias pendientes como trabajo aparte.
 - L14: commit ee9c3c8 del usuario con la corrección de Judgment Day. Arranca la tanda de advertencias: "ya podes empezar con la tanda de las advertensias".
 - L15: Advertencias W1-W3 hechas (gentle-ai-worker) y verificadas por el orquestador: backend 1227 tests, tsc 0, lint, build; `test:redis` 37/37 contra un Redis descartable (contenedor borrado). Pendiente menor para T6: en `complete`, elegir el mismo username que tenía la cuenta pendiente del mismo email da 409 (se valida antes del borrado).
+- L16: commit 3db9437 del usuario con las advertencias. Arranca T6: "ya esta todo commiteado podes arrancar".
+- L17: T6 hecha y verificada. Desvíos aceptados: reautenticación faltante → 403 `reautenticacion_requerida`; cookie re-emitida con el mismo vencimiento; casos extra 400/404/409 documentados por el worker; `/account` con `no-store` por middleware. Pendiente para T7: distinguir 401 de contraseña actual incorrecta del 401 de sesión por el mensaje. El cron usa la zona horaria del servidor.

@@ -8,6 +8,7 @@ import { RedisService } from '../redis/redis.service.js';
 import { PasswordService } from '../users/password.service.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { borradoProgramadoPara } from '../users/utils/borrado.js';
 import {
   CODIGO_EMAIL_NO_VERIFICADO,
   CREDENCIALES_INCORRECTAS,
@@ -33,7 +34,20 @@ const claveAnulado = (jti: string) => `auth:deny:${jti}`;
 export type CuentaParaSesion = Pick<
   User,
   'id' | 'email' | 'role' | 'username' | 'token_version'
->;
+> &
+  Partial<Pick<User, 'deletion_scheduled_at'>>;
+
+/** Lo que ve la web de la cuenta con sesión (login, `/auth/me`). */
+function comoUsuario(cuenta: CuentaParaSesion): UsuarioAutenticado {
+  const { id, email, role, username, deletion_scheduled_at } = cuenta;
+  return {
+    id,
+    email,
+    role,
+    username,
+    borradoProgramadoPara: borradoProgramadoPara(deletion_scheduled_at),
+  };
+}
 
 export type SesionAbierta = {
   token: string;
@@ -107,8 +121,31 @@ export class AuthService {
       cuenta.token_version,
       duracionSegundos,
     );
-    const { id, email, role, username } = cuenta;
-    return { token, usuario: { id, email, role, username }, duracionSegundos };
+    return { token, usuario: comoUsuario(cuenta), duracionSegundos };
+  }
+
+  /**
+   * Firma un token nuevo para la sesión actual con la versión vigente de la
+   * cuenta y el mismo vencimiento (R28): tras incrementar `token_version`, esta
+   * sesión sigue y las demás quedan cerradas.
+   */
+  async reemitirSesion(
+    id: string,
+    { exp }: Sesion,
+  ): Promise<Omit<SesionAbierta, 'usuario'>> {
+    const estado = await consultarDependencia(() =>
+      this.users.findSessionState(id),
+    );
+    if (!estado || !estado.is_active) {
+      throw new UnauthorizedException(SESION_INVALIDA);
+    }
+    const duracionSegundos = Math.max(1, exp - Math.floor(Date.now() / 1000));
+    const token = await this.tokens.firmar(
+      id,
+      estado.token_version,
+      duracionSegundos,
+    );
+    return { token, duracionSegundos };
   }
 
   async validarSesion(
@@ -128,8 +165,7 @@ export class AuthService {
       throw new UnauthorizedException(SESION_INVALIDA);
     }
 
-    const { id, email, role, username } = estado;
-    return { usuario: { id, email, role, username }, sesion: { jti, exp } };
+    return { usuario: comoUsuario(estado), sesion: { jti, exp } };
   }
 
   /** Anula solo este token, hasta el momento en que habría vencido. */

@@ -10,7 +10,8 @@ export interface LogoutState {
 
 /** Proveedores externos; sincronizado con OAUTH_PROVIDERS de backend/src/users/user.constants.ts. */
 export type OAuthProvider = "google" | "discord";
-export type OAuthMode = "ingresar" | "vincular";
+/** `confirmar`: volver a ingresar con el proveedor antes de borrar la cuenta (T6, R29). */
+export type OAuthMode = "ingresar" | "vincular" | "confirmar";
 
 /** Respuesta de POST auth/oauth/:provider/start (backend/src/oauth/oauth.service.ts). */
 export interface OAuthStartApi {
@@ -22,6 +23,7 @@ export interface OAuthStartApi {
 export type OAuthCallbackApi =
   | { resultado: "sesion" }
   | { resultado: "vinculado" }
+  | { resultado: "confirmado" }
   | { resultado: "elegir_usuario"; pendiente: string };
 
 /** Errores de la API con código propio: `{ message, codigo }`. */

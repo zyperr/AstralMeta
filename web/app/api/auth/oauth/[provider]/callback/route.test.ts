@@ -107,6 +107,16 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
     expect(await destino(res)).toBe("/cuenta?vinculado=discord");
   });
 
+  it("confirmado: va a /cuenta?confirmado=<provider> sin cookie de sesión (T6, R29)", async () => {
+    fetchMock.mockResolvedValue(apiResponse({ resultado: "confirmado" }));
+
+    const res = await callback("google", "?code=c&state=s");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(res.headers.getSetCookie()).toEqual([BORRAR_VINCULO]);
+    expect(await destino(res)).toBe("/cuenta?confirmado=google");
+  });
+
   it("elegir_usuario: guarda el pendiente en una cookie Lax de 15 min y va a /registro/usuario", async () => {
     fetchMock.mockResolvedValue(apiResponse({ resultado: "elegir_usuario", pendiente: PENDIENTE }));
 

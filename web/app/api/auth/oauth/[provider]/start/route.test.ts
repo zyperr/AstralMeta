@@ -86,6 +86,37 @@ describe("GET /api/auth/oauth/[provider]/start", () => {
     expect(res.headers.get("location")).toBe(GOOGLE_URL);
   });
 
+  it("confirmar reenvía la sesión a la API (T6, R29)", async () => {
+    fetchMock.mockResolvedValue(apiStart());
+
+    const res = await start("google", "?modo=confirmar", "access_token=aaa.bbb");
+
+    const { headers, body } = sent();
+    expect(body).toEqual({ modo: "confirmar" });
+    expect(headers.get("cookie")).toBe("access_token=aaa.bbb");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(GOOGLE_URL);
+    expect(res.headers.getSetCookie()).toEqual([
+      `oauth_vinculo=${VINCULO}; Path=/api/auth/oauth; Max-Age=600; HttpOnly; SameSite=Lax`,
+    ]);
+  });
+
+  it("confirmar sin sesión va a /ingresar sin llamar a la API", async () => {
+    const res = await start("google", "?modo=confirmar");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toBe("/ingresar");
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("confirmar con la sesión vencida (401) va a /ingresar", async () => {
+    fetchMock.mockResolvedValue(Response.json({ message: "No autenticado" }, { status: 401 }));
+
+    const res = await start("google", "?modo=confirmar", "access_token=aaa.bbb");
+
+    expect(res.headers.get("location")).toBe("/ingresar");
+  });
+
   it("vincular sin sesión va a /ingresar sin llamar a la API", async () => {
     const res = await start("google", "?modo=vincular");
 

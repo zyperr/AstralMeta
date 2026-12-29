@@ -240,6 +240,7 @@ describe('POST /auth/login', () => {
       email: 'admin@ejemplo.com',
       role: 'admin',
       username: null,
+      borradoProgramadoPara: null,
     });
     const cookie = cookieDe(respuesta);
     expect(cookie).toMatch(/^access_token=[\w-]+\.[\w-]+\.[\w-]+;/);
@@ -470,6 +471,7 @@ describe('GET /auth/me', () => {
       email: 'admin@ejemplo.com',
       role: 'user',
       username: null,
+      borradoProgramadoPara: null,
     });
   });
 

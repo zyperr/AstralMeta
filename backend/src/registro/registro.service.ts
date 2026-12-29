@@ -26,6 +26,7 @@ import {
   normalizarUsername,
 } from '../users/utils/username.js';
 import { EmailCodesService } from './email-codes.service.js';
+import { conCupo, enviarEnSegundoPlano } from './envios.js';
 import { LimiteExcedidoException } from './limite-excedido.exception.js';
 import {
   LimiteSimpleService,
@@ -317,45 +318,27 @@ export class RegistroService {
   }
 
   /** Si el trabajo falla (base caída, 409), el email no sale: devuelve el cupo. */
-  private async conCupo<T>(
-    cupo: ReglaLimite[],
-    trabajo: () => Promise<T>,
-  ): Promise<T> {
-    try {
-      return await trabajo();
-    } catch (error) {
-      await this.devolverCupo(cupo);
-      throw error;
-    }
-  }
-
-  /** Nunca falla: sin Redis el cupo vence solo con su ventana. */
-  private async devolverCupo(cupo: ReglaLimite[]): Promise<void> {
-    try {
-      await this.limites.liberar(cupo);
-    } catch {
-      this.logger.warn('No se pudo devolver el cupo de envío de códigos');
-    }
+  private conCupo<T>(cupo: ReglaLimite[], trabajo: () => Promise<T>) {
+    return conCupo(this.limites, this.logger, cupo, trabajo);
   }
 
   /**
    * Envía sin esperar a Resend (R36): la respuesta no depende del envío ni
    * delata qué emails tienen cuenta. Si falla, se registra sin el email ni el
-   * código y se devuelve el cupo de envío. Nunca deja un rechazo sin manejar.
+   * código y se devuelve el cupo de envío.
    */
   private enviarEnSegundoPlano(
     mensaje: MensajeEmail,
     descripcion: string,
     cupo?: ReglaLimite[],
   ): void {
-    void (async () => {
-      try {
-        await this.email.enviar(mensaje);
-      } catch {
-        this.logger.warn(`No se pudo enviar el email ${descripcion}`);
-        if (cupo) await this.devolverCupo(cupo);
-      }
-    })();
+    enviarEnSegundoPlano(
+      this.email,
+      this.logger,
+      mensaje,
+      descripcion,
+      cupo && { limites: this.limites, reglas: cupo },
+    );
   }
 
   /**
