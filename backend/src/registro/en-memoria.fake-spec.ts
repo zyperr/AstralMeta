@@ -15,6 +15,7 @@ import { PasswordService } from '../users/password.service.js';
 import type { UserRole } from '../users/user.constants.js';
 import { EMAIL_EN_USO, USERNAME_EN_USO } from '../users/users.service.js';
 import { normalizeEmail } from '../users/utils/normalize-email.js';
+import { SQL_RESERVAR_INTENTO } from './email-codes.service.js';
 import {
   SCRIPT_CONSULTAR_LIMITE,
   SCRIPT_SUMAR_LIMITE,
@@ -131,10 +132,14 @@ export class UsuariosEnMemoria {
     usuario.token_version += 1;
   }
 
-  async marcarVerificado(id: string) {
+  /** Como el UPDATE real: solo si sigue pendiente y con la contraseña comprobada. */
+  async marcarVerificado(id: string, password_hash: string) {
     if (this.caido) return fallo();
     const usuario = this.usuarios.find(
-      (u) => u.id === id && u.email_verified_at === null,
+      (u) =>
+        u.id === id &&
+        u.email_verified_at === null &&
+        u.password_hash === password_hash,
     );
     if (!usuario) return false;
     usuario.email_verified_at = new Date();
@@ -209,12 +214,12 @@ export class CodigosEnMemoria {
     this.filas.push({ id: anterior?.id ?? randomUUID(), ...fila } as EmailCode);
   }
 
+  /** Una copia, como una lectura real: no ve escrituras posteriores. */
   async findOne({ where }: { where: Partial<EmailCode> }) {
-    return (
-      this.filas.find(
-        (f) => f.user_id === where.user_id && f.purpose === where.purpose,
-      ) ?? null
+    const fila = this.filas.find(
+      (f) => f.user_id === where.user_id && f.purpose === where.purpose,
     );
+    return fila ? { ...fila } : null;
   }
 
   async delete(where: Partial<EmailCode>) {
@@ -232,6 +237,32 @@ export class CodigosEnMemoria {
     );
     if (fila) Object.assign(fila, cambios);
     return { affected: fila ? 1 : 0 };
+  }
+
+  /**
+   * Emula el UPDATE condicional que reserva un intento. Corre sin `await`
+   * intermedios, así que es atómico como en PostgreSQL. Devuelve lo mismo que
+   * el driver `pg` para un UPDATE: `[filas, cantidad]`.
+   */
+  async query(sql: string, parametros: unknown[]) {
+    if (sql !== SQL_RESERVAR_INTENTO) throw new Error('SQL no emulado');
+    const [userId, purpose, maximo, ahora] = parametros as [
+      string,
+      string,
+      number,
+      Date,
+    ];
+    const fila = this.filas.find(
+      (f) =>
+        f.user_id === userId &&
+        f.purpose === purpose &&
+        f.attempts < maximo &&
+        f.expires_at.getTime() > ahora.getTime(),
+    );
+    if (!fila) return [[], 0];
+    fila.attempts += 1;
+    const { id, code_hash, attempts } = fila;
+    return [[{ id, code_hash, attempts }], 1];
   }
 }
 

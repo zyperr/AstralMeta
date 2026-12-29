@@ -33,14 +33,23 @@ import {
 } from './limite-simple.service.js';
 import {
   reglaDisponibilidad,
+  reglaIntentosCodigo,
   reglaRegistro,
   reglasEnvioCodigo,
 } from './limites.js';
 import {
   CODIGO_INCORRECTO,
   DEMASIADAS_CONSULTAS,
+  DEMASIADOS_INTENTOS,
   ESPERA_CODIGO,
 } from './registro.constants.js';
+
+/**
+ * Hash bcrypt de un valor aleatorio descartado (el mismo que usa el login). Se
+ * compara cuando no hay cuenta pendiente, para que el tiempo no lo delate.
+ */
+const HASH_FICTICIO =
+  '$2b$12$rLX634OQqqcmKVGM9QZYLe3tZt4y4jEao5eknI156Pth/sf/mTqNy';
 
 export type DatosRegistro = {
   email: string;
@@ -116,25 +125,50 @@ export class RegistroService {
     await this.limites.sumar(envio);
   }
 
-  /** Valida el código de verificación e inicia la sesión normal de 8 h. */
-  async verificar(email: string, codigo: string): Promise<SesionAbierta> {
+  /**
+   * Valida el código y la contraseña vigente de la cuenta pendiente (R7) e
+   * inicia la sesión normal de 8 h. Una contraseña distinta gasta el intento
+   * igual que un código incorrecto: quien pisó el registro no puede dejar su
+   * contraseña en la cuenta de otro, ni la víctima verificar la del atacante.
+   */
+  async verificar(
+    email: string,
+    codigo: string,
+    password: string,
+    ip: string,
+  ): Promise<SesionAbierta> {
     // Antes de gastar el código: sin secreto no se podría abrir la sesión.
     this.auth.comprobarConfiguracion();
+    const intentos = reglaIntentosCodigo(ip, 'verify_email');
+    await this.exigirLimite(intentos, DEMASIADOS_INTENTOS);
     const cuenta = await consultarDependencia(() =>
-      this.users.findByEmail(normalizeEmail(email)),
+      this.users.findByEmailWithPassword(normalizeEmail(email)),
     );
-    if (!cuenta || cuenta.email_verified_at || !cuenta.is_active) {
-      throw new BadRequestException(CODIGO_INCORRECTO);
-    }
+    const hash =
+      cuenta && !cuenta.email_verified_at && cuenta.is_active
+        ? cuenta.password_hash
+        : null;
+    // Siempre se compara: el tiempo no puede delatar si hay cuenta pendiente.
+    const claveCorrecta = await this.passwords.verify(
+      password,
+      hash ?? HASH_FICTICIO,
+    );
+    if (!cuenta || !hash) return this.rechazarCodigo(intentos);
 
     const valido = await consultarDependencia(() =>
-      this.codigos.consumir(cuenta.id, 'verify_email', codigo.trim()),
+      this.codigos.consumir(
+        cuenta.id,
+        'verify_email',
+        codigo.trim(),
+        claveCorrecta,
+      ),
     );
-    if (!valido) throw new BadRequestException(CODIGO_INCORRECTO);
+    if (!valido) return this.rechazarCodigo(intentos);
+    // Con el hash comparado: si otro registro lo cambió recién, no verifica.
     const verificada = await consultarDependencia(() =>
-      this.users.marcarVerificado(cuenta.id),
+      this.users.marcarVerificado(cuenta.id, hash),
     );
-    if (!verificada) throw new BadRequestException(CODIGO_INCORRECTO);
+    if (!verificada) return this.rechazarCodigo(intentos);
 
     return this.auth.abrirSesion(cuenta);
   }
@@ -187,20 +221,23 @@ export class RegistroService {
     email: string,
     codigo: string,
     password: string,
+    ip: string,
   ): Promise<void> {
     // Antes de tocar el código: una contraseña inválida no gasta el intento.
     this.passwords.validar(password);
+    const intentos = reglaIntentosCodigo(ip, 'reset_password');
+    await this.exigirLimite(intentos, DEMASIADOS_INTENTOS);
     const cuenta = await consultarDependencia(() =>
       this.users.findByEmail(normalizeEmail(email)),
     );
     if (!puedeRecuperarContrasena(cuenta)) {
-      throw new BadRequestException(CODIGO_INCORRECTO);
+      return this.rechazarCodigo(intentos);
     }
 
     const valido = await consultarDependencia(() =>
       this.codigos.consumir(cuenta.id, 'reset_password', codigo.trim()),
     );
-    if (!valido) throw new BadRequestException(CODIGO_INCORRECTO);
+    if (!valido) return this.rechazarCodigo(intentos);
     // Incrementa token_version: se cierran todas las sesiones.
     await consultarDependencia(() =>
       this.users.changePassword(cuenta.id, password),
@@ -236,6 +273,15 @@ export class RegistroService {
     return duenio
       ? { disponible: false, motivo: USERNAME_EN_USO }
       : { disponible: true };
+  }
+
+  /**
+   * El mismo 400 para todo código rechazado; suma al límite por IP exista o no
+   * la cuenta (R3).
+   */
+  private async rechazarCodigo(reglas: ReglaLimite[]): Promise<never> {
+    await this.limites.sumar(reglas);
+    throw new BadRequestException(CODIGO_INCORRECTO);
   }
 
   private async exigirLimite(

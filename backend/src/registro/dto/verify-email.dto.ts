@@ -15,4 +15,11 @@ export class VerifyEmailDto {
   @IsNotEmpty({ message: 'codigo es obligatorio' })
   @IsString({ message: 'codigo debe ser un texto' })
   codigo: string;
+
+  // La contraseña vigente de la cuenta pendiente (R7). Sin reglas de longitud:
+  // acá solo se compara.
+  @MaxLength(256, { message: 'password no puede superar los 256 caracteres' })
+  @IsNotEmpty({ message: 'password es obligatoria' })
+  @IsString({ message: 'password debe ser un texto' })
+  password: string;
 }

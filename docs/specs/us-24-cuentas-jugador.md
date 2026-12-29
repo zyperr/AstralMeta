@@ -52,11 +52,11 @@
 |---|---|
 | R1 | El registro pide email, contraseña y nombre de usuario. La contraseña sigue las reglas actuales (12 a 72 bytes, bcrypt). |
 | R2 | Al registrarse se envía un código de 6 dígitos al email. Vence a los 15 minutos, sirve una sola vez y se guarda como hash. |
-| R3 | Cada código admite 5 intentos; al quinto fallo queda anulado y hay que pedir otro. |
+| R3 | Cada código admite 5 intentos, contados de forma atómica aunque lleguen en paralelo; al quinto fallo queda anulado y hay que pedir otro. Verificar el email y restablecer la contraseña tienen además un límite por IP. |
 | R4 | Reenviar el código: como mucho 1 por minuto y 5 por hora por email. Un código nuevo anula el anterior. |
 | R5 | Una cuenta sin verificar no puede iniciar sesión: el login la lleva a ingresar el código o pedir uno nuevo. |
 | R6 | El registro no revela si un email ya existe: siempre responde "Te enviamos un código". Si la cuenta ya existía y estaba verificada, el email avisa "Ya tenés una cuenta" en lugar de un código. |
-| R7 | Si un email está pendiente y alguien se registra de nuevo con él, se reemplazan la contraseña y el nombre de usuario pendientes y se envía un código nuevo. |
+| R7 | Si un email está pendiente y alguien se registra de nuevo con él, se reemplazan la contraseña y el nombre de usuario pendientes y se envía un código nuevo. Verificar el email exige el código **y la contraseña vigente** de la cuenta pendiente: quien pisó el registro no puede dejar su contraseña en la cuenta de otro (Judgment Day, JD-A-002). |
 
 **Nombre de usuario**
 
@@ -128,7 +128,7 @@
 |---|---|
 | R34 | Emails en español, en texto y HTML simple: código de verificación, "ya tenés una cuenta", código de contraseña, aviso de contraseña cambiada, aviso de borrado programado. |
 | R35 | En desarrollo, sin `RESEND_API_KEY`, el email se escribe en el log del backend en lugar de enviarse. |
-| R36 | Si Resend falla, la API responde 503 con "No pudimos enviar el email. Probá de nuevo en unos minutos." y no consume el límite de reenvío. |
+| R36 | Registro, reenvío y "olvidé mi contraseña" responden enseguida con su 202 y envían el email en segundo plano; si Resend falla, se registra en el log (sin el email ni el código) y se devuelve el cupo del límite de envío. Así la respuesta no delata qué emails tienen cuenta (R6, R22). Decisión del usuario tras Judgment Day; reemplaza el 503. |
 
 ## 3. Diseño
 

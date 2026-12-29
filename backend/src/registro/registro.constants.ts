@@ -5,6 +5,9 @@ export const CODIGO_CONTRASENA_ENVIADO =
 export const CODIGO_INCORRECTO =
   'El código es incorrecto o venció. Pedí uno nuevo.';
 export const ESPERA_CODIGO = 'Esperá un momento antes de pedir otro código.';
+/** Límite por IP de códigos rechazados (R3). */
+export const DEMASIADOS_INTENTOS =
+  'Demasiados intentos. Esperá unos minutos antes de probar otro código.';
 /** Mismo texto que el límite de login: la consulta de nombres no pide códigos. */
 export const DEMASIADAS_CONSULTAS =
   'Demasiados intentos. Inténtalo de nuevo en unos segundos.';

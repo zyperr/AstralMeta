@@ -27,6 +27,21 @@ export const reglaRegistro = (ip: string): ReglaLimite[] => [
   { clave: `rl:registro:ip:${ip}`, limite: 10, ventanaSegundos: HORA },
 ];
 
+/**
+ * Códigos rechazados desde una IP: 20 cada 10 minutos por propósito (R3).
+ * Cuenta igual exista o no la cuenta, para no revelar cuáles existen.
+ */
+export const reglaIntentosCodigo = (
+  ip: string,
+  purpose: EmailCodePurpose,
+): ReglaLimite[] => [
+  {
+    clave: `rl:intento:${purpose}:ip:${ip}`,
+    limite: 20,
+    ventanaSegundos: 10 * MINUTO,
+  },
+];
+
 /** Consultas de disponibilidad de nombre desde una IP: 30 por minuto (R11). */
 export const reglaDisponibilidad = (ip: string): ReglaLimite[] => [
   { clave: `rl:username:ip:${ip}`, limite: 30, ventanaSegundos: MINUTO },

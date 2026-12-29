@@ -275,16 +275,21 @@ describe('UsersService: cuentas pendientes (US-24)', () => {
     ).rejects.toThrow('Ese nombre de usuario ya está en uso');
   });
 
-  it('marcarVerificado guarda la hora de la base solo una vez', async () => {
+  it('marcarVerificado guarda la hora de la base solo una vez y solo con la contraseña comprobada', async () => {
     const { service, repo } = buildService();
 
-    await expect(service.marcarVerificado('uuid-1')).resolves.toBe(true);
+    await expect(service.marcarVerificado('uuid-1', HASH)).resolves.toBe(true);
     const [criteria, values] = repo.update.mock.calls[0];
-    expect(criteria).toEqual({ id: 'uuid-1', email_verified_at: IsNull() });
+    expect(criteria).toEqual({
+      id: 'uuid-1',
+      email_verified_at: IsNull(),
+      password_hash: HASH,
+    });
+    expect(values).toEqual({ email_verified_at: expect.any(Function) });
     expect(values.email_verified_at()).toBe('now()');
 
     repo.update.mockResolvedValue({ affected: 0 });
-    await expect(service.marcarVerificado('uuid-1')).resolves.toBe(false);
+    await expect(service.marcarVerificado('uuid-1', HASH)).resolves.toBe(false);
   });
 });
 

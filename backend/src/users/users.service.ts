@@ -167,11 +167,15 @@ export class UsersService {
     return affected === 1;
   }
 
-  /** `true` solo para quien la verificó: una cuenta se verifica una vez. */
-  async marcarVerificado(id: string): Promise<boolean> {
+  /**
+   * `true` solo para quien la verificó: una cuenta se verifica una vez. Exige
+   * el hash que se comparó: si otro registro lo reemplazó mientras tanto (R7),
+   * no se verifica.
+   */
+  async marcarVerificado(id: string, password_hash: string): Promise<boolean> {
     const { affected } = await this.write(() =>
       this.userRepo.update(
-        { id, email_verified_at: IsNull() },
+        { id, email_verified_at: IsNull(), password_hash },
         { email_verified_at: NOW },
       ),
     );

@@ -33,6 +33,8 @@ const CODIGO_INCORRECTO = {
   error: 'Bad Request',
 };
 const ESPERA = 'Esperá un momento antes de pedir otro código.';
+const DEMASIADOS_INTENTOS =
+  'Demasiados intentos. Esperá unos minutos antes de probar otro código.';
 
 let users: UsuariosEnMemoria;
 let redis: RedisEnMemoria;
@@ -88,8 +90,15 @@ const registrar = (servidor: Servidor, cuerpo: Record<string, unknown> = {}) =>
     .post('/auth/register')
     .send({ email: EMAIL, password: CLAVE, username: 'Ana_01', ...cuerpo });
 
-const verificar = (servidor: Servidor, codigo: unknown, correo = EMAIL) =>
-  request(servidor).post('/auth/verify-email').send({ email: correo, codigo });
+const verificar = (
+  servidor: Servidor,
+  codigo: unknown,
+  correo = EMAIL,
+  password = CLAVE,
+) =>
+  request(servidor)
+    .post('/auth/verify-email')
+    .send({ email: correo, codigo, password });
 
 const reenviar = (servidor: Servidor, correo = EMAIL) =>
   request(servidor).post('/auth/verify-email/resend').send({ email: correo });
@@ -329,10 +338,68 @@ describe('POST /auth/verify-email', () => {
     await verificar(servidor, codigo).expect(400);
   });
 
+  it('quien pisó el registro no deja su contraseña en la cuenta (R7, JD-A-002)', async () => {
+    const servidor = await crearApp();
+    await registrar(servidor);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+    await registrar(servidor, {
+      password: 'clave-del-atacante-123',
+      username: 'atacante',
+    }).expect(202);
+    const codigo = email.ultimoCodigo(EMAIL);
+    const otro = codigo === '000000' ? '111111' : '000000';
+
+    const victima = await verificar(servidor, codigo, EMAIL, CLAVE);
+    const atacante = await verificar(
+      servidor,
+      otro,
+      EMAIL,
+      'clave-del-atacante-123',
+    );
+
+    for (const respuesta of [victima, atacante]) {
+      expect(respuesta.status).toBe(400);
+      expect(respuesta.body).toEqual(CODIGO_INCORRECTO);
+      expect(respuesta.headers['set-cookie']).toBeUndefined();
+    }
+    expect(users.usuarios[0].email_verified_at).toBeNull();
+    await entrar(servidor, { password: 'clave-del-atacante-123' }).expect(403);
+  });
+
+  it('responde 429 con Retry-After tras 20 intentos rechazados desde la IP (R3)', async () => {
+    const servidor = await crearApp();
+    await registrar(servidor);
+    const codigo = email.ultimoCodigo(EMAIL);
+    for (let i = 0; i < 20; i++) {
+      await verificar(
+        servidor,
+        '000000',
+        EMAIL,
+        'otra-clave-cualquiera',
+      ).expect(400);
+    }
+    const antes = estado();
+
+    const respuesta = await verificar(servidor, codigo);
+
+    expect(respuesta.status).toBe(429);
+    expect(respuesta.body).toEqual({
+      statusCode: 429,
+      message: DEMASIADOS_INTENTOS,
+    });
+    expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+    expect(estado()).toEqual(antes);
+  });
+
   it.each([
-    ['sin código', { email: EMAIL }],
-    ['un código numérico', { email: EMAIL, codigo: 123456 }],
-    ['un campo de más', { email: EMAIL, codigo: '123456', x: 1 }],
+    ['sin código', { email: EMAIL, password: CLAVE }],
+    ['sin contraseña', { email: EMAIL, codigo: '123456' }],
+    ['un código numérico', { email: EMAIL, codigo: 123456, password: CLAVE }],
+    [
+      'un campo de más',
+      { email: EMAIL, codigo: '123456', password: CLAVE, x: 1 },
+    ],
   ])('responde 400 con %s', async (_caso, cuerpo) => {
     const servidor = await crearApp();
 
@@ -716,5 +783,29 @@ describe('POST /auth/password/reset (R23, R24)', () => {
 
     expect(respuesta.status).toBe(400);
     expect(JSON.stringify(respuesta.body)).not.toContain(CLAVE_NUEVA);
+  });
+
+  it('responde 429 con Retry-After tras 20 intentos rechazados desde la IP (R3)', async () => {
+    const servidor = await crearApp();
+    const usuario = await cuentaVerificada();
+    const codigo = await pedirCodigo(servidor);
+    for (let i = 0; i < 20; i++) {
+      await restablecer(servidor, {
+        codigo,
+        email: 'nadie@ejemplo.com',
+      }).expect(400);
+    }
+    const antes = estado();
+
+    const respuesta = await restablecer(servidor, { codigo });
+
+    expect(respuesta.status).toBe(429);
+    expect(respuesta.body).toEqual({
+      statusCode: 429,
+      message: DEMASIADOS_INTENTOS,
+    });
+    expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
+    expect(estado()).toEqual(antes);
+    expect(usuario.token_version).toBe(1);
   });
 });

@@ -1,46 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EmailCode } from '../users/email-code.entity.js';
 import { EmailCodesService } from './email-codes.service.js';
-
-/** Repositorio en memoria con las operaciones que usa el servicio. */
-class CodigosEnMemoria {
-  filas: EmailCode[] = [];
-
-  async upsert(fila: Partial<EmailCode>) {
-    this.filas = this.filas.filter(
-      (f) => !(f.user_id === fila.user_id && f.purpose === fila.purpose),
-    );
-    this.filas.push({ id: `c${this.filas.length + 1}`, ...fila } as EmailCode);
-  }
-
-  async findOne({ where }: { where: Partial<EmailCode> }) {
-    return (
-      this.filas.find(
-        (f) => f.user_id === where.user_id && f.purpose === where.purpose,
-      ) ?? null
-    );
-  }
-
-  async delete(where: Partial<EmailCode>) {
-    const antes = this.filas.length;
-    this.filas = this.filas.filter(
-      (f) =>
-        !Object.entries(where).every(
-          ([k, v]) => f[k as keyof EmailCode] === v,
-        ),
-    );
-    return { affected: antes - this.filas.length };
-  }
-
-  async update(where: Partial<EmailCode>, cambios: Partial<EmailCode>) {
-    const fila = this.filas.find((f) =>
-      Object.entries(where).every(([k, v]) => f[k as keyof EmailCode] === v),
-    );
-    if (fila) Object.assign(fila, cambios);
-    return { affected: fila ? 1 : 0 };
-  }
-}
+import { CodigosEnMemoria } from './en-memoria.fake-spec.js';
 
 const config = {
   get: (clave: string) => (clave === 'JWT_SECRET' ? 's'.repeat(32) : undefined),
@@ -71,7 +32,9 @@ describe('EmailCodesService', () => {
     const codigo = await servicio.emitir(USUARIO, 'verify_email');
 
     expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(true);
-    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(false);
+    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(
+      false,
+    );
     expect(repo.filas).toHaveLength(0);
   });
 
@@ -89,7 +52,9 @@ describe('EmailCodesService', () => {
 
     vi.setSystemTime(new Date('2027-01-01T10:15:00Z'));
 
-    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(false);
+    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(
+      false,
+    );
     expect(repo.filas).toHaveLength(0);
   });
 
@@ -107,12 +72,54 @@ describe('EmailCodesService', () => {
     const otro = codigo === '000000' ? '111111' : '000000';
 
     for (let i = 1; i <= 4; i++) {
-      expect(await servicio.consumir(USUARIO, 'verify_email', otro)).toBe(false);
+      expect(await servicio.consumir(USUARIO, 'verify_email', otro)).toBe(
+        false,
+      );
       expect(repo.filas[0].attempts).toBe(i);
     }
     expect(await servicio.consumir(USUARIO, 'verify_email', otro)).toBe(false);
     expect(repo.filas).toHaveLength(0);
-    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(false);
+    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(
+      false,
+    );
+  });
+
+  it('10 intentos fallidos en paralelo cuentan todos: el código se anula (R3, JD-A-001)', async () => {
+    const codigo = await servicio.emitir(USUARIO, 'verify_email');
+    const otro = codigo === '000000' ? '111111' : '000000';
+
+    const resultados = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        servicio.consumir(USUARIO, 'verify_email', otro),
+      ),
+    );
+
+    expect(resultados).toEqual(Array(10).fill(false));
+    expect(repo.filas).toHaveLength(0);
+    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(
+      false,
+    );
+  });
+
+  it('el código correcto con la otra prueba fallida gasta el intento como uno incorrecto (R7)', async () => {
+    const codigo = await servicio.emitir(USUARIO, 'verify_email');
+
+    expect(
+      await servicio.consumir(USUARIO, 'verify_email', codigo, false),
+    ).toBe(false);
+    expect(repo.filas[0].attempts).toBe(1);
+    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(true);
+  });
+
+  it('al cuarto intento fallido, el correcto todavía sirve (R3)', async () => {
+    const codigo = await servicio.emitir(USUARIO, 'verify_email');
+    const otro = codigo === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 4; i++) {
+      await servicio.consumir(USUARIO, 'verify_email', otro);
+    }
+
+    expect(await servicio.consumir(USUARIO, 'verify_email', codigo)).toBe(true);
+    expect(repo.filas).toHaveLength(0);
   });
 
   it('un código nuevo anula el anterior (R4)', async () => {
@@ -125,7 +132,9 @@ describe('EmailCodesService', () => {
     expect(await servicio.consumir(USUARIO, 'verify_email', primero)).toBe(
       false,
     );
-    expect(await servicio.consumir(USUARIO, 'verify_email', segundo)).toBe(true);
+    expect(await servicio.consumir(USUARIO, 'verify_email', segundo)).toBe(
+      true,
+    );
   });
 
   it('rechaza un código con otro formato sin contar intento', async () => {
