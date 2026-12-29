@@ -75,6 +75,20 @@ function rank(n: number, extra: Partial<CharacterRankApi> = {}): CharacterRankAp
   };
 }
 
+describe("toCharacterCard: usesEnergy", () => {
+  it("respeta uses_energy false", () => {
+    expect(toCharacterCard({ ...api(), uses_energy: false })?.usesEnergy).toBe(false);
+  });
+
+  it("respeta uses_energy true", () => {
+    expect(toCharacterCard({ ...api(), uses_energy: true })?.usesEnergy).toBe(true);
+  });
+
+  it("si falta (API vieja o en caché) es true", () => {
+    expect(toCharacterCard(api())?.usesEnergy).toBe(true);
+  });
+});
+
 describe("toCharacterDetail: eidolones", () => {
   it("es [] si la API no trae ranks", () => {
     expect(toCharacterDetail(api())?.eidolons).toEqual([]);

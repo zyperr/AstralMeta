@@ -24,8 +24,17 @@ export interface CharacterBasic {
   alt_portrait: string | null;
 }
 
+/**
+ * Item de GET /characters: CharacterBasic más uses_energy.
+ * Mantener sincronizado con CharacterService.getFilteredAndPaginated (backend/src/characters).
+ */
+export interface CharacterListItemApi extends CharacterBasic {
+  /** Falso si la definitiva usa otro recurso. Falta en respuestas viejas o en caché (equivale a true). */
+  uses_energy?: boolean;
+}
+
 export interface PaginatedCharacters {
-  data: CharacterBasic[];
+  data: CharacterListItemApi[];
   meta: {
     total: number;
     page: number;
@@ -47,8 +56,10 @@ export interface CharacterCardData {
   rarity: CharacterRarity;
   element: ElementId;
   path: PathId;
-  /** Energía necesaria para la definitiva. */
+  /** Energía necesaria para la definitiva (o su coste, si usesEnergy es falso). */
   energy: number | null;
+  /** Falso si la definitiva usa otro recurso (Acheron, Feixiao…). */
+  usesEnergy: boolean;
   /** Arte recortado con fondo transparente, proporción 3:4. */
   image: string;
   /** Arte de la versión femenina del Trazacaminos; null si el personaje no tiene variante. */

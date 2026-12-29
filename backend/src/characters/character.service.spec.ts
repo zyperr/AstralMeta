@@ -94,3 +94,62 @@ describe('CharacterService.getById', () => {
     expect(result).toHaveProperty('summary', null);
   });
 });
+
+describe('CharacterService.getFilteredAndPaginated', () => {
+  function listService(rows: object[]) {
+    const data = [
+      { id: 1, name: 'Seele', max_sp: 120 },
+      { id: 2, name: 'Acheron', max_sp: 9 },
+      { id: 3, name: 'Nuevo', max_sp: 100 },
+    ];
+    const getRawMany = vi.fn().mockResolvedValue(rows);
+    const qb: Record<string, ReturnType<typeof vi.fn>> = {};
+    for (const m of ['select', 'addSelect', 'where', 'andWhere', 'groupBy']) {
+      qb[m] = vi.fn().mockReturnValue(qb);
+    }
+    qb.getRawMany = getRawMany;
+    const createQueryBuilder = vi.fn().mockReturnValue(qb);
+    const characterRepo = {
+      findAndCount: vi.fn().mockResolvedValue([data, 25]),
+      manager: { createQueryBuilder },
+    };
+    const service = new CharacterService(
+      characterRepo as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, characterRepo, createQueryBuilder };
+  }
+
+  const filas = [
+    { character_id: 1, known: '4', gains: '2' },
+    { character_id: 2, known: '4', gains: '0' },
+  ];
+
+  it('agrega uses_energy: con energía, sin energía y sin datos de combate', async () => {
+    const { service } = listService(filas);
+
+    const result = await service.getFilteredAndPaginated(2, 10);
+
+    expect(result.data.map((c) => [c.id, c.uses_energy])).toEqual([
+      [1, true],
+      [2, false],
+      [3, true],
+    ]);
+  });
+
+  it('conserva los campos existentes y la meta, y hace una sola consulta extra', async () => {
+    const { service, characterRepo, createQueryBuilder } = listService(filas);
+
+    const result = await service.getFilteredAndPaginated(2, 10);
+
+    expect(result.data[1]).toMatchObject({ id: 2, name: 'Acheron', max_sp: 9 });
+    expect(result.meta).toEqual({ total: 25, page: 2, last_page: 3 });
+    expect(characterRepo.findAndCount).toHaveBeenCalledWith({ where: {}, take: 10, skip: 10 });
+    expect(createQueryBuilder).toHaveBeenCalledTimes(1);
+  });
+});

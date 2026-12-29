@@ -95,7 +95,7 @@ Solo cambia `web/app/features/characters/`:
 
 **Límites conocidos.**
 
-- La tarjeta del directorio sigue diciendo "energía" en los 7 personajes de R6: `GET /characters` no trae las habilidades, así que no puede distinguirlos.
+- ~~La tarjeta del directorio decía "energía" en los 7 personajes de R6~~ (resuelto): `GET /characters` agrega a cada item `uses_energy` (falso con datos de combate y ninguna habilidad que dé energía; verdadero si no hay datos), calculado con una consulta agregada solo por los ids de la página. La tarjeta, si es falso, dice "Coste de la definitiva" y no muestra "EN"; si falta el campo (respuesta vieja o en caché) supone energía.
 - La API da la ruptura "a todos" y la principal por separado, sin decir si se suman sobre el objetivo. La ficha muestra ambos valores tal como vienen.
 
 ## 4. Tareas

@@ -9,13 +9,19 @@ describe('DimbreathDownloader', () => {
   let dir: string;
   let ahora: number;
   let sleep: ReturnType<typeof vi.fn>;
-  let logger: { log: ReturnType<typeof vi.fn>; warn: ReturnType<typeof vi.fn> };
+  let logger: {
+    log: ReturnType<typeof vi.fn<(msg: string) => void>>;
+    warn: ReturnType<typeof vi.fn<(msg: string) => void>>;
+  };
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'dimbreath-'));
     ahora = Date.now();
     sleep = vi.fn().mockResolvedValue(undefined);
-    logger = { log: vi.fn(), warn: vi.fn() };
+    logger = {
+      log: vi.fn<(msg: string) => void>(),
+      warn: vi.fn<(msg: string) => void>(),
+    };
   });
 
   afterEach(async () => {
