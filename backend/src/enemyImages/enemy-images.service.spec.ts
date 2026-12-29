@@ -33,7 +33,9 @@ function fakeStore(
     listPublicIds: vi.fn(
       options.list ?? (() => Promise.resolve(new Set(options.listed ?? []))),
     ),
-    upload: vi.fn(options.upload ?? (() => Promise.resolve())),
+    upload: vi.fn<EnemyImageStore['upload']>(
+      options.upload ?? (() => Promise.resolve()),
+    ),
     listManual: vi.fn(
       options.listManual ??
         (() =>

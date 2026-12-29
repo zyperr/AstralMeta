@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { v2 as cloudinary } from 'cloudinary';
+import { v2 as cloudinary, type UploadApiOptions } from 'cloudinary';
 import {
   assetFolderOf,
   createCloudinaryStore,
@@ -56,9 +56,15 @@ describe('almacén de Cloudinary', () => {
   }
 
   it('upload deja el public_id igual y agrega asset_folder', async () => {
+    // Se capturan las opciones con un tipo propio: el overload de upload()
+    // que infiere TypeScript es el del callback, no el de las opciones.
+    const opciones: UploadApiOptions[] = [];
     const upload = vi
       .spyOn(cloudinary.uploader, 'upload')
-      .mockResolvedValue({} as never);
+      .mockImplementation(((_file: string, options: UploadApiOptions) => {
+        opciones.push(options);
+        return Promise.resolve({});
+      }) as never);
     const store = createStore();
 
     await store.upload(
@@ -68,10 +74,10 @@ describe('almacén de Cloudinary', () => {
     await store.upload(Buffer.from([1, 2, 3]), 'suelto');
 
     expect(upload).toHaveBeenCalledTimes(2);
-    const first = upload.mock.calls[0][1] as Record<string, unknown>;
+    const first = opciones[0];
     expect(first.public_id).toBe('astralmeta/enemies/icon/Monster_1');
     expect(first.asset_folder).toBe('astralmeta/enemies/icon');
-    const second = upload.mock.calls[1][1] as Record<string, unknown>;
+    const second = opciones[1];
     expect(second.public_id).toBe('suelto');
     expect(second).not.toHaveProperty('asset_folder');
   });
