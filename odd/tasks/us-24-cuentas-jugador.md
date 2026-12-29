@@ -1,0 +1,199 @@
+# US-24 Cuentas de jugador — seguimiento ODD
+
+Rama `feat/us-24-cuentas-jugador` desde `desarrollo`. La especificación completa (R1-R39, diseño y tareas) es
+`docs/specs/us-24-cuentas-jugador.md`: leela entera antes de cualquier tarea. El usuario hace todos los commits.
+
+## Specs
+
+- S1: Especificación aprobada: `docs/specs/us-24-cuentas-jugador.md`, requisitos R1-R39.
+- S2: Registro por email: "El usuario se deberia de poder registar con el email y contraseña, se envia un codigo al correo del usuario si no se utiliza Oauth, donde se verifica si el correo existe y se introduce un codigo de 1 solo uso."
+- S3: OAuth: "Para los Oauth estaria bueno poder utilizar tanto google como discord. en cualquiera de los 2 casos habria que investigar bien que datos devuelven para utilizar la menor informacion posible para no comprometer la cuenta en caso de algun leak." Decisiones: "vamos con resend", "vamos con identify email unicamente".
+- S4: Admins: "toma en cuenta la recomendacion tuya y es que no pueda ingresar por google o discord." y "se lo asignamos con pnpm admin:usuarios".
+- S5: Dominio: "No aun no tengo un dominio para Resend debo hacerlo." (desarrollo con modo log, R35).
+
+## Tasks
+
+| ID | Tarea | Specs | Ruta | Estado | Evidencia |
+|---|---|---|---|---|---|
+| T1 | Migración y entidades (`users`, `user_identities`, `email_codes`) | S1 | inline | hecha | migration:check OK en base descartable; build, 914 tests y lint OK; sin commit |
+| T2 | Servicio de email con Resend y modo log | S1, S3, S5 | inline | hecha | `backend/src/email/` (12 tests, RED observado); suite 926 OK, tsc 0 errores, lint OK; sin commit |
+| T3 | Registro, verificación, reenvío y login con "Recordarme" | S1, S2 | gentle-ai-worker (backstop de contexto) | hecha | `backend/src/registro/`; suite 1047 OK, tsc 0, lint y build OK (verificado por el orquestador); Lua probado contra Redis real; sin commit |
+| T4 | Contraseña olvidada | S1 | gentle-ai-worker | hecha | `POST /auth/password/forgot` y `/reset`; suite 1093 OK, tsc 0, lint y build OK (verificado por el orquestador); sin commit |
+| T5 | Google y Discord: ingresar, registrarse, vincular | S1, S3 | gentle-ai-worker | hecha (falta prueba manual en navegador) | `backend/src/oauth/`, `web/app/api/auth/oauth/`; backend 1188 y web 1092 tests OK, tsc 0 en ambos, lint y build OK (verificado por el orquestador); sin commit |
+| T6 | Cuenta, borrado, tarea diaria, reglas admin y comando | S1, S4 | inline | pendiente | — |
+| T7 | Web: páginas, encabezado, redirección de `/admin/login` | S1 | inline | pendiente | — |
+| T8 | Revisión de seguridad independiente antes del merge | S1 | gentle-ai-verify | pendiente | — |
+
+Risk: items 1 (cambio de esquema de `users`), 2 (autenticación), 5 (dependencias `resend`, `@nestjs/schedule`).
+
+## Borrador de migración T1 (no aplicado)
+
+El backend de desarrollo corre las migraciones solo al recargar (`migrationsRun: true`), así que el archivo no se
+crea en `backend/src/database/migrations/` hasta que el usuario lo apruebe.
+
+```sql
+-- up
+ALTER TABLE "users" ALTER COLUMN "password_hash" DROP NOT NULL;
+ALTER TABLE "users" ADD COLUMN "username" text;
+ALTER TABLE "users" ADD COLUMN "username_changed_at" timestamptz;
+ALTER TABLE "users" ADD COLUMN "email_verified_at" timestamptz;
+ALTER TABLE "users" ADD COLUMN "deletion_scheduled_at" timestamptz;
+UPDATE "users" SET "email_verified_at" = "created_at";            -- las cuentas existentes son admins verificados
+ALTER TABLE "users" ADD CONSTRAINT "users_username_unique" UNIQUE ("username");
+ALTER TABLE "users" ADD CONSTRAINT "users_username_format"
+  CHECK (username ~ '^[a-z0-9_-]{3,20}$');                         -- minúsculas por construcción
+ALTER TABLE "users" ADD CONSTRAINT "users_username_required"
+  CHECK (username IS NOT NULL OR role = 'admin');                  -- solo admins viejos sin nombre (R39)
+ALTER TABLE "users" ADD CONSTRAINT "users_admin_password"
+  CHECK (role <> 'admin' OR password_hash IS NOT NULL);            -- R37
+
+CREATE TABLE "user_identities" (
+  "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+  "user_id" uuid NOT NULL,
+  "provider" text NOT NULL,
+  "provider_user_id" text NOT NULL,
+  "email" text NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT "user_identities_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "user_identities_provider_check" CHECK (provider IN ('google', 'discord')),
+  CONSTRAINT "user_identities_email_normalized" CHECK (email <> '' AND email = lower(btrim(email))),
+  CONSTRAINT "user_identities_provider_user_unique" UNIQUE ("provider", "provider_user_id"),
+  CONSTRAINT "user_identities_user_provider_unique" UNIQUE ("user_id", "provider"),
+  CONSTRAINT "user_identities_user_fk" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE
+);
+
+CREATE TABLE "email_codes" (
+  "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+  "user_id" uuid NOT NULL,
+  "purpose" text NOT NULL,
+  "code_hash" text NOT NULL,
+  "attempts" integer NOT NULL DEFAULT 0,
+  "expires_at" timestamptz NOT NULL,
+  "created_at" timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT "email_codes_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "email_codes_purpose_check" CHECK (purpose IN ('verify_email', 'reset_password')),
+  CONSTRAINT "email_codes_attempts_check" CHECK (attempts BETWEEN 0 AND 5),
+  CONSTRAINT "email_codes_user_purpose_unique" UNIQUE ("user_id", "purpose"),   -- un código activo (R4)
+  CONSTRAINT "email_codes_user_fk" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE
+);
+
+-- down: DROP TABLE email_codes; DROP TABLE user_identities; DROP de las 4 restricciones y 4 columnas nuevas;
+-- password_hash vuelve a NOT NULL (falla si ya hay cuentas solo-OAuth: se avisa en el mensaje de error).
+```
+
+Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un código usado o vencido se borra, y el
+único por `(user_id, purpose)` garantiza que haya uno activo.
+
+## Diseño T3 (decidido por el orquestador)
+
+- `backend/src/registro/` es un módulo nuevo (`RegistroModule`, importado en `AppModule`) con un segundo
+  `@Controller('auth')`. Registra `TypeOrmModule.forFeature([EmailCode])` (sacarlo de `UsersModule`) e importa
+  `UsersModule`, `EmailModule`, `RedisModule` y `AuthModule`. Así `auth.http.spec.ts` (que reemplaza `UsersModule`)
+  no necesita el repositorio de códigos.
+- `users/utils/username.ts`: `normalizarUsername` (trim + minúsculas) y `motivoUsernameInvalido` (null o el mensaje);
+  reservados al menos `admin, api, perfil, cuenta, ingresar, registro, astralmeta`. Tests ya escritos en
+  `username.spec.ts`.
+- `registro/email-codes.service.ts`: `emitir(userId, purpose)` → código de 6 dígitos con `crypto.randomInt`,
+  `upsert` en `(user_id, purpose)` con `attempts: 0` y `expires_at` = ahora + 15 min; hash HMAC-SHA256 con clave
+  `JWT_SECRET` sobre `purpose:userId:codigo`. `consumir(userId, purpose, codigo)` → boolean: formato inválido no cuenta
+  intento; vencido o con 5 intentos se borra; incorrecto suma 1 con `update` condicionado a `attempts` leído y borra
+  al llegar a 5; correcto compara con `timingSafeEqual` y borra con `delete({ id, code_hash })`, éxito solo si
+  `affected === 1`. Tests ya escritos en `email-codes.service.spec.ts` (constructor `(repo, config)`).
+- `registro/limite-simple.service.ts`: ventanas fijas en Redis vía `RedisService.evaluar` (Lua): `consultar(reglas)`
+  devuelve segundos de espera (0 = permitido) y `sumar(reglas)` hace INCR + EXPIRE al crear. Claves con el email en
+  hash SHA-256, nunca en claro. Reglas: envío de código por email+propósito 1/60 s y 5/3600 s (R4); registro por IP
+  10/3600 s; disponibilidad de username por IP 30/60 s. El límite de envío se consulta antes y se suma solo si el
+  email salió (R36). Sin Redis: 503 (`consultarDependencia`).
+- Endpoints (públicos): `POST /auth/register {email, password, username}` → 202 `{ mensaje: 'Te enviamos un código' }`
+  siempre (R6, R7); `POST /auth/verify-email {email, codigo}` → 200 usuario + cookie de 8 h, o 400
+  `'El código es incorrecto o venció. Pedí uno nuevo.'` (también si el email no existe o ya está verificado);
+  `POST /auth/verify-email/resend {email}` → 202 siempre igual; `GET /auth/username-available?u=` →
+  `{ disponible: boolean, motivo?: string }`. 429 con `Retry-After` y `'Esperá un momento antes de pedir otro código.'`.
+  409 `'Ese nombre de usuario ya está en uso'` (los nombres son públicos: no filtra emails).
+- `UsersService`: `create` (comando admin) pone `email_verified_at = now()`; `write()` distingue la restricción
+  `users_username_unique` (409 de username) de la de email; métodos nuevos para alta pendiente, actualizar pendiente
+  (contraseña + username), marcar verificado y consultar username; `findByEmailWithPassword` y `findSessionState`
+  suman `username` y `email_verified_at`.
+- Login (`AuthService.iniciarSesion(email, password, recordar = false)`): tras comparar la contraseña, cuenta sin
+  `email_verified_at` → 403 `{ message: 'Tenés que verificar tu email antes de ingresar.', codigo: 'email_no_verificado' }`
+  (R5, solo con contraseña correcta). `recordar` → 30 días (`DURACION_RECORDAR_SEGUNDOS`), salvo `admin`: siempre 8 h
+  (R38). `SessionTokenService.firmar(sub, ver, segundos)`. La cookie usa el mismo `maxAge`. `LoginDto.recordar`
+  opcional booleano. `UsuarioAutenticado` suma `username`. `AuthModule` exporta `AuthService` para que el
+  registro abra sesión tras verificar.
+
+## Diseño T4 (decidido por el orquestador)
+
+- En `RegistroModule` (mismo controlador `auth`), reutilizando `EmailCodesService` (propósito `reset_password`),
+  `LimiteSimpleService` (`reglasEnvioCodigo(email, 'reset_password')`, 1/60 s y 5/3600 s) y `EmailService`.
+- `POST /auth/password/forgot {email}` → 202 `{ mensaje: 'Si el email tiene una cuenta, te enviamos un código.' }`
+  siempre igual (R22). Envía `emailCodigoContrasena` solo si la cuenta existe, está activa, tiene `email_verified_at`
+  y no es `admin` (los admins se recuperan con `pnpm admin:usuario`; R37). El límite de envío se consulta siempre y se
+  suma también sin cuenta (como el reenvío de T3) y no se suma si Resend falla (R36). 429 con `Retry-After`.
+- `POST /auth/password/reset {email, codigo, password}` → valida la contraseña primero (400 con las reglas de
+  `PasswordService`, sin gastar intento); código incorrecto, vencido, cuenta inexistente, admin o sin verificar → 400
+  `'El código es incorrecto o venció. Pedí uno nuevo.'`; correcto → `UsersService.changePassword` (incrementa
+  `token_version`: cierra todas las sesiones, R23; sirve también si no tenía contraseña, R24) y envía
+  `emailContrasenaCambiada`. Si ese aviso falla, se registra en el log sin el email y la respuesta sigue siendo 204.
+  Responde 204 sin cookie: el usuario inicia sesión de nuevo.
+- `rutas.spec.ts`: sumar las dos rutas públicas nuevas.
+
+## Diseño T5 (decidido por el orquestador)
+
+- El navegador nunca habla con la API: todo pasa por el servidor de Next, que vuelve a emitir la cookie
+  `access_token` en su origen (`web/app/features/auth/actions/auth.actions.ts`, `parseSessionCookie`, `issuedCookie`).
+- URIs de retorno registradas en Google y Discord (local): `http://localhost:4000/api/auth/oauth/google/callback` y
+  `http://localhost:4000/api/auth/oauth/discord/callback`, armadas con `NEXT_PUBLIC_SITE_URL`. Son route handlers de
+  Next que llaman a la API servidor a servidor (`privateFetch`) con `code` y `state` y reenvían la cookie de sesión.
+- `state` y `code_verifier` (PKCE) se guardan en Redis 10 min, de un solo uso (R15), y se atan al navegador con una
+  cookie `SameSite=Lax`, `httpOnly`, corta, puesta por Next al iniciar el flujo (evita el login CSRF).
+- La cookie de sesión es `SameSite=Strict`: tras volver de Google/Discord (navegación entre sitios) el handler no
+  redirige con 302 sino que devuelve una página mínima que navega del lado del cliente, para que la primera página
+  ya vea la sesión.
+- Backend: módulo nuevo `backend/src/oauth/` (importa `UsersModule`, `RedisModule`, `AuthModule` y lo que haga falta
+  de `RegistroModule`, que puede exportar `LimiteSimpleService`). Rutas públicas, llamadas solo por Next:
+  - `POST /auth/oauth/:provider/start {modo: 'ingresar'|'vincular'}` → `{ url, vinculo }`. Genera `state`,
+    `code_verifier` (PKCE S256) y `vinculo` aleatorios; guarda en Redis `auth:oauth:state:<state>` (600 s) el
+    proveedor, el verifier, el hash SHA-256 de `vinculo`, el modo y, si es `vincular`, el `user_id` de la sesión
+    (exige sesión válida; sin sesión 401; admin 403, R37). Límite 20/min por IP.
+  - `POST /auth/oauth/:provider/callback {code, state, vinculo}` → lee y borra el `state` (un solo uso, R15),
+    compara el hash de `vinculo`, cambia el código por token con PKCE, lee la identidad y descarta el token (R18).
+    Email no verificado → 400 con `codigo: 'email_no_verificado_proveedor'` (R14). Resultados:
+    `{ resultado: 'sesion' }` + cookie de sesión de 8 h (R16; admin → 403 `codigo: 'admin_sin_oauth'`, R37; cuenta
+    inactiva → 403); `{ resultado: 'vinculado' }` (R26; ya vinculado a otra cuenta → 409
+    `'Ese método ya está vinculado a otra cuenta.'`); sin vínculo y con una cuenta con ese email → 409
+    `codigo: 'email_existente'` y el mensaje de R17; sin cuenta → `{ resultado: 'elegir_usuario', pendiente }`
+    con el registro pendiente en Redis `auth:oauth:pendiente:<token>` (900 s).
+  - `POST /auth/oauth/complete {pendiente, username}` → valida el username (R8, R9), lee y borra el pendiente, crea
+    en una transacción el usuario verificado sin contraseña y su `user_identities`, y abre sesión de 8 h.
+  - Errores de estado (vencido, ya usado, vínculo distinto) → 400 `codigo: 'oauth_invalido'`.
+  - Google: autorización `https://accounts.google.com/o/oauth2/v2/auth` con `scope=openid email`, token
+    `https://oauth2.googleapis.com/token`, identidad `https://openidconnect.googleapis.com/v1/userinfo` (`sub`,
+    `email`, `email_verified` puede ser booleano o el texto `"true"`). Discord: `https://discord.com/oauth2/authorize`
+    con `scope=identify email`, token `https://discord.com/api/oauth2/token`, identidad
+    `https://discord.com/api/users/@me` (`id`, `email`, `verified`). `fetch` con tiempo máximo de 10 s; nunca se
+    registran tokens ni códigos en el log.
+  - `redirect_uri` = `OAUTH_REDIRECT_BASE_URL` + `/api/auth/oauth/<provider>/callback`. Si falta la configuración de
+    un proveedor → 503 `'El ingreso con <Google|Discord> no está disponible.'`.
+- Web (route handlers, sin páginas: las páginas son T7):
+  - `web/app/api/auth/oauth/[provider]/start/route.ts` (GET `?modo=`): llama a `start` (con la sesión si es
+    `vincular`), pone la cookie `oauth_vinculo` (`httpOnly`, `SameSite=Lax`, 600 s, `path=/api/auth/oauth`,
+    `Secure` en producción) y redirige al proveedor.
+  - `web/app/api/auth/oauth/[provider]/callback/route.ts` (GET `?code&state` o `?error`): llama a `callback` con la
+    cookie, la borra y responde una página HTML mínima que navega del lado del cliente: `sesion` → `/` (antes emite la
+    cookie de sesión con `issuedCookie`); `vinculado` → `/cuenta?vinculado=<provider>`; `elegir_usuario` → pone la
+    cookie `oauth_pendiente` (`httpOnly`, `Lax`, 900 s) y va a `/registro/usuario`; error o `?error=` del proveedor
+    → `/ingresar?error=<codigo>` (`cancelado` si el usuario canceló).
+
+## Log
+
+- L1 (2026-12-28, pedido original): "Empezemos a planear la historias de usuario, yo diria de empezar por la US-16 asi ya tenemos armado la sesion de los usuarios. vamos a planearla bien antes de comenzar. decime que hay anotado en la US-16"
+- L2: Se partió en US-24 (cuentas), US-16 (Enka), US-25 (perfil) y US-15 (OCR); US-22 y US-23 ya estaban usadas.
+- L3 (2026-12-28): aprobación: "si estamos en la misma pagina podes comenzar". Rama creada; spec marcada aprobada.
+- L4 (2026-12-28): OK a la migración: "si empeza, eso si avisame cuando cuando necesite agregar el Oauth de google y discord, supongo que son variables de entorno. me haces un mini tutorial para yo conseguirlas rapido"
+- L5: `.env.example` está bloqueado por la política de seguridad del agente: el usuario agrega las variables nuevas a mano. Aprendido: `git stash` + `pnpm exec` borró `resend` de node_modules; se recuperó con `pnpm install`.
+- L6: T3 hecha. Desvíos aceptados: el 429 de disponibilidad reutiliza el texto del login; el 403 de cuenta sin verificar es `{ message, codigo }`; un 409 de registro cuenta para el límite por IP. Pendiente para T6: limpiar nombres de cuentas pendientes no se hace (decisión del usuario: quedan pendientes).
+- L7 (2026-12-29): el usuario cargó en su `.env` las credenciales de Resend, Discord y Google. T1-T3 todavía sin commitear; T4 sigue igual (los archivos de T4 caen en el commit 3 propuesto o en uno propio).
+- L8: URIs de retorno definidas (ver Diseño T5) a partir de la exploración del flujo de cookies de la web.
+- L9 (2026-12-29): prueba manual del usuario con Resend real: "Cmprobado con el curl de que el codigo llega al correo" (R1, R2, R34 en vivo).
+- L10: el usuario confirmó en vivo verify-email (200 + cookie, código de un solo uso) y login con recordar (30 días): "si funcionan bien".
+- L11: T5 hecha. Pendiente para T7: página `/registro/usuario` que lee `oauth_pendiente` y llama a `POST /auth/oauth/complete`; mensajes para `/ingresar?error=<codigo>`. El usuario pidió separar los commits: "cuando termine si te podes poner la 10 y separar para hacer los commits porfas seria un golazo".
