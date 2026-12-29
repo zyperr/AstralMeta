@@ -12,6 +12,7 @@ import { one, type SearchParams } from "../../../core/utils/search-params";
 import type {
   CharacterAltImages,
   CharacterBasic,
+  CharacterListItemApi,
   CharacterCardData,
   CharacterDetail,
   CharacterDetailApi,
@@ -47,7 +48,7 @@ function toAltImages(api: CharacterBasic): CharacterAltImages | null {
  * Convierte un personaje del backend en el modelo de la galería.
  * Devuelve null si el elemento, la vía o la rareza no se reconocen, para no romper la lista.
  */
-export function toCharacterCard(api: CharacterBasic): CharacterCardData | null {
+export function toCharacterCard(api: CharacterListItemApi): CharacterCardData | null {
   const element = ELEMENT_FROM_API[api.element];
   const path = PATH_FROM_API[api.path];
   if (!element || !path || (api.rarity !== 4 && api.rarity !== 5)) {
@@ -64,6 +65,7 @@ export function toCharacterCard(api: CharacterBasic): CharacterCardData | null {
     element,
     path,
     energy: api.max_sp,
+    usesEnergy: api.uses_energy ?? true,
     image: api.preview,
     altImages: toAltImages(api),
   };

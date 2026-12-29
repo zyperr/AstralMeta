@@ -173,7 +173,7 @@ function MaterialCard({
               width={48}
               height={48}
               sizes="48px"
-              className="size-12 object-contain"
+              className="size-full object-contain"
             />
           )}
         </div>

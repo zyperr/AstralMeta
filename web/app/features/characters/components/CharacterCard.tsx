@@ -233,10 +233,15 @@ export function CharacterCard({ character, priority = false }: CharacterCardProp
                   <span className="truncate">{path.label}</span>
                 </span>
                 {character.energy !== null && (
-                  <span className="flex-none" title="Energía necesaria para la definitiva">
-                    <span className="sr-only">Energía de definitiva: </span>
+                  <span
+                    className="flex-none"
+                    title={character.usesEnergy ? "Energía necesaria para la definitiva" : "Coste de la definitiva"}
+                  >
+                    <span className="sr-only">
+                      {character.usesEnergy ? "Energía de definitiva: " : "Coste de definitiva: "}
+                    </span>
                     <span className="font-mono text-ivory">{character.energy}</span>
-                    <span aria-hidden="true"> EN</span>
+                    {character.usesEnergy && <span aria-hidden="true"> EN</span>}
                   </span>
                 )}
               </span>
