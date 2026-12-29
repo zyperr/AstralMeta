@@ -24,6 +24,8 @@ import { sortCharacterRelations } from './utils/sort-relations.js';
 import { dedupeTrailblazers } from './utils/trailblazer.js';
 import { buildMaterialsInfo, collectMaterialItemIds, type MaterialInfo } from './utils/materials-info.js';
 import { Item } from '../entities/items.entity.js';
+import { CharacterSkill } from '../entities/character_skills.entities.js';
+import { buildUsesEnergyMap, type EnergyRow } from './utils/uses-energy.js';
 import { BuildsService } from '../builds/builds.service.js';
 import { SummariesService } from '../summaries/summaries.service.js';
 import { STAR_RAIL_RES_BASE_URL } from '../common/star-rail-res.js';
@@ -259,7 +261,30 @@ export class CharacterService  extends BaseService<Character>{
         if (path) where.path = ILike(escapeLike(path));
 
         // 2. Ejecutas el método paginate() heredado de BaseService
-        return this.paginate(page, limit, where);
+        const result = await this.paginate(page, limit, where);
+
+        // Una consulta agregada solo con los ids de la página (sin cargar las habilidades)
+        const ids = result.data.map((character) => character.id);
+        const usesEnergy = await this.findUsesEnergy(ids);
+        return {
+            ...result,
+            data: result.data.map((character) => ({ ...character, uses_energy: usesEnergy.get(character.id) ?? true }))
+        };
+    }
+
+    /** Si la definitiva de cada personaje usa energía (misma regla que usesEnergy() de la web). */
+    private async findUsesEnergy(ids: number[]): Promise<Map<number, boolean>> {
+        if (ids.length === 0) return new Map();
+        const rows = await this.characterRepository.manager
+            .createQueryBuilder(CharacterSkill, 's')
+            .select('s.character_id', 'character_id')
+            .addSelect('COUNT(s.break_main)', 'known')
+            .addSelect('COUNT(*) FILTER (WHERE s.break_main IS NOT NULL AND s.energy_gain > 0)', 'gains')
+            .where('s.character_id IN (:...ids)', { ids })
+            .andWhere("s.type_text <> ''")
+            .groupBy('s.character_id')
+            .getRawMany<EnergyRow>();
+        return buildUsesEnergyMap(ids, rows);
     }
 
 
