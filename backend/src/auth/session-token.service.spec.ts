@@ -81,6 +81,14 @@ describe('SessionTokenService', () => {
     expect(payload.exp - payload.iat).toBe(8 * 60 * 60);
   });
 
+  it('firma con la duración pedida (Recordarme, R20)', async () => {
+    const [, payload] = leer(
+      await crearServicio().firmar(SUB, 3, 30 * 24 * 60 * 60),
+    );
+
+    expect(payload.exp - payload.iat).toBe(30 * 24 * 60 * 60);
+  });
+
   it('verifica lo que firma y cada token tiene su jti', async () => {
     const servicio = crearServicio();
     const primero = await servicio.verificar(await servicio.firmar(SUB, 2));

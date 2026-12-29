@@ -60,3 +60,19 @@ describe('PasswordService.verify', () => {
     compare.mockRestore();
   });
 });
+
+describe('PasswordService.validar', () => {
+  it('aplica las mismas reglas que hash sin ejecutar bcrypt', () => {
+    const hash = vi.spyOn(bcrypt, 'hash');
+
+    expect(() => service.validar('corta-11-ch')).toThrow(
+      'La contraseña debe tener al menos 12 caracteres',
+    );
+    expect(() => service.validar(`${'ñ'.repeat(36)}a`)).toThrow(
+      'La contraseña no puede superar los 72 bytes (los acentos y los emojis ocupan más de uno)',
+    );
+    expect(() => service.validar('ñ'.repeat(36))).not.toThrow();
+    expect(hash).not.toHaveBeenCalled();
+    hash.mockRestore();
+  });
+});

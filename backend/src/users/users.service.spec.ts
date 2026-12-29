@@ -4,8 +4,10 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { QueryFailedError } from 'typeorm';
+import { IsNull, QueryFailedError } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
+import { UserIdentity } from './user-identity.entity.js';
+import { User } from './user.entity.js';
 import { UsersService } from './users.service.js';
 
 const HASH = '$2b$12$hashdeprueba';
@@ -27,9 +29,10 @@ function buildService() {
 }
 
 /** Error de PostgreSQL tal como lo entrega TypeORM: con el hash adentro. */
-function databaseError(code: string) {
+function databaseError(code: string, constraint?: string) {
   const driverError = Object.assign(new Error('fallo de la base'), {
     code,
+    constraint,
     detail: `Failing row contains (${HASH})`,
   });
   return new QueryFailedError('INSERT INTO "users"', [HASH], driverError);
@@ -74,7 +77,10 @@ describe('UsersService.create', () => {
       email: 'ana@example.com',
       password_hash: HASH,
       role: 'user',
+      email_verified_at: expect.any(Function),
     });
+    // Las cuentas del comando admin nacen verificadas.
+    expect(repo.insert.mock.calls[0][0].email_verified_at()).toBe('now()');
     expect(user).toEqual({
       id: 'uuid-1',
       email: 'ana@example.com',
@@ -102,6 +108,7 @@ describe('UsersService.create', () => {
     );
 
     expect(error).toBeInstanceOf(ConflictException);
+    expect(error.message).toBe('Ya existe un usuario con ese email');
     expect(inspect(error, { depth: 10 })).not.toContain(HASH);
     expect(repo.findOne).not.toHaveBeenCalled();
   });
@@ -152,11 +159,132 @@ describe('UsersService: búsquedas', () => {
       select: {
         id: true,
         email: true,
+        username: true,
+        email_verified_at: true,
         role: true,
         is_active: true,
         token_version: true,
       },
     });
+  });
+
+  it('findByEmailWithPassword incluye nombre de usuario y verificación', async () => {
+    const { service, repo } = buildService();
+
+    await service.findByEmailWithPassword('ana@example.com');
+
+    const [options] = repo.findOne.mock.calls[0];
+    expect(options.select).toMatchObject({
+      username: true,
+      email_verified_at: true,
+    });
+  });
+
+  it('findIdByUsername busca por el nombre y devuelve solo el id', async () => {
+    const { service, repo } = buildService();
+    repo.findOne.mockResolvedValue({ id: 'uuid-1' });
+
+    await expect(service.findIdByUsername('ana_01')).resolves.toEqual({
+      id: 'uuid-1',
+    });
+    expect(repo.findOne).toHaveBeenCalledWith({
+      where: { username: 'ana_01' },
+      select: { id: true },
+    });
+  });
+});
+
+describe('UsersService: cuentas pendientes (US-24)', () => {
+  it('crearPendiente inserta sin verificar, con rol user, y devuelve el id', async () => {
+    const { service, repo } = buildService();
+
+    await expect(
+      service.crearPendiente({
+        email: ' Ana@Example.com ',
+        password_hash: HASH,
+        username: 'ana_01',
+      }),
+    ).resolves.toBe('uuid-1');
+
+    expect(repo.insert).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      password_hash: HASH,
+      username: 'ana_01',
+      role: 'user',
+    });
+  });
+
+  it.each([
+    ['un email inválido', { email: 'sin-arroba', username: 'ana_01' }],
+    ['un nombre inválido', { email: 'ana@example.com', username: 'Ana 01' }],
+    ['un nombre reservado', { email: 'ana@example.com', username: 'admin' }],
+  ])('crearPendiente rechaza %s sin escribir', async (_caso, datos) => {
+    const { service, repo } = buildService();
+
+    await expect(
+      service.crearPendiente({ ...datos, password_hash: HASH }),
+    ).rejects.toThrow(BadRequestException);
+    expect(repo.insert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['users_username_unique', 'Ese nombre de usuario ya está en uso'],
+    ['users_email_unique', 'Ya existe un usuario con ese email'],
+  ])('distingue la restricción %s', async (constraint, mensaje) => {
+    const { service, repo } = buildService();
+    repo.insert.mockRejectedValue(databaseError('23505', constraint));
+
+    const error = await captureError(
+      service.crearPendiente({
+        email: 'ana@example.com',
+        password_hash: HASH,
+        username: 'ana_01',
+      }),
+    );
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.message).toBe(mensaje);
+    expect(inspect(error, { depth: 10 })).not.toContain(HASH);
+  });
+
+  it('actualizarPendiente cambia hash y nombre solo si la cuenta sigue sin verificar', async () => {
+    const { service, repo } = buildService();
+
+    await expect(
+      service.actualizarPendiente('uuid-1', HASH, 'ana_02'),
+    ).resolves.toBe(true);
+    expect(repo.update).toHaveBeenCalledWith(
+      { id: 'uuid-1', email_verified_at: IsNull() },
+      { password_hash: HASH, username: 'ana_02' },
+    );
+
+    repo.update.mockResolvedValue({ affected: 0 });
+    await expect(
+      service.actualizarPendiente('uuid-1', HASH, 'ana_02'),
+    ).resolves.toBe(false);
+  });
+
+  it('actualizarPendiente con un nombre tomado responde 409', async () => {
+    const { service, repo } = buildService();
+    repo.update.mockRejectedValue(
+      databaseError('23505', 'users_username_unique'),
+    );
+
+    await expect(
+      service.actualizarPendiente('uuid-1', HASH, 'ana_02'),
+    ).rejects.toThrow('Ese nombre de usuario ya está en uso');
+  });
+
+  it('marcarVerificado guarda la hora de la base solo una vez', async () => {
+    const { service, repo } = buildService();
+
+    await expect(service.marcarVerificado('uuid-1')).resolves.toBe(true);
+    const [criteria, values] = repo.update.mock.calls[0];
+    expect(criteria).toEqual({ id: 'uuid-1', email_verified_at: IsNull() });
+    expect(values.email_verified_at()).toBe('now()');
+
+    repo.update.mockResolvedValue({ affected: 0 });
+    await expect(service.marcarVerificado('uuid-1')).resolves.toBe(false);
   });
 });
 
@@ -243,4 +371,162 @@ describe('UsersService: cambios', () => {
       await expect(call()).rejects.toThrow(NotFoundException);
     }
   });
+});
+
+describe('UsersService: métodos de acceso externos (US-24)', () => {
+  /** Manager de TypeORM con una transacción que comparte sus inserts. */
+  function conManager() {
+    const built = buildService();
+    const manager = {
+      findOne: vi.fn().mockResolvedValue(null),
+      insert: vi
+        .fn()
+        .mockResolvedValueOnce({ generatedMaps: [{ id: 'uuid-9' }] })
+        .mockResolvedValue({ generatedMaps: [{ id: 'identidad-1' }] }),
+      transaction: vi.fn(),
+    };
+    manager.transaction.mockImplementation(
+      (trabajo: (m: typeof manager) => Promise<unknown>) => trabajo(manager),
+    );
+    Object.assign(built.repo, { manager });
+    return { ...built, manager };
+  }
+
+  it('findIdentidad busca por proveedor e id del proveedor, nunca por email', async () => {
+    const { service, manager } = conManager();
+    manager.findOne.mockResolvedValue({ user_id: 'uuid-1' });
+
+    await expect(service.findIdentidad('google', 'sub-1')).resolves.toEqual({
+      user_id: 'uuid-1',
+    });
+    expect(manager.findOne).toHaveBeenCalledWith(UserIdentity, {
+      where: { provider: 'google', provider_user_id: 'sub-1' },
+      select: { user_id: true },
+    });
+  });
+
+  it('crearConIdentidad inserta usuario verificado sin contraseña y su método en una transacción', async () => {
+    const { service, manager, repo } = conManager();
+
+    await expect(
+      service.crearConIdentidad({
+        email: ' Ana@Example.com ',
+        username: 'ana_01',
+        provider: 'discord',
+        provider_user_id: '123',
+      }),
+    ).resolves.toBe('uuid-9');
+
+    expect(manager.transaction).toHaveBeenCalledTimes(1);
+    expect(repo.insert).not.toHaveBeenCalled();
+    const [[entidadUsuario, usuario], [entidadIdentidad, identidad]] =
+      manager.insert.mock.calls;
+    expect(entidadUsuario).toBe(User);
+    expect(usuario).toEqual({
+      email: 'ana@example.com',
+      username: 'ana_01',
+      password_hash: null,
+      role: 'user',
+      email_verified_at: expect.any(Function),
+    });
+    expect(usuario.email_verified_at()).toBe('now()');
+    expect(entidadIdentidad).toBe(UserIdentity);
+    expect(identidad).toEqual({
+      user_id: 'uuid-9',
+      provider: 'discord',
+      provider_user_id: '123',
+      email: 'ana@example.com',
+    });
+  });
+
+  it.each([
+    ['un email inválido', { email: 'sin-arroba', username: 'ana_01' }],
+    ['un nombre reservado', { email: 'ana@example.com', username: 'admin' }],
+  ])('crearConIdentidad rechaza %s sin escribir', async (_caso, datos) => {
+    const { service, manager } = conManager();
+
+    await expect(
+      service.crearConIdentidad({
+        ...datos,
+        provider: 'google',
+        provider_user_id: '1',
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(manager.transaction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['users_username_unique', 'Ese nombre de usuario ya está en uso'],
+    ['users_email_unique', 'Ya existe un usuario con ese email'],
+    [
+      'user_identities_provider_user_unique',
+      'Ese método ya está vinculado a otra cuenta.',
+    ],
+  ])(
+    'crearConIdentidad distingue la restricción %s',
+    async (constraint, mensaje) => {
+      const { service, manager } = conManager();
+      manager.transaction.mockRejectedValue(databaseError('23505', constraint));
+
+      const error = await captureError(
+        service.crearConIdentidad({
+          email: 'ana@example.com',
+          username: 'ana_01',
+          provider: 'google',
+          provider_user_id: '1',
+        }),
+      );
+
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toBe(mensaje);
+    },
+  );
+
+  it('vincularIdentidad inserta el método con el email normalizado', async () => {
+    const { service, manager } = conManager();
+
+    await service.vincularIdentidad({
+      user_id: 'uuid-1',
+      provider: 'google',
+      provider_user_id: 'sub-1',
+      email: 'Ana@Example.com',
+    });
+
+    expect(manager.insert).toHaveBeenCalledWith(UserIdentity, {
+      user_id: 'uuid-1',
+      provider: 'google',
+      provider_user_id: 'sub-1',
+      email: 'ana@example.com',
+    });
+  });
+
+  it.each([
+    [
+      'user_identities_provider_user_unique',
+      'Ese método ya está vinculado a otra cuenta.',
+    ],
+    [
+      'user_identities_user_provider_unique',
+      'La cuenta ya tiene vinculado ese proveedor.',
+    ],
+  ])(
+    'vincularIdentidad distingue la restricción %s',
+    async (constraint, mensaje) => {
+      const { service, manager } = conManager();
+      manager.insert.mockReset();
+      manager.insert.mockRejectedValue(databaseError('23505', constraint));
+
+      const error = await captureError(
+        service.vincularIdentidad({
+          user_id: 'uuid-1',
+          provider: 'google',
+          provider_user_id: 'sub-1',
+          email: 'ana@example.com',
+        }),
+      );
+
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toBe(mensaje);
+    },
+  );
 });

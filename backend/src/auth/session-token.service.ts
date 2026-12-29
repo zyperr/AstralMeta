@@ -63,7 +63,11 @@ export class SessionTokenService implements OnModuleInit {
     this.exigirSecreto();
   }
 
-  async firmar(sub: string, ver: number): Promise<string> {
+  async firmar(
+    sub: string,
+    ver: number,
+    segundos: number = DURACION_SESION_SEGUNDOS,
+  ): Promise<string> {
     return this.jwt.signAsync(
       { ver },
       {
@@ -73,7 +77,7 @@ export class SessionTokenService implements OnModuleInit {
         audience: AUDIENCIA,
         subject: sub,
         jwtid: randomUUID(),
-        expiresIn: DURACION_SESION_SEGUNDOS,
+        expiresIn: segundos,
       },
     );
   }

@@ -11,8 +11,8 @@ const exceedsMaxBytes = (password: string) =>
 
 @Injectable()
 export class PasswordService {
-  /** Valida la longitud y genera el hash. La contraseña no se recorta ni se trunca. */
-  async hash(password: string): Promise<string> {
+  /** 400 si la contraseña no cumple las reglas de longitud. No calcula el hash. */
+  validar(password: string): void {
     // Se cuentan puntos de código: un emoji es un carácter, no dos.
     if ([...password].length < MIN_CHARACTERS) {
       throw new BadRequestException(
@@ -24,6 +24,11 @@ export class PasswordService {
         `La contraseña no puede superar los ${MAX_BYTES} bytes (los acentos y los emojis ocupan más de uno)`,
       );
     }
+  }
+
+  /** Valida la longitud y genera el hash. La contraseña no se recorta ni se trunca. */
+  async hash(password: string): Promise<string> {
+    this.validar(password);
     return bcrypt.hash(password, BCRYPT_COST);
   }
 

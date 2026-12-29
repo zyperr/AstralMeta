@@ -26,6 +26,8 @@ import { SessionTokenService } from './session-token.service.js';
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
+  // El registro abre la sesión al verificar el email.
+  exports: [AuthService],
 })
 export class AuthModule implements OnModuleInit {
   private readonly logger = new Logger(AuthModule.name);

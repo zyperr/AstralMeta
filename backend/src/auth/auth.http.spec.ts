@@ -38,6 +38,8 @@ type Usuario = {
   id: string;
   email: string;
   password_hash: string;
+  username: string | null;
+  email_verified_at: Date | null;
   role: UserRole;
   is_active: boolean;
   token_version: number;
@@ -208,6 +210,9 @@ beforeEach(() => {
     id: randomUUID(),
     email: `${role}@ejemplo.com`,
     password_hash: hashClave,
+    // Un admin anterior a la US-24 todavía no tiene nombre de usuario.
+    username: role === 'admin' ? null : 'jugador',
+    email_verified_at: new Date('2026-01-01T00:00:00Z'),
     role,
     is_active: true,
     token_version: 1,
@@ -234,6 +239,7 @@ describe('POST /auth/login', () => {
       id: usuario('admin@ejemplo.com').id,
       email: 'admin@ejemplo.com',
       role: 'admin',
+      username: null,
     });
     const cookie = cookieDe(respuesta);
     expect(cookie).toMatch(/^access_token=[\w-]+\.[\w-]+\.[\w-]+;/);
@@ -299,6 +305,55 @@ describe('POST /auth/login', () => {
     expect(comparar).not.toHaveBeenCalled();
     expect(JSON.stringify(respuesta.body)).not.toContain(CLAVE);
     expect(JSON.stringify(respuesta.body)).not.toContain('zzzz');
+  });
+
+  it.each([
+    ['user@ejemplo.com', true, 'Max-Age=2592000;'],
+    ['user@ejemplo.com', false, 'Max-Age=28800;'],
+    ['admin@ejemplo.com', true, 'Max-Age=28800;'],
+  ])(
+    '%s con recordar=%s recibe la cookie con %s (R20, R38)',
+    async (email, recordar, maxAge) => {
+      const servidor = await crearApp();
+
+      const respuesta = await request(servidor)
+        .post('/auth/login')
+        .send({ email, password: CLAVE, recordar });
+
+      expect(respuesta.status).toBe(200);
+      expect(cookieDe(respuesta)).toContain(maxAge);
+    },
+  );
+
+  it('responde 400 si recordar no es booleano', async () => {
+    const servidor = await crearApp();
+
+    const respuesta = await request(servidor)
+      .post('/auth/login')
+      .send({ email: 'user@ejemplo.com', password: CLAVE, recordar: 'si' });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body.message).toEqual([
+      'recordar debe ser verdadero o falso',
+    ]);
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('una cuenta sin verificar recibe 403 solo con la contraseña correcta (R5)', async () => {
+    const servidor = await crearApp();
+    usuario('user@ejemplo.com').email_verified_at = null;
+
+    const correcta = await entrar(servidor, 'user@ejemplo.com');
+    const incorrecta = await entrar(servidor, 'user@ejemplo.com', 'otra-clave');
+
+    expect(correcta.status).toBe(403);
+    expect(correcta.body).toEqual({
+      message: 'Tenés que verificar tu email antes de ingresar.',
+      codigo: 'email_no_verificado',
+    });
+    expect(correcta.headers['set-cookie']).toBeUndefined();
+    expect(incorrecta.status).toBe(401);
+    expect(incorrecta.body).toEqual(CREDENCIALES);
   });
 
   it('no aplica el mínimo de 12 ni recorta la contraseña', async () => {
@@ -414,6 +469,7 @@ describe('GET /auth/me', () => {
       id: usuario('admin@ejemplo.com').id,
       email: 'admin@ejemplo.com',
       role: 'user',
+      username: null,
     });
   });
 
