@@ -32,7 +32,7 @@
 | R2 | `id` es un UUID generado por PostgreSQL. |
 | R3 | `email` es único y se guarda sin espacios externos y en minúsculas. Lo garantizan la aplicación y un `CHECK` en la base. |
 | R4 | La contraseña se guarda solo como hash bcrypt (costo 12) y no aparece en respuestas ni en logs. |
-| R5 | La contraseña tiene entre 12 caracteres y 72 bytes. bcrypt ignora lo que pasa de 72 bytes, así que se rechaza en lugar de truncarla. |
+| R5 | La contraseña tiene entre 12 caracteres y 72 bytes. bcrypt ignora lo que pasa de 72 bytes, así que se rechaza en lugar de truncarla. Desde la US-24 (R1) también exige una mayúscula, un número y un carácter especial. |
 
 **Inicio de sesión**
 

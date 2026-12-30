@@ -50,7 +50,7 @@
 
 | ID | Requisito |
 |---|---|
-| R1 | El registro pide email, contraseña y nombre de usuario. La contraseña sigue las reglas actuales (12 a 72 bytes, bcrypt). |
+| R1 | El registro pide email, contraseña y nombre de usuario. La contraseña tiene de 12 caracteres a 72 bytes e incluye al menos una mayúscula, un número y un carácter especial (los espacios no cuentan); vale para toda contraseña nueva (registro, recuperación, cambio y `pnpm admin:usuario`) y las anteriores siguen sirviendo para ingresar. Un indicador muestra los requisitos cumplidos y una seguridad orientativa que no bloquea. `/registro` ofrece también Google y Discord. |
 | R2 | Al registrarse se envía un código de 6 dígitos al email. Vence a los 15 minutos, sirve una sola vez y se guarda como hash. |
 | R3 | Cada código admite 5 intentos, contados de forma atómica aunque lleguen en paralelo; al quinto fallo queda anulado y hay que pedir otro. Verificar el email y restablecer la contraseña tienen además un límite por IP. |
 | R4 | Reenviar el código: como mucho 1 por minuto y 5 por hora por email. Un código nuevo anula el anterior. |

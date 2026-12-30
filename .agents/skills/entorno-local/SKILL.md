@@ -51,7 +51,8 @@ La variable es solo para tests: no va en el `.env` y nunca debe apuntar al Redis
   (`--email x --usuario nombre`: asigna o cambia el nombre de usuario con las reglas de 3 a 20 caracteres `a-z 0-9 _ -`
   y los reservados, sin la espera de 30 días de la web; así se le da nombre a los admins anteriores a la US-24), `clave`,
   `rol` (`--rol user` sobre una cuenta sin nombre falla antes de escribir: asignale uno primero con `usuario`),
-  `activar` y `desactivar`. La contraseña siempre se pide de forma interactiva.
+  `activar` y `desactivar`. La contraseña siempre se pide de forma interactiva (12 caracteres o más, con una mayúscula,
+  un número y un carácter especial).
 - Borrado de cuentas (US-24): el backend corre todos los días a las 03:00 (hora del servidor, `@nestjs/schedule`) una
   tarea que borra las cuentas `user` con el borrado pedido hace más de 14 días y registra cuántas borró en el log.
 - `DIMBREATH_CACHE_DIR` (vacío = `backend/.cache/dimbreath`) y `DIMBREATH_CACHE_TTL_MINUTES` (60; `0` la desactiva):
