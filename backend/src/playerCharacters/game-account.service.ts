@@ -105,10 +105,12 @@ export function generarCodigo(): string {
   return `${PREFIJO_CODIGO}${resto}`;
 }
 
+// Solo etiquetas de verdad (`<color=#f00>`, `</b>`): un `<3` es texto. \p{Cf} son
+// los caracteres invisibles que agregan algunos teclados al pegar.
 const normalizarFirma = (texto: string) =>
   texto
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, '')
+    .replace(/<\/?[a-z]+(?:=[^<>]*)?>/gi, '')
+    .replace(/[\s\p{Cf}]+/gu, '')
     .toUpperCase();
 
 /** R5: sin etiquetas de color, sin espacios y sin distinguir mayúsculas. */

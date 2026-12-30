@@ -23,6 +23,9 @@ describe('firmaContiene (R5)', () => {
     ['con saltos de línea y tabulaciones', 'AM-7K4\n\tP2X'],
     ['con etiquetas de color', '<color=#ff0000>AM-7K4</color>P2X'],
     ['con etiquetas dentro del código', 'A<b>M</b>-7K4P<i>2</i>X'],
+    ['con un emoticón que parece etiqueta', '<3 AM-7K4P2X >_<'],
+    ['entre signos < y >', '<AM-7K4P2X>'],
+    ['con caracteres invisibles', 'AM-7K\u200b4P2X\ufeff'],
     ['entre otro texto', 'Mi firma: <u>am-7k4p2x</u> ¡hola!'],
   ])('acepta %s', (_n, firma) => {
     expect(firmaContiene(firma, codigo)).toBe(true);
@@ -37,7 +40,7 @@ describe('firmaContiene (R5)', () => {
     ['dos caracteres cambiados de lugar', 'AM-7K4PX2'],
     ['otro código', 'AM-ZZZZZZ'],
     ['solo el prefijo', 'AM-'],
-    ['la etiqueta oculta el código', '<AM-7K4P2X>'],
+    ['partido por texto que no es una etiqueta', 'AM-7K<3>4P2X'],
   ])('rechaza %s', (_n, firma) => {
     expect(firmaContiene(firma, codigo)).toBe(false);
   });
