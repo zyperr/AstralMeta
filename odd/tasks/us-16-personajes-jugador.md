@@ -15,12 +15,12 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | ID | Tarea | Specs | Ruta | Estado | Evidencia |
 |---|---|---|---|---|---|
 | T1 | Demora y formato de la firma; respuesta de ejemplo sin datos personales | S1 | inline | hecha | `backend/test/fixtures/enka-showcase.json`; L3 |
-| T2 | Catálogo `relic_sub_affixes` en la sincronización de reliquias | S1 | gentle-ai-worker | hecha | L4; sin commit |
-| T3 | Migración, entidades y cliente de Enka con validación | S1, S2 | gentle-ai-worker | hecha | L4; migración 1798610900000; sin commit |
-| T4 | Vincular, verificar y desvincular | S1 | gentle-ai-worker | hecha | L5; sin commit |
-| T5 | Sincronizar, conflictos y quitar personajes | S1, S2 | gentle-ai-worker | hecha | L5; sin commit |
-| T6 | Diseño en el canvas: "Mis personajes", pestaña "Juego" y editor | S1, S3, S4 | gentle-ai-worker | en curso | — |
-| T7 | Web: vincular, sincronizar y ver personajes | S1 | — | pendiente | — |
+| T2 | Catálogo `relic_sub_affixes` en la sincronización de reliquias | S1 | gentle-ai-worker | hecha | L4; commit aa4c4e2 |
+| T3 | Migración, entidades y cliente de Enka con validación | S1, S2 | gentle-ai-worker | hecha | L4; migración 1798610900000; commits aa4c4e2, 139a5f8 |
+| T4 | Vincular, verificar y desvincular | S1 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
+| T5 | Sincronizar, conflictos y quitar personajes | S1, S2 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
+| T6 | Diseño en el canvas: "Mis personajes", pestaña "Juego" y editor | S1, S3, S4 | gentle-ai-worker | hecha | Dirección 01 elegida; L7-L20; sin commit |
+| T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | en curso | Diseño T7 |
 | T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | — | pendiente | — |
 | T9 | API de carga manual con sus reglas de validación | S1, S3 | — | pendiente | — |
 | T10 | Web: editor visual y resolver conflictos | S1, S3, S4 | — | pendiente | — |
@@ -118,6 +118,33 @@ Fechas en ISO. Todas: 401 sin sesión, 503 si falla la base o Redis. Los errores
   principal: Stat, substats: [Stat & { cantidad, mejoras }] }] }`;
   `Stat = { afijoId, sinDatos, propiedad, nombre, valor|null, esPorcentaje|null }` (valor crudo: 0.0616 es 6,16 %).
 
+## Diseño T7 (decidido por el orquestador)
+
+Especificación visual: `design/personajes-jugador/01-menu-del-juego.html` (elegida). Las reglas de L8 a L19 mandan sobre la
+maqueta si difieren. Solo lo del primer PR: **sin** "Agregar personaje", editor ni pantalla de conflicto (T10).
+
+- Feature nueva `web/app/features/player-characters/` (interfaces de la API y del modelo, adaptadores, servicio
+  `server-only` con `privateFetch`, acciones, componentes), según la skill `frontend-feature-next`. Contrato: "Contrato de la API".
+- **`/cuenta`, pestaña "Juego"**: sin vincular (UID de 9 dígitos), código pendiente (código con botón copiar, pasos para ponerlo en
+  la firma, cuándo vence, "Verificar", pedir otro o cambiar el UID), todavía no visible (cuándo reintentar, sin perder el
+  código), vinculado (UID, apodo, nivel, última sincronización, "Sincronizar", enlace a Mis personajes, "Desvincular" con
+  confirmación que dice qué se borra). Al verificar se avisa cuántos personajes llegaron.
+- **`/mis-personajes`** (sesión obligatoria, si no `/ingresar?next=/mis-personajes`): encabezado con conteo y UID,
+  "Sincronizar" con cuenta regresiva hasta `proximaEn`, lista con la tarjeta de L19, menú "…" con "Quitar" y su confirmación
+  (R23), aviso "Ya no aparece en tu vitrina" si `actualizadoEn` es anterior a `sincronizadaEn` y el origen es Enka, "Sin datos
+  todavía", estados vacíos (sin UID, vitrina vacía) con la órbita animada de L10, y Enka caído mostrando la última copia (R14).
+- **`/mis-personajes/[characterId]`** (R21, solo lectura): escenario con el personaje al centro y sus 9 ranuras; tocar una abre
+  la hoja con el detalle (reliquia con set, nivel, stat principal y substats; cono; árbol de trazas; Eidolones). En móvil, hoja
+  modal de L14 y L17 (65 % del alto, fondo quieto) con flechas ‹ ›; en escritorio, panel lateral. Se arma para que T10 le sume
+  la edición sin rehacerla. Personaje ajeno o inexistente → `not-found`.
+- Enlace "Mis personajes" en el menú del usuario y en la navegación de escritorio, solo con sesión. Al vincular, sincronizar,
+  quitar o desvincular se actualizan las páginas.
+- Mapear cada `codigo` de error a un mensaje en voseo. `Retry-After` alimenta la espera. Los valores se muestran como el
+  juego: enteros para PV, ATQ y DEF, un decimal para VEL y porcentajes, sin redondear hacia arriba.
+- Reglas de L9 y L11 a L15: contraste AA, encabezados sin saltos, ningún aviso mueve los controles que se están tocando, y las cuentas
+  regresivas no van en regiones `aria-live`.
+- Crédito y enlace a Enka.Network en la lista (R26). `metadata` con `robots: noindex` en las páginas privadas.
+
 ## Log
 
 - L1 (2026-12-29): pedido original: "ya esta todo en desarrollo vamos con la especificacion". Decisiones de la entrevista en "Decisiones del usuario" de la especificación.
@@ -125,3 +152,18 @@ Fechas en ISO. Todas: 401 sin sesión, 503 si falla la base o Redis. Los errores
 - L3 (2026-12-29): firma `AM-7K4P2X` puesta por el usuario: ausente a los 68 s de empezar a consultar y visible a los 135 s, idéntica a lo escrito. T1 cerrada.
 - L4 (2026-12-29): T2 y T3 hechas y verificadas por el orquestador: 1507 tests de backend, tsc 0, lint OK, `migration:check` OK; las 4 tablas ya están en la base de desarrollo. Sin comprobar contra Enka real: cómo responde un perfil oculto. Los personajes vacíos se tratan igual que `mostrados: false`.
 - L5 (2026-12-29): T4 y T5 hechas (gentle-ai-worker) y verificadas por el orquestador: 1632 tests de backend (13 de PostgreSQL real se saltean sin `PG_TEST_URL`; el worker los corrió contra una base descartable, ya borrada), tsc 0, lint OK. Códigos de error agregados: `cuenta_ya_vinculada`, `cuenta_no_vinculada`, `cuenta_cambio`.
+- L6 (2026-12-30): T1-T5 commiteadas por el usuario (aa4c4e2, 139a5f8, d0963bb) y sync corrido: 48 substats (rarezas 2 a 5), ninguna reliquia sin grupo.
+- L7: T6, `design/personajes-jugador/`: `01-menu-del-juego.html` (ranuras alrededor del personaje y selector en hoja inferior), `02-paso-a-paso.html` (11 pasos guiados) y `03-hoja-de-build.html` (filas editables en el lugar). Editor interactivo solo con Seele y piezas de 5 estrellas. Tope de mejoras del diseño: 4 + ⌊nivel/3⌋ en 5 estrellas. Falta que elija el usuario.
+- L8 (2026-12-30): comentario del usuario sobre la 01 (i319tcjx): "en la base de datos tenemos guardado el icono de los personajes [...] capaz aca conviene usar este en lugar de la imagen banner". La lista pasa a filas con `icon` a 56 px más cono y reliquias. Regla para T7 y T10: en listas, selector y conflictos se usa `icon`; el retrato grande queda solo para el centro del editor.
+- L9 (2026-12-30): accesibilidad en las maquetas: conteos de filtros sin opacidad (01 y 03, 5,79:1) y encabezados sin saltos en la 03. Igual en la 01 (comentario 3f0s93p3). Regla para T7 y T10: comprobar contraste AA y orden de encabezados en las pantallas reales.
+- L10 (2026-12-30): comentario sobre la 01 (6ssmrapx): "haz que el circulo exterior con el punto tenga una animacion de rotacion". Aplicado en los estados vacíos: 16 s por vuelta, lineal, solo con `prefers-reduced-motion: no-preference`. Pasa a T7.
+- L11 (2026-12-30): comentario sobre la 01 (t7hi67wm): "este meno capaz conviene colocarlo debajo e los botones de + y -, ya que cuando estamos disminuyendo el nivel este hace que la interfaz salte y es incomodo". Aplicado en Nivel (debajo de los controles) y en Trazas (reemplaza a la ayuda con alto fijo). Regla para T10: un aviso nunca mueve los controles que se están tocando. Mejora para T10: el aviso de trazas bajadas se borra con el toque siguiente; tiene que quedar mientras sea cierto.
+- L12 (2026-12-30): comentario sobre la 01 (lanbxm8o): "aca estaria bueno que el numero 70, tambien se pueda escribir para no hacerlo tan tedioso". El nivel de personaje, cono y reliquia es un campo numérico entre - y +. Reglas para T10: se aplica con Enter o al salir, nunca a medio escribir (escribir "7" de "70" no baja trazas); fuera de rango se ajusta al límite; vacío vuelve al valor anterior; tocar + o Guardar justo después no pierde ni el número ni el toque; cada toque selecciona todo el número.
+- L13 (2026-12-30): comentario sobre la 01 (b7w6koyw): "Este meno en movil capaz es mejor hacer que ocupe un poco mas alto en pantalla dejando por detras al personaje con sus reliquias un poco visible". En móvil la hoja pasa de 390 a 507 px y tapa la parte baja del personaje; se ven el retrato y las dos primeras filas de ranuras. Agregado: flechas anterior y siguiente en la hoja para recorrer todas las piezas sin cerrarla. Lo tapado queda `inert`.
+- L14 (2026-12-30): comentario sobre la 01 (00a2qpl4): "este salto que ocurre cuando desplegamos el menu vertical al seleccionar una reliquia no deberia de hacerlo, lo mejor que podriamos hacer es que se comporte como un modal para que no afecte a la UI". Reemplaza el escenario compacto de L13: en móvil la hoja (489 px) es un modal superpuesto con velo; el fondo queda idéntico e `inert`. Cierra con la X, tocando afuera o Escape, y el foco vuelve a la ranura. "Guardar" sigue disponible. Escritorio sin cambios (panel lateral).
+- L15 (2026-12-30): comentario sobre la 01 (y2ivqwdz): "este mensaje pierde jerarquia al tener un tamaño de fuente chico. Capaz seria mejor hacer que sea de un tamaño mas grande pero no tanto". El plazo del conflicto va a 16 px con el tiempo a 18 px, y la explicación aparte a 14 px. La cuenta regresiva no va en una región `role="status"`: un lector de pantalla la anunciaría cada segundo.
+- L16 (2026-12-30): comentario sobre la 01 (7wolb01z): "el texto mis personajes deberia reflejar que es un enlace, para que si el jugador quiera ir a ver como quedo pueda clickear aca sin problemas". El aviso de guardado lleva el enlace "Ver en Mis personajes". Regla para T10: lleva a `/mis-personajes` con ese personaje a la vista.
+- L17 (2026-12-30): comentario sobre la 01 (me35hbnl): "Vuelvo a insistir que ocupe un poco mas de alto en la pantalla, alrededor de 60px mas". La hoja en móvil pasa de 489 a 549 px (65 % de un alto de 844 px); reemplaza la medida de L14. Para T10: proporcional al alto de la pantalla, no fija.
+- L18 (2026-12-30): comentario sobre la 01 (0wx3y79l): "si este mensaje no se puede ocultar la navegacion sobre la pagina es un poco molesta. lo mejor seria poder ocultarla pero sin perder que el error existe". El aviso se pliega a una línea con el conteo y "Ver"; se pliega solo al ir a un problema, el conteo baja al corregir y tocar "Guardar" lo vuelve a abrir. Nunca se cierra del todo mientras haya errores.
+- L19 (2026-12-30): comentario sobre la 01 (1cpvc7yl): "se ve bien pero es demasiada informacion sobre una carta [...] en el segundo prototipo de diseño que hiciste se ve bastante bien podemos usar ese". La lista usa la tarjeta de la 02 (ícono de 72 px, nombre, nivel, Eidolón, cono, estrellas y origen), sin las reliquias; reemplaza las filas de L8. Las reliquias se ven al abrir el personaje.
+- L20 (2026-12-30): handoff de `design/personajes-jugador/01-menu-del-juego.html` (elegida; la 02 y la 03 quedan como alternativas). Se implementa en dos partes: T7 (primer PR) y T9-T10 (segundo PR).

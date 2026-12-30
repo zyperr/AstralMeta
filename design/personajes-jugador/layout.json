@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 197
+    },
+    "01-menu-del-juego.html": {
+      "x": 1520,
+      "y": 197
+    },
+    "02-paso-a-paso.html": {
+      "x": 3743,
+      "y": 117
+    },
+    "03-hoja-de-build.html": {
+      "x": 5392,
+      "y": 0
+    }
+  }
+}

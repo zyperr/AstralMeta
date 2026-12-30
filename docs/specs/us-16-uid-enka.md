@@ -94,7 +94,7 @@
 | R36 | Agregar empieza eligiendo el personaje por su retrato, con los filtros de siempre (vía, elemento, rareza). |
 | R37 | El editor se abre a nivel 80 con la build recomendada de AstralMeta: cono, sets y stats principales. Los substats quedan vacíos, porque dependen de cada jugador. Si no hay build recomendada, arranca vacío y lo indica. Nada se guarda hasta tocar "Guardar". |
 | R38 | El personaje queda siempre a la vista con sus ranuras alrededor (cono, 6 reliquias, trazas, Eidolones). Tocar una ranura abre su selector sin salir del editor. |
-| R39 | Los substats se eligen tocando el stat; + y - recorren solo valores posibles en el juego. No hace falta escribir ningún número. |
+| R39 | Los substats se eligen tocando el stat; + y - recorren solo valores posibles en el juego. No hace falta escribir ningún número; los niveles (personaje, cono y reliquia) se ajustan con + y - o escribiéndolos. |
 | R40 | Las trazas arrancan al máximo que permite la ascensión del personaje, y se bajan tocándolas en el árbol. |
 | R41 | Al llenar una ranura de reliquia se puede copiar la pieza de esa misma ranura de otro personaje guardado. Son copias: cambiar una no cambia la otra. |
 | R42 | Todo el editor se usa con el pulgar en un celular y también con teclado, con botones de 48 px. |
