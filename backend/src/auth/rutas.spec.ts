@@ -84,6 +84,15 @@ const ESCRITURAS_DE_LA_CUENTA = [
   'POST /account/password/codigo',
   'PUT /account/password',
 ];
+/** Los personajes del jugador (US-16): exigen sesión, de cualquier rol. */
+const ESCRITURAS_DE_PERSONAJES = [
+  'DELETE /game-account',
+  'DELETE /player-characters/:characterId',
+  'POST /game-account/conflicts/:characterId',
+  'POST /game-account/link',
+  'POST /game-account/sync',
+  'POST /game-account/verify',
+];
 const LECTURAS = ['GET', 'HEAD', 'OPTIONS'];
 
 type Ruta = {
@@ -208,6 +217,7 @@ describe('rutas registradas en AppModule', () => {
       .filter((r) => !LECTURAS.includes(r.metodo))
       .filter((r) => !ESCRITURAS_PUBLICAS.includes(r.nombre))
       .filter((r) => !ESCRITURAS_DE_LA_CUENTA.includes(r.nombre))
+      .filter((r) => !ESCRITURAS_DE_PERSONAJES.includes(r.nombre))
       .filter((r) => r.nombre !== LOGOUT)
       .filter((r) => r.roles?.join() !== 'admin')
       .map((r) => r.nombre);
@@ -228,6 +238,33 @@ describe('rutas registradas en AppModule', () => {
     ).toEqual([...ESCRITURAS_DE_LA_CUENTA].sort());
     expect(cuenta.map((r) => r.nombre)).toContain('GET /account');
     for (const ruta of cuenta) {
+      expect(ruta).toMatchObject({
+        publica: false,
+        roles: undefined,
+        aceptaApiKey: false,
+      });
+    }
+  });
+
+  it('los personajes del jugador exigen sesión de cualquier rol, sin API key', () => {
+    const propias = rutas.filter((r) => {
+      const ruta = r.nombre.split(' ')[1];
+      return (
+        ruta.startsWith('/game-account') ||
+        ruta.startsWith('/player-characters')
+      );
+    });
+
+    expect(
+      propias
+        .filter((r) => !LECTURAS.includes(r.metodo))
+        .map((r) => r.nombre)
+        .sort(),
+    ).toEqual([...ESCRITURAS_DE_PERSONAJES].sort());
+    expect(propias.map((r) => r.nombre)).toEqual(
+      expect.arrayContaining(['GET /game-account', 'GET /player-characters']),
+    );
+    for (const ruta of propias) {
       expect(ruta).toMatchObject({
         publica: false,
         roles: undefined,

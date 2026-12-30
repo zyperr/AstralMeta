@@ -25,6 +25,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { RegistroModule } from './registro/registro.module.js';
 import { OAuthModule } from './oauth/oauth.module.js';
 import { CuentaModule } from './cuenta/cuenta.module.js';
+import { EnkaModule } from './enka/enka.module.js';
+import { PlayerCharactersModule } from './playerCharacters/player-characters.module.js';
 import { dbOptions } from './database/data-options.js';
 import { createValidationPipe } from './common/validation.js';
 @Module({
@@ -57,6 +59,8 @@ import { createValidationPipe } from './common/validation.js';
     RegistroModule,
     OAuthModule,
     CuentaModule,
+    EnkaModule,
+    PlayerCharactersModule,
     // Tarea diaria del borrado de cuentas (US-24, R32).
     ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({

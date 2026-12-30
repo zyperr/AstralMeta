@@ -1,0 +1,3122 @@
+{
+  "detailInfo": {
+    "worldLevel": 5,
+    "uid": 600000000,
+    "level": 65,
+    "nickname": "Jugador",
+    "isDisplayAvatar": true,
+    "avatarDetailList": [
+      {
+        "relicList": [
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 9,
+                "cnt": 5,
+                "step": 6
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 61151,
+            "type": 1,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 705.5999999999999
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.06156
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.29808
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.0648
+                }
+              ],
+              "setName": "17320057363598581869",
+              "setID": 115
+            }
+          },
+          {
+            "exp": 600,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 1
+              }
+            ],
+            "tid": 61152,
+            "type": 2,
+            "level": 3,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 115.7184
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 33.87004
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.0648
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.05184
+                }
+              ],
+              "setName": "17320057363598581869",
+              "setID": 115
+            }
+          },
+          {
+            "exp": 2000,
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 9,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 2,
+                "step": 2
+              }
+            ],
+            "tid": 51153,
+            "type": 3,
+            "level": 9,
+            "_flat": {
+              "props": [
+                {
+                  "type": "CriticalChanceBase",
+                  "value": 0.172107
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.93502
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03456
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.051840000000000004
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.093312
+                }
+              ],
+              "setName": "17320057363598581869",
+              "setID": 115
+            }
+          },
+          {
+            "exp": 1060,
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 4,
+                "cnt": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 61154,
+            "type": 4,
+            "level": 5,
+            "_flat": {
+              "props": [
+                {
+                  "type": "SpeedDelta",
+                  "value": 11.032
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.03456
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03888
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.05832
+                }
+              ],
+              "setName": "17320057363598581869",
+              "setID": 115
+            }
+          },
+          {
+            "exp": 4660,
+            "mainAffixId": 5,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 53065,
+            "type": 5,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "FireAddedRatio",
+                  "value": 0.223946
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 30.483036000000002
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.93502
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.08208
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.023328
+                }
+              ],
+              "setName": "3194948309824162272",
+              "setID": 306
+            }
+          },
+          {
+            "exp": 200,
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 4,
+                "step": 6
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 63066,
+            "type": 6,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.359424
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 160.88269000000003
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.06156
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03888
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.05832
+                }
+              ],
+              "setName": "3194948309824162272",
+              "setID": 306
+            }
+          }
+        ],
+        "level": 80,
+        "promotion": 6,
+        "skillTreeList": [
+          {
+            "pointId": 1112001,
+            "level": 2
+          },
+          {
+            "pointId": 1112002,
+            "level": 7
+          },
+          {
+            "pointId": 1112003,
+            "level": 6
+          },
+          {
+            "pointId": 1112004,
+            "level": 6
+          },
+          {
+            "pointId": 1112007,
+            "level": 1
+          },
+          {
+            "pointId": 1112101,
+            "level": 1
+          },
+          {
+            "pointId": 1112102,
+            "level": 1
+          },
+          {
+            "pointId": 1112103,
+            "level": 1
+          },
+          {
+            "pointId": 1112201,
+            "level": 1
+          },
+          {
+            "pointId": 1112202,
+            "level": 1
+          },
+          {
+            "pointId": 1112203,
+            "level": 1
+          },
+          {
+            "pointId": 1112204,
+            "level": 1
+          },
+          {
+            "pointId": 1112205,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 3,
+          "tid": 21010,
+          "promotion": 5,
+          "level": 70,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 818.64
+              },
+              {
+                "type": "BaseAttack",
+                "value": 409.32
+              },
+              {
+                "type": "BaseDefence",
+                "value": 284.25
+              }
+            ],
+            "name": "12749567746103982808"
+          }
+        },
+        "avatarId": 1112,
+        "_assist": true
+      },
+      {
+        "pos": 1,
+        "relicList": [
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 7,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 10,
+                "cnt": 4,
+                "step": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 2,
+                "step": 1
+              }
+            ],
+            "tid": 61101,
+            "type": 1,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 705.5999999999999
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 2.3
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.05832
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.14256
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.11016
+                }
+              ],
+              "setName": "11614148559991448359",
+              "setID": 110
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 4,
+                "step": 1
+              }
+            ],
+            "tid": 61102,
+            "type": 2,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 352.79999999999995
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 35.986915
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02916
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.21383999999999997
+                }
+              ],
+              "setName": "11614148559991448359",
+              "setID": 110
+            }
+          },
+          {
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 4,
+                "step": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 2,
+                "step": 1
+              }
+            ],
+            "tid": 61103,
+            "type": 3,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "CriticalChanceBase",
+                  "value": 0.324
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 69.856953
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 2.3
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.11016
+                }
+              ],
+              "setName": "11614148559991448359",
+              "setID": 110
+            }
+          },
+          {
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 4,
+                "cnt": 4,
+                "step": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 61104,
+            "type": 4,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "SpeedDelta",
+                  "value": 25.032
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.14256
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.05508
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.05832
+                }
+              ],
+              "setName": "11614148559991448359",
+              "setID": 110
+            }
+          },
+          {
+            "mainAffixId": 8,
+            "subAffixList": [
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 4,
+                "step": 1
+              }
+            ],
+            "tid": 63095,
+            "type": 5,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "WindAddedRatio",
+                  "value": 0.388803
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 4.3
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02916
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.14256
+                }
+              ],
+              "setName": "525651750430194848",
+              "setID": 309
+            }
+          },
+          {
+            "mainAffixId": 2,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 3,
+                "step": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 3,
+                "step": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 63096,
+            "type": 6,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "SPRatioBase",
+                  "value": 0.19439399999999998
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 52.92193400000001
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.108
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02916
+                }
+              ],
+              "setName": "525651750430194848",
+              "setID": 309
+            }
+          }
+        ],
+        "level": 80,
+        "promotion": 6,
+        "skillTreeList": [
+          {
+            "pointId": 1405001,
+            "level": 1
+          },
+          {
+            "pointId": 1405002,
+            "level": 2
+          },
+          {
+            "pointId": 1405003,
+            "level": 2
+          },
+          {
+            "pointId": 1405004,
+            "level": 2
+          },
+          {
+            "pointId": 1405007,
+            "level": 1
+          },
+          {
+            "pointId": 1405201,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 1,
+          "tid": 21040,
+          "level": 1,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 43.2
+              },
+              {
+                "type": "BaseAttack",
+                "value": 21.6
+              },
+              {
+                "type": "BaseDefence",
+                "value": 15
+              }
+            ],
+            "name": "11787985211097824188"
+          }
+        },
+        "avatarId": 1405,
+        "_assist": true
+      },
+      {
+        "pos": 2,
+        "relicList": [
+          {
+            "exp": 1030,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 1
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 2,
+                "step": 2
+              }
+            ],
+            "tid": 61031,
+            "type": 1,
+            "level": 11,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 547.5455999999999
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 19.051896
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.03456
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.0918
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 4.6
+                }
+              ],
+              "setName": "7532735859300580911",
+              "setID": 103
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 3,
+                "step": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 4
+              },
+              {
+                "affixId": 7,
+                "cnt": 2,
+                "step": 2
+              }
+            ],
+            "tid": 61032,
+            "type": 2,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 352.79999999999995
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.935019
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.11231999999999999
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.10800000000000001
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 4.6
+                }
+              ],
+              "setName": "7532735859300580911",
+              "setID": 103
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 2
+              }
+            ],
+            "tid": 55004,
+            "type": 3,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.359424
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 32.176538
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 15.241518000000001
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.088128
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.055296
+                }
+              ],
+              "setName": "7532735859300580911",
+              "setID": 103
+            }
+          },
+          {
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 2,
+                "step": 4
+              },
+              {
+                "affixId": 2,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 12,
+                "cnt": 3,
+                "step": 4
+              }
+            ],
+            "tid": 61034,
+            "type": 4,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "SpeedDelta",
+                  "value": 25.032
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 84.67510000000001
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 40.220669
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.06156
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.18144
+                }
+              ],
+              "setName": "7532735859300580911",
+              "setID": 103
+            }
+          },
+          {
+            "exp": 1300,
+            "mainAffixId": 10,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 2
+              },
+              {
+                "affixId": 4,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 10,
+                "cnt": 2
+              }
+            ],
+            "tid": 63105,
+            "type": 5,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "ImaginaryAddedRatio",
+                  "value": 0.323484
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 67.74008
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.0432
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.1026
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.06912
+                }
+              ],
+              "setName": "13569192194670210476",
+              "setID": 310
+            }
+          },
+          {
+            "exp": 2190,
+            "mainAffixId": 5,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 10,
+                "cnt": 1
+              }
+            ],
+            "tid": 53106,
+            "type": 6,
+            "level": 8,
+            "_flat": {
+              "props": [
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.262656
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 13.548016
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.031104
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.031104
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.027648
+                }
+              ],
+              "setName": "13569192194670210476",
+              "setID": 310
+            }
+          }
+        ],
+        "level": 80,
+        "promotion": 6,
+        "skillTreeList": [
+          {
+            "pointId": 1304001,
+            "level": 5
+          },
+          {
+            "pointId": 1304002,
+            "level": 7
+          },
+          {
+            "pointId": 1304003,
+            "level": 6
+          },
+          {
+            "pointId": 1304004,
+            "level": 7
+          },
+          {
+            "pointId": 1304007,
+            "level": 1
+          },
+          {
+            "pointId": 1304101,
+            "level": 1
+          },
+          {
+            "pointId": 1304102,
+            "level": 1
+          },
+          {
+            "pointId": 1304103,
+            "level": 1
+          },
+          {
+            "pointId": 1304201,
+            "level": 1
+          },
+          {
+            "pointId": 1304202,
+            "level": 1
+          },
+          {
+            "pointId": 1304203,
+            "level": 1
+          },
+          {
+            "pointId": 1304204,
+            "level": 1
+          },
+          {
+            "pointId": 1304205,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 1,
+          "tid": 21016,
+          "promotion": 5,
+          "level": 70,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 909.6
+              },
+              {
+                "type": "BaseAttack",
+                "value": 318.36
+              },
+              {
+                "type": "BaseDefence",
+                "value": 341.1
+              }
+            ],
+            "name": "1574056865504538423"
+          }
+        },
+        "avatarId": 1304,
+        "_assist": true
+      },
+      {
+        "relicList": [
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 1
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 61111,
+            "type": 1,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 112.896
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.05184
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.0432
+                }
+              ],
+              "setName": "14403438609269745683",
+              "setID": 111
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 51112,
+            "type": 2,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 45.1584
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.031104
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 2
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.051840000000000004
+                }
+              ],
+              "setName": "14403438609269745683",
+              "setID": 111
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 1
+              },
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 1
+              }
+            ],
+            "tid": 51113,
+            "type": 3,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.055296
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 27.096031
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 15.241518000000001
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 1.6
+                }
+              ],
+              "setName": "14403438609269745683",
+              "setID": 111
+            }
+          },
+          {
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 6,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 51114,
+            "type": 4,
+            "_flat": {
+              "props": [
+                {
+                  "type": "SpeedDelta",
+                  "value": 3.2256
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.0432
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.023328
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.046656
+                }
+              ],
+              "setName": "14403438609269745683",
+              "setID": 111
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 10,
+                "cnt": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 53085,
+            "type": 5,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.055296
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.027648
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.03456
+                }
+              ],
+              "setName": "8833244979311548502",
+              "setID": 308
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 6,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 63086,
+            "type": 6,
+            "_flat": {
+              "props": [
+                {
+                  "type": "BreakDamageAddedRatioBase",
+                  "value": 0.10368
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.048600000000000004
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.05184
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.03888
+                }
+              ],
+              "setName": "8833244979311548502",
+              "setID": 308
+            }
+          }
+        ],
+        "level": 80,
+        "promotion": 6,
+        "skillTreeList": [
+          {
+            "pointId": 1303001,
+            "level": 6
+          },
+          {
+            "pointId": 1303002,
+            "level": 8
+          },
+          {
+            "pointId": 1303003,
+            "level": 7
+          },
+          {
+            "pointId": 1303004,
+            "level": 5
+          },
+          {
+            "pointId": 1303007,
+            "level": 1
+          },
+          {
+            "pointId": 1303101,
+            "level": 1
+          },
+          {
+            "pointId": 1303102,
+            "level": 1
+          },
+          {
+            "pointId": 1303201,
+            "level": 1
+          },
+          {
+            "pointId": 1303202,
+            "level": 1
+          },
+          {
+            "pointId": 1303203,
+            "level": 1
+          },
+          {
+            "pointId": 1303204,
+            "level": 1
+          },
+          {
+            "pointId": 1303205,
+            "level": 1
+          },
+          {
+            "pointId": 1303206,
+            "level": 1
+          },
+          {
+            "pointId": 1303207,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 1,
+          "tid": 21018,
+          "promotion": 6,
+          "level": 80,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 952.56
+              },
+              {
+                "type": "BaseAttack",
+                "value": 423.36
+              },
+              {
+                "type": "BaseDefence",
+                "value": 396.9
+              }
+            ],
+            "name": "2617276305345465640"
+          }
+        },
+        "avatarId": 1303
+      },
+      {
+        "pos": 1,
+        "relicList": [
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 4,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 9,
+                "cnt": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 51081,
+            "type": 1,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 469.64736
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.058752
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.049248
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.041472
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.051840000000000004
+                }
+              ],
+              "setName": "12009958091174901929",
+              "setID": 108
+            }
+          },
+          {
+            "exp": 500,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 4,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 4
+              },
+              {
+                "affixId": 11,
+                "cnt": 2,
+                "step": 3
+              }
+            ],
+            "tid": 61082,
+            "type": 2,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 293.52959999999996
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.0432
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.0918
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.0648
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.08208
+                }
+              ],
+              "setName": "12009958091174901929",
+              "setID": 108
+            }
+          },
+          {
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 2
+              },
+              {
+                "affixId": 10,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 11,
+                "cnt": 3,
+                "step": 5
+              }
+            ],
+            "tid": 61083,
+            "type": 3,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "CriticalChanceBase",
+                  "value": 0.324
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 42.33755000000001
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.0864
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.07776
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.12528
+                }
+              ],
+              "setName": "12009958091174901929",
+              "setID": 108
+            }
+          },
+          {
+            "mainAffixId": 2,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 9,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 2,
+                "step": 2
+              }
+            ],
+            "tid": 51084,
+            "type": 4,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.287544
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 64.35307399999999
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.088128
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03456
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.093312
+                }
+              ],
+              "setName": "12009958091174901929",
+              "setID": 108
+            }
+          },
+          {
+            "exp": 5180,
+            "mainAffixId": 9,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 63095,
+            "type": 5,
+            "level": 13,
+            "_flat": {
+              "props": [
+                {
+                  "type": "QuantumAddedRatio",
+                  "value": 0.345257
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 35.986915
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.06912
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.09720000000000001
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02916
+                }
+              ],
+              "setName": "525651750430194848",
+              "setID": 309
+            }
+          },
+          {
+            "exp": 1000,
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 1
+              },
+              {
+                "affixId": 2,
+                "cnt": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 2,
+                "step": 2
+              }
+            ],
+            "tid": 53096,
+            "type": 6,
+            "level": 9,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.22948200000000002
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 27.096031
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 13.548016
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 2
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.093312
+                }
+              ],
+              "setName": "525651750430194848",
+              "setID": 309
+            }
+          }
+        ],
+        "level": 80,
+        "promotion": 6,
+        "skillTreeList": [
+          {
+            "pointId": 11102001,
+            "level": 4
+          },
+          {
+            "pointId": 11102002,
+            "level": 6
+          },
+          {
+            "pointId": 11102003,
+            "level": 6
+          },
+          {
+            "pointId": 11102004,
+            "level": 5
+          },
+          {
+            "pointId": 11102007,
+            "level": 1
+          },
+          {
+            "pointId": 11102101,
+            "level": 1
+          },
+          {
+            "pointId": 11102102,
+            "level": 1
+          },
+          {
+            "pointId": 11102103,
+            "level": 1
+          },
+          {
+            "pointId": 11102201,
+            "level": 1
+          },
+          {
+            "pointId": 11102202,
+            "level": 1
+          },
+          {
+            "pointId": 11102203,
+            "level": 1
+          },
+          {
+            "pointId": 11102204,
+            "level": 1
+          },
+          {
+            "pointId": 11102205,
+            "level": 1
+          },
+          {
+            "pointId": 11102206,
+            "level": 1
+          },
+          {
+            "pointId": 11102207,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 1,
+          "tid": 23012,
+          "promotion": 5,
+          "level": 70,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 909.6
+              },
+              {
+                "type": "BaseAttack",
+                "value": 500.28
+              },
+              {
+                "type": "BaseDefence",
+                "value": 397.95
+              }
+            ],
+            "name": "3988416931465964572"
+          }
+        },
+        "avatarId": 1102,
+        "enhancedId": 1
+      },
+      {
+        "pos": 2,
+        "relicList": [
+          {
+            "exp": 5180,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 4,
+                "cnt": 1
+              },
+              {
+                "affixId": 6,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 7,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 1
+              }
+            ],
+            "tid": 61181,
+            "type": 1,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 508.032
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.03456
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.0918
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 4.6
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.05184
+                }
+              ],
+              "setName": "6302684422138455917",
+              "setID": 118
+            }
+          },
+          {
+            "exp": 3000,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 3,
+                "step": 5
+              }
+            ],
+            "tid": 61182,
+            "type": 2,
+            "level": 9,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 234.2592
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.935019
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.07776
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02592
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.18791999999999998
+                }
+              ],
+              "setName": "6302684422138455917",
+              "setID": 118
+            }
+          },
+          {
+            "exp": 1380,
+            "mainAffixId": 2,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 7,
+                "cnt": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 12,
+                "cnt": 1
+              }
+            ],
+            "tid": 61183,
+            "type": 3,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.31104000000000004
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 21.168773
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 4
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.06156
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.05184
+                }
+              ],
+              "setName": "6302684422138455917",
+              "setID": 118
+            }
+          },
+          {
+            "exp": 1030,
+            "mainAffixId": 3,
+            "subAffixList": [
+              {
+                "affixId": 5,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 9,
+                "cnt": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 2
+              }
+            ],
+            "tid": 61184,
+            "type": 4,
+            "level": 11,
+            "_flat": {
+              "props": [
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.41903999999999997
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.07776
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.06156
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.05184
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.06912
+                }
+              ],
+              "setName": "6302684422138455917",
+              "setID": 118
+            }
+          },
+          {
+            "mainAffixId": 7,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 10,
+                "cnt": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 63075,
+            "type": 5,
+            "_flat": {
+              "props": [
+                {
+                  "type": "ThunderAddedRatio",
+                  "value": 0.062208
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 19.051896
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 21.168773
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03456
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.0648
+                }
+              ],
+              "setName": "17176277519705745498",
+              "setID": 307
+            }
+          },
+          {
+            "mainAffixId": 5,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 63076,
+            "type": 6,
+            "_flat": {
+              "props": [
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.0864
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.935019
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03888
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.0432
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.0648
+                }
+              ],
+              "setName": "17176277519705745498",
+              "setID": 307
+            }
+          }
+        ],
+        "rank": 2,
+        "level": 80,
+        "promotion": 6,
+        "skillTreeList": [
+          {
+            "pointId": 8005001,
+            "level": 1
+          },
+          {
+            "pointId": 8005002,
+            "level": 6
+          },
+          {
+            "pointId": 8005003,
+            "level": 6
+          },
+          {
+            "pointId": 8005004,
+            "level": 6
+          },
+          {
+            "pointId": 8005007,
+            "level": 1
+          },
+          {
+            "pointId": 8005201,
+            "level": 1
+          },
+          {
+            "pointId": 8005204,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 3,
+          "tid": 21018,
+          "promotion": 4,
+          "level": 60,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 684.72
+              },
+              {
+                "type": "BaseAttack",
+                "value": 304.32
+              },
+              {
+                "type": "BaseDefence",
+                "value": 285.3
+              }
+            ],
+            "name": "2617276305345465640"
+          }
+        },
+        "avatarId": 8005
+      },
+      {
+        "pos": 3,
+        "relicList": [
+          {
+            "exp": 1380,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 3,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 2,
+                "step": 3
+              }
+            ],
+            "tid": 61141,
+            "type": 1,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 508.032
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 21.168773
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03888
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.11231999999999999
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.12312
+                }
+              ],
+              "setName": "1311116816978843608",
+              "setID": 114
+            }
+          },
+          {
+            "exp": 3380,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 5,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 3,
+                "step": 3
+              }
+            ],
+            "tid": 61142,
+            "type": 2,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 254.016
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 21.168773
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.07776
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02592
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.11664
+                }
+              ],
+              "setName": "1311116816978843608",
+              "setID": 114
+            }
+          },
+          {
+            "exp": 3380,
+            "mainAffixId": 5,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 8,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 2
+              }
+            ],
+            "tid": 61143,
+            "type": 3,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "CriticalDamageBase",
+                  "value": 0.46656
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 38.103795000000005
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.08208
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02916
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.06912
+                }
+              ],
+              "setName": "1311116816978843608",
+              "setID": 114
+            }
+          },
+          {
+            "exp": 2160,
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 9,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 12,
+                "cnt": 3,
+                "step": 4
+              }
+            ],
+            "tid": 51144,
+            "type": 4,
+            "level": 10,
+            "_flat": {
+              "props": [
+                {
+                  "type": "SpeedDelta",
+                  "value": 14.2256
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.93502
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.051840000000000004
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.03456
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.145152
+                }
+              ],
+              "setName": "1311116816978843608",
+              "setID": 114
+            }
+          },
+          {
+            "exp": 500,
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 2
+              },
+              {
+                "affixId": 8,
+                "cnt": 2
+              }
+            ],
+            "tid": 53105,
+            "type": 5,
+            "level": 9,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.22948200000000002
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 16.93502
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 15.241518000000001
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.055296
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.041472
+                }
+              ],
+              "setName": "13569192194670210476",
+              "setID": 310
+            }
+          },
+          {
+            "exp": 300,
+            "mainAffixId": 3,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 2,
+                "step": 2
+              },
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 11,
+                "cnt": 2,
+                "step": 3
+              }
+            ],
+            "tid": 63106,
+            "type": 6,
+            "level": 9,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.286848
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 38.103792
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 21.168773
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.0432
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.08208
+                }
+              ],
+              "setName": "13569192194670210476",
+              "setID": 310
+            }
+          }
+        ],
+        "level": 70,
+        "promotion": 5,
+        "skillTreeList": [
+          {
+            "pointId": 1101001,
+            "level": 2
+          },
+          {
+            "pointId": 1101002,
+            "level": 2
+          },
+          {
+            "pointId": 1101003,
+            "level": 2
+          },
+          {
+            "pointId": 1101004,
+            "level": 3
+          },
+          {
+            "pointId": 1101007,
+            "level": 1
+          },
+          {
+            "pointId": 1101101,
+            "level": 1
+          },
+          {
+            "pointId": 1101201,
+            "level": 1
+          },
+          {
+            "pointId": 1101202,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 2,
+          "tid": 21025,
+          "promotion": 4,
+          "level": 60,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 684.72
+              },
+              {
+                "type": "BaseAttack",
+                "value": 304.32
+              },
+              {
+                "type": "BaseDefence",
+                "value": 285.3
+              }
+            ],
+            "name": "6669890141724855046"
+          }
+        },
+        "avatarId": 1101
+      },
+      {
+        "pos": 4,
+        "relicList": [
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 6,
+                "cnt": 3,
+                "step": 4
+              },
+              {
+                "affixId": 9,
+                "cnt": 2,
+                "step": 1
+              },
+              {
+                "affixId": 12,
+                "cnt": 2
+              }
+            ],
+            "tid": 61121,
+            "type": 1,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPDelta",
+                  "value": 705.5999999999999
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 21.168773
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.1512
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.11016
+                },
+                {
+                  "type": "BreakDamageAddedRatio",
+                  "value": 0.10368
+                }
+              ],
+              "setName": "17213921005499068290",
+              "setID": 112
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 4,
+                "cnt": 1
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 2,
+                "step": 3
+              },
+              {
+                "affixId": 11,
+                "cnt": 3,
+                "step": 5
+              }
+            ],
+            "tid": 51122,
+            "type": 2,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackDelta",
+                  "value": 234.82368
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.027648
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.031104
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.049248
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.100224
+                }
+              ],
+              "setName": "17213921005499068290",
+              "setID": 112
+            }
+          },
+          {
+            "mainAffixId": 2,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 4,
+                "cnt": 2,
+                "step": 4
+              },
+              {
+                "affixId": 6,
+                "cnt": 3,
+                "step": 5
+              },
+              {
+                "affixId": 7,
+                "cnt": 3,
+                "step": 3
+              }
+            ],
+            "tid": 61123,
+            "type": 3,
+            "level": 15,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.43200000000000005
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 19.051896
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.0864
+                },
+                {
+                  "type": "DefenceAddedRatio",
+                  "value": 0.1566
+                },
+                {
+                  "type": "SpeedDelta",
+                  "value": 6.9
+                }
+              ],
+              "setName": "17213921005499068290",
+              "setID": 112
+            }
+          },
+          {
+            "mainAffixId": 1,
+            "subAffixList": [
+              {
+                "affixId": 2,
+                "cnt": 3,
+                "step": 2
+              },
+              {
+                "affixId": 5,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 9,
+                "cnt": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 51124,
+            "type": 4,
+            "level": 12,
+            "_flat": {
+              "props": [
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.287544
+                },
+                {
+                  "type": "AttackDelta",
+                  "value": 44.031051999999995
+                },
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.03456
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.041472
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.031104
+                }
+              ],
+              "setName": "17213921005499068290",
+              "setID": 112
+            }
+          },
+          {
+            "mainAffixId": 10,
+            "subAffixList": [
+              {
+                "affixId": 1,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 4,
+                "cnt": 1,
+                "step": 1
+              },
+              {
+                "affixId": 8,
+                "cnt": 1
+              },
+              {
+                "affixId": 11,
+                "cnt": 1,
+                "step": 1
+              }
+            ],
+            "tid": 63035,
+            "type": 5,
+            "_flat": {
+              "props": [
+                {
+                  "type": "ImaginaryAddedRatio",
+                  "value": 0.062208
+                },
+                {
+                  "type": "HPDelta",
+                  "value": 42.33755000000001
+                },
+                {
+                  "type": "HPAddedRatio",
+                  "value": 0.03888
+                },
+                {
+                  "type": "CriticalChance",
+                  "value": 0.02592
+                },
+                {
+                  "type": "StatusResistance",
+                  "value": 0.03888
+                }
+              ],
+              "setName": "989741355936164544",
+              "setID": 303
+            }
+          },
+          {
+            "mainAffixId": 4,
+            "subAffixList": [
+              {
+                "affixId": 3,
+                "cnt": 1
+              },
+              {
+                "affixId": 9,
+                "cnt": 1,
+                "step": 2
+              },
+              {
+                "affixId": 10,
+                "cnt": 1,
+                "step": 2
+              }
+            ],
+            "tid": 63036,
+            "type": 6,
+            "_flat": {
+              "props": [
+                {
+                  "type": "AttackAddedRatio",
+                  "value": 0.06912
+                },
+                {
+                  "type": "DefenceDelta",
+                  "value": 16.935019
+                },
+                {
+                  "type": "CriticalDamage",
+                  "value": 0.0648
+                },
+                {
+                  "type": "StatusProbability",
+                  "value": 0.0432
+                }
+              ],
+              "setName": "989741355936164544",
+              "setID": 303
+            }
+          }
+        ],
+        "rank": 1,
+        "level": 70,
+        "promotion": 5,
+        "skillTreeList": [
+          {
+            "pointId": 11004001,
+            "level": 4
+          },
+          {
+            "pointId": 11004002,
+            "level": 7
+          },
+          {
+            "pointId": 11004003,
+            "level": 6
+          },
+          {
+            "pointId": 11004004,
+            "level": 5
+          },
+          {
+            "pointId": 11004007,
+            "level": 1
+          },
+          {
+            "pointId": 11004101,
+            "level": 1
+          },
+          {
+            "pointId": 11004102,
+            "level": 1
+          },
+          {
+            "pointId": 11004201,
+            "level": 1
+          },
+          {
+            "pointId": 11004202,
+            "level": 1
+          },
+          {
+            "pointId": 11004203,
+            "level": 1
+          },
+          {
+            "pointId": 11004204,
+            "level": 1
+          }
+        ],
+        "equipment": {
+          "rank": 1,
+          "tid": 21001,
+          "promotion": 5,
+          "level": 70,
+          "_flat": {
+            "props": [
+              {
+                "type": "BaseHP",
+                "value": 818.64
+              },
+              {
+                "type": "BaseAttack",
+                "value": 409.32
+              },
+              {
+                "type": "BaseDefence",
+                "value": 284.25
+              }
+            ],
+            "name": "7552929900027690675"
+          }
+        },
+        "avatarId": 1004,
+        "enhancedId": 1
+      }
+    ]
+  },
+  "ttl": 60,
+  "uid": "600000000",
+  "region": "NA"
+}

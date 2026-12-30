@@ -46,3 +46,16 @@ export const reglaIntentosCodigo = (
 export const reglaDisponibilidad = (ip: string): ReglaLimite[] => [
   { clave: `rl:username:ip:${ip}`, limite: 30, ventanaSegundos: MINUTO },
 ];
+
+/**
+ * Códigos de vinculación de UID: 10 por hora por usuario (US-16). Acota cuántos
+ * UID ajenos puede probar una cuenta.
+ */
+export const reglaVinculoUid = (userId: string): ReglaLimite[] => [
+  { clave: `rl:enka:vinculo:${userId}`, limite: 10, ventanaSegundos: HORA },
+];
+
+/** Consultas a Enka: 1 por minuto por UID, vengan de la cuenta que vengan (R13). */
+export const reglaConsultaEnka = (uid: string): ReglaLimite[] => [
+  { clave: `rl:enka:uid:${uid}`, limite: 1, ventanaSegundos: MINUTO },
+];
