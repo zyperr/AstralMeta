@@ -105,7 +105,9 @@ export function oauthErrorCode(status: number | null, body: unknown): string {
   return "no_disponible";
 }
 
-export const loginErrorPath = (codigo: string) => `/ingresar?error=${codigo}`;
+/** Con el proveedor, la página nombra a Google o Discord en el mensaje (R17). */
+export const loginErrorPath = (codigo: string, provider?: OAuthProvider) =>
+  `/ingresar?error=${codigo}${provider ? `&proveedor=${provider}` : ""}`;
 
 /** Redirección dentro del mismo sitio o al proveedor; nunca se guarda en caché. */
 export function redirectResponse(location: string, cookies: CookieSpec[] = []) {

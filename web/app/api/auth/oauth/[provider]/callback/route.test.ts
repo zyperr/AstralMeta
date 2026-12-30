@@ -25,7 +25,8 @@ async function destino(res: Response) {
   const meta = /<meta http-equiv="refresh" content="0;url=([^"]+)">/.exec(html)?.[1];
   const link = /<a href="([^"]+)">/.exec(html)?.[1];
   expect(meta).toBe(link);
-  return meta;
+  // El destino va escapado en el HTML.
+  return meta?.replace(/&amp;/g, "&");
 }
 
 function apiResponse(body: unknown, status = 200, setCookie?: string) {
@@ -95,7 +96,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
     const res = await callback("google", "?code=c&state=s");
 
     expect(res.headers.getSetCookie()).toEqual([BORRAR_VINCULO]);
-    expect(await destino(res)).toBe("/ingresar?error=no_disponible");
+    expect(await destino(res)).toBe("/ingresar?error=no_disponible&proveedor=google");
   });
 
   it("vinculado: va a /cuenta?vinculado=<provider> sin cookie de sesión", async () => {
@@ -126,7 +127,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
       BORRAR_VINCULO,
       `oauth_pendiente=${PENDIENTE}; Path=/; Max-Age=900; HttpOnly; SameSite=Lax`,
     ]);
-    expect(await destino(res)).toBe("/registro/usuario");
+    expect(await destino(res)).toBe("/registro/usuario?proveedor=google");
   });
 
   it("elegir_usuario con un pendiente malformado va a /ingresar?error=no_disponible", async () => {
@@ -135,7 +136,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
     const res = await callback("google", "?code=c&state=s");
 
     expect(res.headers.getSetCookie()).toEqual([BORRAR_VINCULO]);
-    expect(await destino(res)).toBe("/ingresar?error=no_disponible");
+    expect(await destino(res)).toBe("/ingresar?error=no_disponible&proveedor=google");
   });
 
   it.each([
@@ -146,7 +147,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(res.headers.getSetCookie()).toEqual([BORRAR_VINCULO]);
-    expect(await destino(res)).toBe(`/ingresar?error=${codigo}`);
+    expect(await destino(res)).toBe(`/ingresar?error=${codigo}&proveedor=google`);
   });
 
   it.each([
@@ -159,7 +160,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
     const res = await callback("google", query, cookie);
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(await destino(res)).toBe("/ingresar?error=oauth_invalido");
+    expect(await destino(res)).toBe("/ingresar?error=oauth_invalido&proveedor=google");
   });
 
   it.each([
@@ -178,7 +179,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
     const res = await callback("google", "?code=c&state=s");
 
     expect(res.headers.getSetCookie()).toEqual([BORRAR_VINCULO]);
-    expect(await destino(res)).toBe(`/ingresar?error=${codigo}`);
+    expect(await destino(res)).toBe(`/ingresar?error=${codigo}&proveedor=google`);
   });
 
   it("sin respuesta de la API va a /ingresar?error=no_disponible", async () => {
@@ -186,7 +187,7 @@ describe("GET /api/auth/oauth/[provider]/callback", () => {
 
     const res = await callback("google", "?code=c0d3&state=s");
 
-    expect(await destino(res)).toBe("/ingresar?error=no_disponible");
+    expect(await destino(res)).toBe("/ingresar?error=no_disponible&proveedor=google");
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("c0d3");
   });
 

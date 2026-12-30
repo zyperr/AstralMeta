@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!isOAuthProvider(provider)) return new Response(null, { status: 404 });
 
   const modo = new URL(request.url).searchParams.get("modo") ?? "ingresar";
-  if (!isOAuthMode(modo)) return redirectResponse(loginErrorPath("oauth_invalido"));
+  if (!isOAuthMode(modo)) return redirectResponse(loginErrorPath("oauth_invalido", provider));
 
   const conSesion = modo === "vincular" || modo === "confirmar";
   let token: string | null = null;
@@ -38,11 +38,13 @@ export async function GET(request: Request, { params }: RouteContext) {
 
   const { status, body } = await requestOAuthStart(provider, modo, token, request.headers);
   if (status === 401 && conSesion) return redirectResponse("/ingresar");
-  if (status !== 200) return redirectResponse(loginErrorPath(oauthErrorCode(status, body)));
+  if (status !== 200) {
+    return redirectResponse(loginErrorPath(oauthErrorCode(status, body), provider));
+  }
 
   const { url, vinculo } = (body ?? {}) as Partial<OAuthStartApi>;
   if (!isAuthorizeUrl(provider, url) || !isRandomValue(vinculo)) {
-    return redirectResponse(loginErrorPath("no_disponible"));
+    return redirectResponse(loginErrorPath("no_disponible", provider));
   }
   return redirectResponse(url, [vinculoCookie(vinculo)]);
 }

@@ -35,7 +35,7 @@ export async function requireAdmin(): Promise<AuthUser> {
     case "denied":
       redirect("/admin/denegado");
     case "anonymous":
-      redirect("/admin/login");
+      redirect("/ingresar?next=/admin");
     default:
       throw new ServiceUnavailableError();
   }

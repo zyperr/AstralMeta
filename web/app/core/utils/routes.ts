@@ -10,7 +10,21 @@ export const ROUTES = {
   materials: "/materials",
   material: (id: number | string) => `/materials/${id}`,
   calculator: "/calculator",
+  ingresar: "/ingresar",
+  registro: "/registro",
+  registroUsuario: "/registro/usuario",
+  recuperar: "/recuperar",
+  cuenta: "/cuenta",
+  admin: "/admin",
 } as const;
+
+/** Flujos de cuenta a pantalla completa: en móvil esconden la navegación y llevan su propia barra de acción. */
+const AUTH_FLOW_PATHS = [ROUTES.ingresar, ROUTES.registro, ROUTES.recuperar] as const;
+
+export function isAuthFlowPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return AUTH_FLOW_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
 
 export interface SiteSection {
   href: string;

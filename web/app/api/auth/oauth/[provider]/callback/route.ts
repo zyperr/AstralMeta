@@ -25,9 +25,11 @@ interface RouteContext {
 
 type Outcome = { path: string; cookies: CookieSpec[] };
 
-const failure = (codigo: string): Outcome => ({ path: loginErrorPath(codigo), cookies: [] });
-
 async function resolve(request: Request, provider: OAuthProvider): Promise<Outcome> {
+  const failure = (codigo: string): Outcome => ({
+    path: loginErrorPath(codigo, provider),
+    cookies: [],
+  });
   const query = new URL(request.url).searchParams;
   const providerError = query.get("error");
   if (providerError !== null) {
@@ -68,7 +70,7 @@ async function resolve(request: Request, provider: OAuthProvider): Promise<Outco
     case "elegir_usuario": {
       const { pendiente } = resultado as { pendiente?: unknown };
       return isRandomValue(pendiente)
-        ? { path: "/registro/usuario", cookies: [pendienteCookie(pendiente)] }
+        ? { path: `/registro/usuario?proveedor=${provider}`, cookies: [pendienteCookie(pendiente)] }
         : failure("no_disponible");
     }
     default:

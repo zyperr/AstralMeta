@@ -146,7 +146,7 @@ describe("GET /api/auth/oauth/[provider]/start", () => {
     const res = await start("google", "?modo=borrar");
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(res.headers.get("location")).toBe("/ingresar?error=oauth_invalido");
+    expect(res.headers.get("location")).toBe("/ingresar?error=oauth_invalido&proveedor=google");
   });
 
   it.each([
@@ -183,7 +183,7 @@ describe("GET /api/auth/oauth/[provider]/start", () => {
     const res = await start("google");
 
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`/ingresar?error=${codigo}`);
+    expect(res.headers.get("location")).toBe(`/ingresar?error=${codigo}&proveedor=google`);
     expect(res.headers.getSetCookie()).toEqual([]);
   });
 
@@ -192,6 +192,6 @@ describe("GET /api/auth/oauth/[provider]/start", () => {
 
     const res = await start("google");
 
-    expect(res.headers.get("location")).toBe("/ingresar?error=no_disponible");
+    expect(res.headers.get("location")).toBe("/ingresar?error=no_disponible&proveedor=google");
   });
 });

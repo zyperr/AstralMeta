@@ -16,6 +16,8 @@
   --color-azure: #6fa9f4;
   --color-line: rgb(226 208 160 / 0.2);
   --color-line-strong: rgb(226 208 160 / 0.46);
+  /* Error (US-24): el mismo valor que --admin-error. Siempre con ícono y texto, nunca el color solo */
+  --color-error: #ff9d8a;
   --breakpoint-menu: 75rem;
 }
 

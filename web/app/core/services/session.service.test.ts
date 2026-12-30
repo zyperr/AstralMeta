@@ -69,7 +69,7 @@ describe("requireAdmin", () => {
 
   it("manda al login al anónimo", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT /admin/login");
+    await expect(requireAdmin()).rejects.toThrow("REDIRECT /ingresar?next=/admin");
   });
 
   it("deniega el rol user", async () => {
