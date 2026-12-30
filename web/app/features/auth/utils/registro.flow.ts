@@ -37,11 +37,45 @@ export function localUsernameProblem(raw: string): string | null {
   return null;
 }
 
+interface PasswordRule {
+  id: "largo" | "mayuscula" | "numero" | "especial";
+  label: string;
+  ok: boolean;
+}
+
+/** Requisitos de una contraseña nueva, para mostrarlos mientras se escribe. */
+export function passwordRules(password: string): PasswordRule[] {
+  return [
+    { id: "largo", label: `${PASSWORD_MIN} caracteres o más`, ok: [...password].length >= PASSWORD_MIN },
+    { id: "mayuscula", label: "Una mayúscula", ok: /\p{Lu}/u.test(password) },
+    { id: "numero", label: "Un número", ok: /\p{Nd}/u.test(password) },
+    // Ni los espacios ni la tilde suelta de una letra (\p{M}) son un carácter especial.
+    { id: "especial", label: "Un carácter especial", ok: /[^\p{L}\p{M}\p{N}\s]/u.test(password) },
+  ];
+}
+
+export type PasswordStrength = "debil" | "aceptable" | "fuerte";
+
+/** Estimación orientativa: pesan los requisitos, el largo y la variedad. Solo los requisitos bloquean el envío. */
+export function passwordStrength(password: string): PasswordStrength | null {
+  if (!password) return null;
+  const distinct = new Set(password.toLowerCase()).size;
+  if (distinct < 6 || passwordRules(password).some((rule) => !rule.ok)) return "debil";
+  return [...password].length >= 16 && distinct >= 10 ? "fuerte" : "aceptable";
+}
+
+const joinList = (items: string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
+
 export function passwordProblem(password: string): string | null {
   const length = [...password].length;
   if (length < PASSWORD_MIN) return `Mínimo ${PASSWORD_MIN} caracteres (llevás ${length}).`;
   if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) {
     return `La contraseña no puede superar los ${PASSWORD_MAX_BYTES} bytes (los acentos y los emojis ocupan más de uno).`;
+  }
+  const missing = passwordRules(password).filter((rule) => !rule.ok);
+  if (missing.length > 0) {
+    return `A la contraseña le falta ${joinList(missing.map((rule) => rule.label.toLowerCase()))}.`;
   }
   return null;
 }

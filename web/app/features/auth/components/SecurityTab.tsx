@@ -14,8 +14,9 @@ import { HINT_CLASS, INPUT_CLASS, LABEL_CLASS, SECONDARY_BUTTON } from "../utils
 import { passwordProblem, sanitizeCode } from "../utils/registro.flow";
 import { KeyIcon, ProviderIcon, Spinner } from "./AuthIcons";
 import { DeleteAccountZone } from "./DeleteAccountZone";
-import { FieldMessage, Notice } from "./Notice";
+import { Notice } from "./Notice";
 import { PasswordInput } from "./PasswordInput";
+import { PasswordRules } from "./PasswordRules";
 import { oauthStartHref } from "./ProviderButtons";
 
 const NAMES: Record<OAuthProvider, string> = { google: "Google", discord: "Discord" };
@@ -288,11 +289,7 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
             onChange={setNueva}
             describedBy="contrasena-nueva-ayuda"
           />
-          <div id="contrasena-nueva-ayuda" aria-live="polite">
-            <FieldMessage tone={problem ? "info" : "ok"}>
-              {problem ? (nueva ? problem : "Mínimo 12 caracteres.") : "La contraseña cumple el largo."}
-            </FieldMessage>
-          </div>
+          <PasswordRules id="contrasena-nueva-ayuda" password={nueva} />
         </div>
         <button
           type="submit"

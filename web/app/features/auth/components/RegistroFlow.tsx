@@ -28,6 +28,8 @@ import { AuthScreen, StepBar, StepIntro } from "./AuthScreen";
 import { CodeStep } from "./CodeStep";
 import { FieldMessage, Notice } from "./Notice";
 import { PasswordInput } from "./PasswordInput";
+import { PasswordRules } from "./PasswordRules";
+import { OrSeparator, ProviderButtons } from "./ProviderButtons";
 import { UsernameField } from "./UsernameField";
 
 function formData(fields: Record<string, string>) {
@@ -93,10 +95,14 @@ export function RegistroFlow() {
               <h1 ref={headingRef} tabIndex={-1} className={STEP_HEADING_CLASS}>
                 Creá tu cuenta
               </h1>
-              <StepIntro>Primero tus datos. Después confirmás el email con un código.</StepIntro>
+              <StepIntro>Usá Google o Discord, o registrate con tu email y confirmalo con un código.</StepIntro>
             </div>
           </header>
-          <form onSubmit={submitDatos} noValidate className="mt-6 flex min-w-0 flex-col gap-5">
+          <div className="mt-6 flex flex-col gap-5">
+            <ProviderButtons />
+            <OrSeparator>o con tu email</OrSeparator>
+          </div>
+          <form onSubmit={submitDatos} noValidate className="mt-5 flex min-w-0 flex-col gap-5">
             {error && <Notice tone="error">{error}</Notice>}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="registro-email" className={LABEL_CLASS}>
@@ -142,15 +148,7 @@ export function RegistroFlow() {
                 invalid={showProblems && Boolean(pwProblem)}
                 describedBy="registro-password-ayuda"
               />
-              <div id="registro-password-ayuda" aria-live="polite">
-                {pwProblem ? (
-                  <FieldMessage tone={showProblems ? "error" : "info"}>
-                    {state.password ? pwProblem : "Mínimo 12 caracteres."}
-                  </FieldMessage>
-                ) : (
-                  <FieldMessage tone="ok">La contraseña cumple el largo.</FieldMessage>
-                )}
-              </div>
+              <PasswordRules id="registro-password-ayuda" password={state.password} showProblems={showProblems} />
             </div>
             <ActionDock>
               <button type="submit" disabled={pending} aria-busy={pending} className={PRIMARY_BUTTON}>

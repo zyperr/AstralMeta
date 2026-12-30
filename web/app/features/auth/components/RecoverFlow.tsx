@@ -11,8 +11,9 @@ import { ActionDock } from "./ActionDock";
 import { Spinner } from "./AuthIcons";
 import { AuthScreen, StepBar, StepIntro } from "./AuthScreen";
 import { CodeStep } from "./CodeStep";
-import { FieldMessage, Notice } from "./Notice";
+import { Notice } from "./Notice";
 import { PasswordInput } from "./PasswordInput";
+import { PasswordRules } from "./PasswordRules";
 
 function formData(fields: Record<string, string>) {
   const data = new FormData();
@@ -145,11 +146,7 @@ export function RecoverFlow() {
                 invalid={showPwProblem && Boolean(pwProblem)}
                 describedBy="recuperar-password-ayuda"
               />
-              <div id="recuperar-password-ayuda" aria-live="polite">
-                <FieldMessage tone={pwProblem ? (showPwProblem ? "error" : "info") : "ok"}>
-                  {pwProblem ? (password ? pwProblem : "Mínimo 12 caracteres.") : "La contraseña cumple el largo."}
-                </FieldMessage>
-              </div>
+              <PasswordRules id="recuperar-password-ayuda" password={password} showProblems={showPwProblem} />
             </div>
           </CodeStep>
         </div>

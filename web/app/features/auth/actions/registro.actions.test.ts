@@ -23,7 +23,7 @@ import {
 } from "./registro.actions";
 
 const UNAVAILABLE = "El servicio no está disponible. Probá de nuevo en unos minutos.";
-const PASSWORD = " una clave muy larga ";
+const PASSWORD = " Una clave muy-larga 1 ";
 const PENDIENTE = "p".repeat(43);
 const SESSION = "access_token=aaa.bbb; Max-Age=28800; Path=/; HttpOnly";
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();

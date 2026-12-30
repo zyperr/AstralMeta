@@ -9,6 +9,8 @@ import {
   isKeyboardOpen,
   localUsernameProblem,
   passwordProblem,
+  passwordRules,
+  passwordStrength,
   postLoginPath,
   registroReducer,
   safeNext,
@@ -84,8 +86,42 @@ describe("passwordProblem", () => {
   });
 
   it("acepta de 12 caracteres a 72 bytes", () => {
-    expect(passwordProblem("a".repeat(12))).toBeNull();
-    expect(passwordProblem("a".repeat(72))).toBeNull();
+    expect(passwordProblem("Clave-larga1")).toBeNull();
+    expect(passwordProblem(`A1-${"a".repeat(69)}`)).toBeNull();
+  });
+
+  it.each([
+    ["clave-larga-1", "una mayúscula"],
+    ["Clave-larga-a", "un número"],
+    ["ClaveLarga123", "un carácter especial"],
+    ["Clave Larga 123", "un carácter especial"],
+    ["Cla\u0301veLarga123", "un carácter especial"],
+    ["clave-larga-a", "una mayúscula y un número"],
+    ["clavelargaaaa", "una mayúscula, un número y un carácter especial"],
+  ])("%s: falta %s", (password, falta) => {
+    expect(passwordProblem(password)).toBe(`A la contraseña le falta ${falta}.`);
+  });
+});
+
+describe("passwordRules y passwordStrength (indicador)", () => {
+  it("marca cada requisito por separado", () => {
+    const cumplidas = (password: string) =>
+      passwordRules(password).filter((rule) => rule.ok).map((rule) => rule.id);
+    expect(cumplidas("")).toEqual([]);
+    expect(cumplidas("Hielo")).toEqual(["mayuscula"]);
+    expect(cumplidas("hielo-7")).toEqual(["numero", "especial"]);
+    expect(cumplidas("Clave-larga1")).toEqual(["largo", "mayuscula", "numero", "especial"]);
+  });
+
+  it.each([
+    ["", null],
+    ["hielo", "debil"],
+    ["clave larguisima sin nada mas", "debil"],
+    ["Aaaaaaaaaaa1-", "debil"],
+    ["Clave-larga1", "aceptable"],
+    ["Clave-larga-de-7-trenes", "fuerte"],
+  ])("%j es %s", (password, nivel) => {
+    expect(passwordStrength(password)).toBe(nivel);
   });
 });
 
@@ -127,7 +163,7 @@ describe("registroReducer", () => {
       registroReducer(INITIAL_REGISTRO, { type: "campo", campo: "email", valor: "nadia@correo.com" }),
       { type: "campo", campo: "username", valor: "nadia_ice" },
     ),
-    { type: "campo", campo: "password", valor: "una clave larga" },
+    { type: "campo", campo: "password", valor: "Una-clave-larga1" },
   );
 
   it("arranca en el paso 1 sin datos", () => {
@@ -144,7 +180,7 @@ describe("registroReducer", () => {
   it("al enviar pasa al paso 2 y conserva la contraseña solo en el estado", () => {
     const paso2 = registroReducer(datos, { type: "enviado", en: 5_000 });
     expect(paso2).toEqual({ ...datos, paso: 2, codigo: "", enviadoEn: 5_000 });
-    expect(paso2.password).toBe("una clave larga");
+    expect(paso2.password).toBe("Una-clave-larga1");
   });
 
   it("el código se limpia al escribirlo y al reenviar", () => {

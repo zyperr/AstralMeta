@@ -131,12 +131,12 @@ describe("contraseña (R28)", () => {
     );
 
     expect(
-      await changePasswordAction(form({ actual: "clave vieja larga", nueva: "clave nueva larga" })),
+      await changePasswordAction(form({ actual: "clave vieja larga", nueva: "Clave nueva-larga 1" })),
     ).toEqual({ ok: true, error: null });
     expect(sent()).toEqual({
       request: "PUT http://api.test/account/password",
       cookie: "access_token=aaa.bbb",
-      body: { actual: "clave vieja larga", nueva: "clave nueva larga" },
+      body: { actual: "clave vieja larga", nueva: "Clave nueva-larga 1" },
     });
     expect(store.set).toHaveBeenCalledExactlyOnceWith({
       ...cleared,
@@ -149,14 +149,14 @@ describe("contraseña (R28)", () => {
     fetchMock.mockResolvedValue(
       new Response(null, { status: 204, headers: { "set-cookie": "access_token=c.d; Max-Age=60; Path=/" } }),
     );
-    await changePasswordAction(form({ codigo: "123456", nueva: "clave nueva larga" }));
-    expect(sent().body).toEqual({ codigo: "123456", nueva: "clave nueva larga" });
+    await changePasswordAction(form({ codigo: "123456", nueva: "Clave nueva-larga 1" }));
+    expect(sent().body).toEqual({ codigo: "123456", nueva: "Clave nueva-larga 1" });
   });
 
   it("la actual incorrecta (401 con su mensaje) no cierra la sesión (L17)", async () => {
     fetchMock.mockResolvedValue(Response.json({ message: "La contraseña es incorrecta." }, { status: 401 }));
 
-    expect(await changePasswordAction(form({ actual: "x", nueva: "clave nueva larga" }))).toEqual({
+    expect(await changePasswordAction(form({ actual: "x", nueva: "Clave nueva-larga 1" }))).toEqual({
       ok: false,
       error: "La contraseña es incorrecta.",
     });
