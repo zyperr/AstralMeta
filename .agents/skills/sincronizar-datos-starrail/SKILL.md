@@ -231,6 +231,14 @@ Código en `backend/src/enemyImages/` (`enemy-sprites.ts`, `cloudinary-store.ts`
   `['group_id','affix_id']`. Es OPCIONAL: si cualquiera de las dos descargas falla o no queda ninguna fila válida, loguea `No se pudieron
   sincronizar las estadísticas principales: ... Se conservan las guardadas`, no borra nada y la respuesta trae `main_affixes: null` (si no, la
   cantidad guardada). Parser puro en `backend/src/relics/utils/relic-main-affixes.ts`.
+- Substats (US-16): también dentro de `POST /relics/sync`, desde `relic_sub_affixes.json` (grupo = `relics.sub_affix_id`; cada afijo trae `base`, `step`
+  y `step_num`) y `properties.json`. Tabla `relic_sub_affixes` (PK `group_id` + `affix_id`; `property`, `name`, `is_percent`, `base`, `step`,
+  `step_num`). A diferencia de `relic_main_affixes`, `property` se guarda SIN el sufijo `Base` (`CriticalChanceBase` -> `CriticalChance`), que es
+  como la nombra Enka; el nombre sale de `properties.json` con la propiedad original. El valor de un substat es `base × cantidad + step × mejoras`
+  (cada mejora suma de 0 a `step_num` pasos; `relicSubAffixValue`). Es OPCIONAL, igual que las principales: si falla, loguea `No se pudieron
+  sincronizar los substats de reliquias: ... Se conservan los guardados`, no borra nada y la respuesta trae `sub_affixes: null` (si no, la cantidad
+  guardada). Parser puro en `backend/src/relics/utils/relic-sub-affixes.ts`; los tests lo comprueban contra la respuesta real de Enka
+  (`backend/test/fixtures/enka-showcase.json`).
 - Principal recomendada por personaje: tabla `character_main_stats` (PK `character_id` + `slot` BODY|FOOT|NECK|OBJECT, `property`). No sale del
   sync y no depende del set: en el juego la principal es de la pieza.
 - GET públicos: `GET /relics/sets?page=&limit=&name=&planar=true|false` (paginado, orden por id) y `GET /relics/sets/:id` (404 si no existe).

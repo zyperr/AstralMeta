@@ -12,11 +12,16 @@ import { Relic } from '../entities/relics.entity.js';
 import { containsPattern } from '../common/like.js';
 import { RelicSet } from './relic-set.entity.js';
 import { RelicMainAffix } from './relic-main-affix.entity.js';
+import { RelicSubAffix } from './relic-sub-affix.entity.js';
 import { parseRelicSets, type ParsedRelicSet } from './utils/relic-sets.js';
 import {
   parseRelicMainAffixes,
   type ParsedRelicMainAffix,
 } from './utils/relic-main-affixes.js';
+import {
+  parseRelicSubAffixes,
+  type ParsedRelicSubAffix,
+} from './utils/relic-sub-affixes.js';
 import type { ApiRelicSet } from '../interfaces/api_interfaces/star-rail-api.interfaces.js';
 import type { PaginatedResult } from '../interfaces/pagination/pagination.interface.js';
 import type { RelicSetQueryDto } from './dto/relic-set-query.dto.js';
@@ -30,6 +35,8 @@ export class RelicService {
     'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/relic_sets.json';
   private readonly RELIC_MAIN_AFFIXES_URL =
     'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/relic_main_affixes.json';
+  private readonly RELIC_SUB_AFFIXES_URL =
+    'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/relic_sub_affixes.json';
   private readonly PROPERTIES_URL =
     'https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/es/properties.json';
 
@@ -40,6 +47,8 @@ export class RelicService {
     private readonly relicSetRepository: Repository<RelicSet>,
     @InjectRepository(RelicMainAffix)
     private readonly mainAffixRepository: Repository<RelicMainAffix>,
+    @InjectRepository(RelicSubAffix)
+    private readonly subAffixRepository: Repository<RelicSubAffix>,
   ) {}
 
   /**
@@ -114,16 +123,56 @@ export class RelicService {
     }
   }
 
+  /**
+   * Descarga y parsea los substats de las reliquias (US-16). Es opcional: si
+   * algo falla (o no queda ninguna fila) devuelve null y deja un warn, sin
+   * cortar el sync de piezas ni tocar lo guardado.
+   */
+  private async fetchSubAffixes(): Promise<ParsedRelicSubAffix[] | null> {
+    try {
+      const [affixesRes, propertiesRes] = await Promise.all([
+        fetch(this.RELIC_SUB_AFFIXES_URL),
+        fetch(this.PROPERTIES_URL),
+      ]);
+      for (const res of [affixesRes, propertiesRes]) {
+        if (!res.ok) {
+          throw new Error(`la API respondió ${res.status}`);
+        }
+      }
+      const [rawAffixes, rawProperties] = (await Promise.all([
+        affixesRes.json(),
+        propertiesRes.json(),
+      ])) as [unknown, unknown];
+      const { rows, skipped } = parseRelicSubAffixes(rawAffixes, rawProperties);
+      if (skipped.length > 0) {
+        this.logger.warn(
+          `Substats omitidos por datos inválidos: ${skipped.join(', ')}`,
+        );
+      }
+      if (rows.length === 0) {
+        throw new Error('el JSON no tiene substats válidos');
+      }
+      return rows;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `No se pudieron sincronizar los substats de reliquias: ${reason}. Se conservan los guardados`,
+      );
+      return null;
+    }
+  }
+
   async syncRelicsFromApi() {
     this.logger.log(
       'Conectando a la API de Star Rail para sincronizar reliquias...',
     );
 
     try {
-      const [response, relicSets, mainAffixes] = await Promise.all([
+      const [response, relicSets, mainAffixes, subAffixes] = await Promise.all([
         fetch(this.STAR_RAIL_RES_URL),
         this.fetchRelicSets(),
         this.fetchMainAffixes(),
+        this.fetchSubAffixes(),
       ]);
 
       if (!response.ok) {
@@ -178,11 +227,22 @@ export class RelicService {
         );
       }
 
+      let savedSubAffixes: number | null = null;
+      if (subAffixes) {
+        await this.subAffixRepository.upsert(subAffixes, [
+          'group_id',
+          'affix_id',
+        ]);
+        savedSubAffixes = subAffixes.length;
+        this.logger.log(`Substats sincronizados: ${savedSubAffixes}`);
+      }
+
       return {
         message: 'Sincronización exitosa',
         total: parsedRelics.length,
         sets: savedSets,
         main_affixes: savedMainAffixes,
+        sub_affixes: savedSubAffixes,
       };
     } catch (error) {
       this.logger.error(

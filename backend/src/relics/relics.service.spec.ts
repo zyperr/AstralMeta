@@ -44,13 +44,38 @@ const mainAffixesJson = {
   '52': {
     id: '52',
     affixes: {
-      '1': { affix_id: '1', property: 'AttackDelta', base: 56.448, step: 19.7568 },
+      '1': {
+        affix_id: '1',
+        property: 'AttackDelta',
+        base: 56.448,
+        step: 19.7568,
+      },
+    },
+  },
+};
+
+const subAffixesJson = {
+  '2': {
+    id: '2',
+    affixes: {
+      '5': {
+        affix_id: '5',
+        property: 'CriticalChanceBase',
+        base: 0.02592,
+        step: 0.00324,
+        step_num: 2,
+      },
     },
   },
 };
 
 const propertiesJson = {
   AttackDelta: { type: 'AttackDelta', name: 'ATQ', percent: false },
+  CriticalChanceBase: {
+    type: 'CriticalChanceBase',
+    name: 'Prob. CRIT',
+    percent: true,
+  },
 };
 
 function buildService(
@@ -58,12 +83,16 @@ function buildService(
   affixesResponse: ReturnType<typeof jsonResponse> = jsonResponse(
     mainAffixesJson,
   ),
+  subAffixesResponse: ReturnType<typeof jsonResponse> = jsonResponse(
+    subAffixesJson,
+  ),
 ) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
       if (url.endsWith('relic_sets.json')) return setsResponse;
       if (url.endsWith('relic_main_affixes.json')) return affixesResponse;
+      if (url.endsWith('relic_sub_affixes.json')) return subAffixesResponse;
       if (url.endsWith('properties.json')) return jsonResponse(propertiesJson);
       return jsonResponse(relicsJson);
     }),
@@ -71,12 +100,14 @@ function buildService(
   const relicRepo = { upsert: vi.fn().mockResolvedValue(undefined) };
   const setRepo = { upsert: vi.fn().mockResolvedValue(undefined) };
   const affixRepo = { upsert: vi.fn().mockResolvedValue(undefined) };
+  const subAffixRepo = { upsert: vi.fn().mockResolvedValue(undefined) };
   const service = new RelicService(
     relicRepo as never,
     setRepo as never,
     affixRepo as never,
+    subAffixRepo as never,
   );
-  return { service, relicRepo, setRepo, affixRepo };
+  return { service, relicRepo, setRepo, affixRepo, subAffixRepo };
 }
 
 afterEach(() => {
@@ -102,6 +133,7 @@ describe('RelicService.syncRelicsFromApi', () => {
       total: 1,
       sets: 2,
       main_affixes: 1,
+      sub_affixes: 1,
     });
   });
 
@@ -128,7 +160,9 @@ describe('RelicService.syncRelicsFromApi', () => {
   });
 
   it('si relic_main_affixes.json falla no toca los afijos, sigue con las piezas y avisa', async () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
     const { service, relicRepo, setRepo, affixRepo } = buildService(
       jsonResponse(setsJson),
       jsonResponse({}, false, 503),
@@ -149,7 +183,9 @@ describe('RelicService.syncRelicsFromApi', () => {
   });
 
   it('si relic_sets.json falla guarda las piezas, no toca los sets y avisa', async () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
     const { service, relicRepo, setRepo } = buildService(
       jsonResponse({}, false, 500),
     );
@@ -161,7 +197,56 @@ describe('RelicService.syncRelicsFromApi', () => {
     expect(result.sets).toBeNull();
     expect(result.total).toBe(1);
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('No se pudieron sincronizar los sets de reliquias'),
+      expect.stringContaining(
+        'No se pudieron sincronizar los sets de reliquias',
+      ),
+    );
+  });
+
+  it('guarda los substats con upsert por grupo y afijo, sin el sufijo Base', async () => {
+    const { service, subAffixRepo } = buildService(jsonResponse(setsJson));
+
+    const result = await service.syncRelicsFromApi();
+
+    expect(subAffixRepo.upsert).toHaveBeenCalledTimes(1);
+    const [rows, conflict] = subAffixRepo.upsert.mock.calls[0];
+    expect(conflict).toEqual(['group_id', 'affix_id']);
+    expect(rows).toEqual([
+      {
+        group_id: 2,
+        affix_id: 5,
+        property: 'CriticalChance',
+        name: 'Prob. CRIT',
+        is_percent: true,
+        base: 0.02592,
+        step: 0.00324,
+        step_num: 2,
+      },
+    ]);
+    expect(result.sub_affixes).toBe(1);
+  });
+
+  it('si relic_sub_affixes.json falla no toca los substats, sigue con lo demás y avisa', async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => {});
+    const { service, relicRepo, affixRepo, subAffixRepo } = buildService(
+      jsonResponse(setsJson),
+      jsonResponse(mainAffixesJson),
+      jsonResponse({}, false, 503),
+    );
+
+    const result = await service.syncRelicsFromApi();
+
+    expect(relicRepo.upsert).toHaveBeenCalledTimes(1);
+    expect(affixRepo.upsert).toHaveBeenCalledTimes(1);
+    expect(subAffixRepo.upsert).not.toHaveBeenCalled();
+    expect(result.sub_affixes).toBeNull();
+    expect(result.main_affixes).toBe(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'No se pudieron sincronizar los substats de reliquias',
+      ),
     );
   });
 });

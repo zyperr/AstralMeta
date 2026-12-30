@@ -1,0 +1,883 @@
+{
+ "relics": {
+  "61151": {
+   "id": "61151",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "61152": {
+   "id": "61152",
+   "type": "HAND",
+   "main_affix_id": "52",
+   "sub_affix_id": "5"
+  },
+  "51153": {
+   "id": "51153",
+   "type": "BODY",
+   "main_affix_id": "43",
+   "sub_affix_id": "4"
+  },
+  "61154": {
+   "id": "61154",
+   "type": "FOOT",
+   "main_affix_id": "54",
+   "sub_affix_id": "5"
+  },
+  "53065": {
+   "id": "53065",
+   "type": "NECK",
+   "main_affix_id": "45",
+   "sub_affix_id": "4"
+  },
+  "63066": {
+   "id": "63066",
+   "type": "OBJECT",
+   "main_affix_id": "56",
+   "sub_affix_id": "5"
+  },
+  "61101": {
+   "id": "61101",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "61102": {
+   "id": "61102",
+   "type": "HAND",
+   "main_affix_id": "52",
+   "sub_affix_id": "5"
+  },
+  "61103": {
+   "id": "61103",
+   "type": "BODY",
+   "main_affix_id": "53",
+   "sub_affix_id": "5"
+  },
+  "61104": {
+   "id": "61104",
+   "type": "FOOT",
+   "main_affix_id": "54",
+   "sub_affix_id": "5"
+  },
+  "63095": {
+   "id": "63095",
+   "type": "NECK",
+   "main_affix_id": "55",
+   "sub_affix_id": "5"
+  },
+  "63096": {
+   "id": "63096",
+   "type": "OBJECT",
+   "main_affix_id": "56",
+   "sub_affix_id": "5"
+  },
+  "61031": {
+   "id": "61031",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "61032": {
+   "id": "61032",
+   "type": "HAND",
+   "main_affix_id": "52",
+   "sub_affix_id": "5"
+  },
+  "55004": {
+   "id": "55004",
+   "type": "BODY",
+   "main_affix_id": "433",
+   "sub_affix_id": "4"
+  },
+  "61034": {
+   "id": "61034",
+   "type": "FOOT",
+   "main_affix_id": "54",
+   "sub_affix_id": "5"
+  },
+  "63105": {
+   "id": "63105",
+   "type": "NECK",
+   "main_affix_id": "55",
+   "sub_affix_id": "5"
+  },
+  "53106": {
+   "id": "53106",
+   "type": "OBJECT",
+   "main_affix_id": "46",
+   "sub_affix_id": "4"
+  },
+  "61111": {
+   "id": "61111",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "51112": {
+   "id": "51112",
+   "type": "HAND",
+   "main_affix_id": "42",
+   "sub_affix_id": "4"
+  },
+  "51113": {
+   "id": "51113",
+   "type": "BODY",
+   "main_affix_id": "43",
+   "sub_affix_id": "4"
+  },
+  "51114": {
+   "id": "51114",
+   "type": "FOOT",
+   "main_affix_id": "44",
+   "sub_affix_id": "4"
+  },
+  "53085": {
+   "id": "53085",
+   "type": "NECK",
+   "main_affix_id": "45",
+   "sub_affix_id": "4"
+  },
+  "63086": {
+   "id": "63086",
+   "type": "OBJECT",
+   "main_affix_id": "56",
+   "sub_affix_id": "5"
+  },
+  "51081": {
+   "id": "51081",
+   "type": "HEAD",
+   "main_affix_id": "41",
+   "sub_affix_id": "4"
+  },
+  "61082": {
+   "id": "61082",
+   "type": "HAND",
+   "main_affix_id": "52",
+   "sub_affix_id": "5"
+  },
+  "61083": {
+   "id": "61083",
+   "type": "BODY",
+   "main_affix_id": "53",
+   "sub_affix_id": "5"
+  },
+  "51084": {
+   "id": "51084",
+   "type": "FOOT",
+   "main_affix_id": "44",
+   "sub_affix_id": "4"
+  },
+  "53096": {
+   "id": "53096",
+   "type": "OBJECT",
+   "main_affix_id": "46",
+   "sub_affix_id": "4"
+  },
+  "61181": {
+   "id": "61181",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "61182": {
+   "id": "61182",
+   "type": "HAND",
+   "main_affix_id": "52",
+   "sub_affix_id": "5"
+  },
+  "61183": {
+   "id": "61183",
+   "type": "BODY",
+   "main_affix_id": "53",
+   "sub_affix_id": "5"
+  },
+  "61184": {
+   "id": "61184",
+   "type": "FOOT",
+   "main_affix_id": "54",
+   "sub_affix_id": "5"
+  },
+  "63075": {
+   "id": "63075",
+   "type": "NECK",
+   "main_affix_id": "55",
+   "sub_affix_id": "5"
+  },
+  "63076": {
+   "id": "63076",
+   "type": "OBJECT",
+   "main_affix_id": "56",
+   "sub_affix_id": "5"
+  },
+  "61141": {
+   "id": "61141",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "61142": {
+   "id": "61142",
+   "type": "HAND",
+   "main_affix_id": "52",
+   "sub_affix_id": "5"
+  },
+  "61143": {
+   "id": "61143",
+   "type": "BODY",
+   "main_affix_id": "53",
+   "sub_affix_id": "5"
+  },
+  "51144": {
+   "id": "51144",
+   "type": "FOOT",
+   "main_affix_id": "44",
+   "sub_affix_id": "4"
+  },
+  "53105": {
+   "id": "53105",
+   "type": "NECK",
+   "main_affix_id": "45",
+   "sub_affix_id": "4"
+  },
+  "63106": {
+   "id": "63106",
+   "type": "OBJECT",
+   "main_affix_id": "56",
+   "sub_affix_id": "5"
+  },
+  "61121": {
+   "id": "61121",
+   "type": "HEAD",
+   "main_affix_id": "51",
+   "sub_affix_id": "5"
+  },
+  "51122": {
+   "id": "51122",
+   "type": "HAND",
+   "main_affix_id": "42",
+   "sub_affix_id": "4"
+  },
+  "61123": {
+   "id": "61123",
+   "type": "BODY",
+   "main_affix_id": "53",
+   "sub_affix_id": "5"
+  },
+  "51124": {
+   "id": "51124",
+   "type": "FOOT",
+   "main_affix_id": "44",
+   "sub_affix_id": "4"
+  },
+  "63035": {
+   "id": "63035",
+   "type": "NECK",
+   "main_affix_id": "55",
+   "sub_affix_id": "5"
+  },
+  "63036": {
+   "id": "63036",
+   "type": "OBJECT",
+   "main_affix_id": "56",
+   "sub_affix_id": "5"
+  }
+ },
+ "relic_main_affixes": {
+  "51": {
+   "id": "51",
+   "affixes": {
+    "1": {
+     "affix_id": "1",
+     "property": "HPDelta",
+     "base": 112.896,
+     "step": 39.5136
+    }
+   }
+  },
+  "52": {
+   "id": "52",
+   "affixes": {
+    "1": {
+     "affix_id": "1",
+     "property": "AttackDelta",
+     "base": 56.448,
+     "step": 19.7568
+    }
+   }
+  },
+  "43": {
+   "id": "43",
+   "affixes": {
+    "4": {
+     "affix_id": "4",
+     "property": "CriticalChanceBase",
+     "base": 0.041472,
+     "step": 0.014515
+    },
+    "1": {
+     "affix_id": "1",
+     "property": "HPAddedRatio",
+     "base": 0.055296,
+     "step": 0.019354
+    }
+   }
+  },
+  "54": {
+   "id": "54",
+   "affixes": {
+    "4": {
+     "affix_id": "4",
+     "property": "SpeedDelta",
+     "base": 4.032,
+     "step": 1.4
+    },
+    "3": {
+     "affix_id": "3",
+     "property": "DefenceAddedRatio",
+     "base": 0.0864,
+     "step": 0.03024
+    }
+   }
+  },
+  "45": {
+   "id": "45",
+   "affixes": {
+    "5": {
+     "affix_id": "5",
+     "property": "FireAddedRatio",
+     "base": 0.049766,
+     "step": 0.017418
+    },
+    "1": {
+     "affix_id": "1",
+     "property": "HPAddedRatio",
+     "base": 0.055296,
+     "step": 0.019354
+    }
+   }
+  },
+  "56": {
+   "id": "56",
+   "affixes": {
+    "4": {
+     "affix_id": "4",
+     "property": "AttackAddedRatio",
+     "base": 0.06912,
+     "step": 0.024192
+    },
+    "2": {
+     "affix_id": "2",
+     "property": "SPRatioBase",
+     "base": 0.031104,
+     "step": 0.010886
+    },
+    "1": {
+     "affix_id": "1",
+     "property": "BreakDamageAddedRatioBase",
+     "base": 0.10368,
+     "step": 0.036288
+    },
+    "5": {
+     "affix_id": "5",
+     "property": "DefenceAddedRatio",
+     "base": 0.0864,
+     "step": 0.03024
+    },
+    "3": {
+     "affix_id": "3",
+     "property": "HPAddedRatio",
+     "base": 0.06912,
+     "step": 0.024192
+    }
+   }
+  },
+  "53": {
+   "id": "53",
+   "affixes": {
+    "4": {
+     "affix_id": "4",
+     "property": "CriticalChanceBase",
+     "base": 0.05184,
+     "step": 0.018144
+    },
+    "2": {
+     "affix_id": "2",
+     "property": "AttackAddedRatio",
+     "base": 0.06912,
+     "step": 0.024192
+    },
+    "5": {
+     "affix_id": "5",
+     "property": "CriticalDamageBase",
+     "base": 0.10368,
+     "step": 0.036288
+    }
+   }
+  },
+  "55": {
+   "id": "55",
+   "affixes": {
+    "8": {
+     "affix_id": "8",
+     "property": "WindAddedRatio",
+     "base": 0.062208,
+     "step": 0.021773
+    },
+    "10": {
+     "affix_id": "10",
+     "property": "ImaginaryAddedRatio",
+     "base": 0.062208,
+     "step": 0.021773
+    },
+    "9": {
+     "affix_id": "9",
+     "property": "QuantumAddedRatio",
+     "base": 0.062208,
+     "step": 0.021773
+    },
+    "7": {
+     "affix_id": "7",
+     "property": "ThunderAddedRatio",
+     "base": 0.062208,
+     "step": 0.021773
+    }
+   }
+  },
+  "433": {
+   "id": "433",
+   "affixes": {
+    "1": {
+     "affix_id": "1",
+     "property": "DefenceAddedRatio",
+     "base": 0.06912,
+     "step": 0.024192
+    }
+   }
+  },
+  "46": {
+   "id": "46",
+   "affixes": {
+    "5": {
+     "affix_id": "5",
+     "property": "DefenceAddedRatio",
+     "base": 0.06912,
+     "step": 0.024192
+    },
+    "4": {
+     "affix_id": "4",
+     "property": "AttackAddedRatio",
+     "base": 0.055296,
+     "step": 0.019354
+    }
+   }
+  },
+  "42": {
+   "id": "42",
+   "affixes": {
+    "1": {
+     "affix_id": "1",
+     "property": "AttackDelta",
+     "base": 45.1584,
+     "step": 15.8054
+    }
+   }
+  },
+  "44": {
+   "id": "44",
+   "affixes": {
+    "4": {
+     "affix_id": "4",
+     "property": "SpeedDelta",
+     "base": 3.2256,
+     "step": 1.1
+    },
+    "2": {
+     "affix_id": "2",
+     "property": "AttackAddedRatio",
+     "base": 0.055296,
+     "step": 0.019354
+    },
+    "1": {
+     "affix_id": "1",
+     "property": "HPAddedRatio",
+     "base": 0.055296,
+     "step": 0.019354
+    }
+   }
+  },
+  "41": {
+   "id": "41",
+   "affixes": {
+    "1": {
+     "affix_id": "1",
+     "property": "HPDelta",
+     "base": 90.3168,
+     "step": 31.6109
+    }
+   }
+  }
+ },
+ "relic_sub_affixes": {
+  "5": {
+   "id": "5",
+   "affixes": {
+    "5": {
+     "affix_id": "5",
+     "property": "AttackAddedRatio",
+     "base": 0.03456,
+     "step": 0.00432,
+     "step_num": 2
+    },
+    "8": {
+     "affix_id": "8",
+     "property": "CriticalChanceBase",
+     "base": 0.02592,
+     "step": 0.00324,
+     "step_num": 2
+    },
+    "9": {
+     "affix_id": "9",
+     "property": "CriticalDamageBase",
+     "base": 0.05184,
+     "step": 0.00648,
+     "step_num": 2
+    },
+    "12": {
+     "affix_id": "12",
+     "property": "BreakDamageAddedRatioBase",
+     "base": 0.05184,
+     "step": 0.00648,
+     "step_num": 2
+    },
+    "1": {
+     "affix_id": "1",
+     "property": "HPDelta",
+     "base": 33.87,
+     "step": 4.23376,
+     "step_num": 2
+    },
+    "4": {
+     "affix_id": "4",
+     "property": "HPAddedRatio",
+     "base": 0.03456,
+     "step": 0.00432,
+     "step_num": 2
+    },
+    "10": {
+     "affix_id": "10",
+     "property": "StatusProbabilityBase",
+     "base": 0.03456,
+     "step": 0.00432,
+     "step_num": 2
+    },
+    "7": {
+     "affix_id": "7",
+     "property": "SpeedDelta",
+     "base": 2,
+     "step": 0.3,
+     "step_num": 2
+    },
+    "3": {
+     "affix_id": "3",
+     "property": "DefenceDelta",
+     "base": 16.935,
+     "step": 2.11688,
+     "step_num": 2
+    },
+    "2": {
+     "affix_id": "2",
+     "property": "AttackDelta",
+     "base": 16.935,
+     "step": 2.11688,
+     "step_num": 2
+    },
+    "11": {
+     "affix_id": "11",
+     "property": "StatusResistanceBase",
+     "base": 0.03456,
+     "step": 0.00432,
+     "step_num": 2
+    },
+    "6": {
+     "affix_id": "6",
+     "property": "DefenceAddedRatio",
+     "base": 0.0432,
+     "step": 0.0054,
+     "step_num": 2
+    }
+   }
+  },
+  "4": {
+   "id": "4",
+   "affixes": {
+    "3": {
+     "affix_id": "3",
+     "property": "DefenceDelta",
+     "base": 13.548,
+     "step": 1.6935,
+     "step_num": 2
+    },
+    "5": {
+     "affix_id": "5",
+     "property": "AttackAddedRatio",
+     "base": 0.027648,
+     "step": 0.003456,
+     "step_num": 2
+    },
+    "9": {
+     "affix_id": "9",
+     "property": "CriticalDamageBase",
+     "base": 0.041472,
+     "step": 0.005184,
+     "step_num": 2
+    },
+    "12": {
+     "affix_id": "12",
+     "property": "BreakDamageAddedRatioBase",
+     "base": 0.041472,
+     "step": 0.005184,
+     "step_num": 2
+    },
+    "2": {
+     "affix_id": "2",
+     "property": "AttackDelta",
+     "base": 13.548,
+     "step": 1.6935,
+     "step_num": 2
+    },
+    "6": {
+     "affix_id": "6",
+     "property": "DefenceAddedRatio",
+     "base": 0.03456,
+     "step": 0.00432,
+     "step_num": 2
+    },
+    "8": {
+     "affix_id": "8",
+     "property": "CriticalChanceBase",
+     "base": 0.020736,
+     "step": 0.002592,
+     "step_num": 2
+    },
+    "11": {
+     "affix_id": "11",
+     "property": "StatusResistanceBase",
+     "base": 0.027648,
+     "step": 0.003456,
+     "step_num": 2
+    },
+    "4": {
+     "affix_id": "4",
+     "property": "HPAddedRatio",
+     "base": 0.027648,
+     "step": 0.003456,
+     "step_num": 2
+    },
+    "10": {
+     "affix_id": "10",
+     "property": "StatusProbabilityBase",
+     "base": 0.027648,
+     "step": 0.003456,
+     "step_num": 2
+    },
+    "7": {
+     "affix_id": "7",
+     "property": "SpeedDelta",
+     "base": 1.6,
+     "step": 0.2,
+     "step_num": 2
+    },
+    "1": {
+     "affix_id": "1",
+     "property": "HPDelta",
+     "base": 27.096,
+     "step": 3.387,
+     "step_num": 2
+    }
+   }
+  }
+ },
+ "properties": {
+  "DefenceAddedRatio": {
+   "type": "DefenceAddedRatio",
+   "name": "DEF",
+   "field": "def",
+   "affix": true,
+   "ratio": true,
+   "percent": true,
+   "order": 46,
+   "icon": "icon/property/IconDefence.png"
+  },
+  "HPAddedRatio": {
+   "type": "HPAddedRatio",
+   "name": "PV",
+   "field": "hp",
+   "affix": true,
+   "ratio": true,
+   "percent": true,
+   "order": 40,
+   "icon": "icon/property/IconMaxHP.png"
+  },
+  "StatusProbabilityBase": {
+   "type": "StatusProbabilityBase",
+   "name": "Acierto de efecto",
+   "field": "effect_hit",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 20,
+   "icon": "icon/property/IconStatusProbability.png"
+  },
+  "StatusResistanceBase": {
+   "type": "StatusResistanceBase",
+   "name": "RES a efecto",
+   "field": "effect_res",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 21,
+   "icon": "icon/property/IconStatusResistance.png"
+  },
+  "AttackAddedRatio": {
+   "type": "AttackAddedRatio",
+   "name": "ATQ",
+   "field": "atk",
+   "affix": true,
+   "ratio": true,
+   "percent": true,
+   "order": 43,
+   "icon": "icon/property/IconAttack.png"
+  },
+  "CriticalChanceBase": {
+   "type": "CriticalChanceBase",
+   "name": "Prob. CRIT",
+   "field": "crit_rate",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 15,
+   "icon": "icon/property/IconCriticalChance.png"
+  },
+  "FireAddedRatio": {
+   "type": "FireAddedRatio",
+   "name": "Aumento de Daño de Fuego",
+   "field": "fire_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 26,
+   "icon": "icon/property/IconFireAddedRatio.png"
+  },
+  "QuantumAddedRatio": {
+   "type": "QuantumAddedRatio",
+   "name": "Aumento de Daño Cuántico",
+   "field": "quantum_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 34,
+   "icon": "icon/property/IconQuantumAddedRatio.png"
+  },
+  "CriticalDamageBase": {
+   "type": "CriticalDamageBase",
+   "name": "Daño CRIT",
+   "field": "crit_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 16,
+   "icon": "icon/property/IconCriticalDamage.png"
+  },
+  "SpeedDelta": {
+   "type": "SpeedDelta",
+   "name": "VEL",
+   "field": "spd",
+   "affix": true,
+   "ratio": false,
+   "percent": false,
+   "order": 57,
+   "icon": "icon/property/IconSpeed.png"
+  },
+  "HPDelta": {
+   "type": "HPDelta",
+   "name": "PV",
+   "field": "hp",
+   "affix": true,
+   "ratio": false,
+   "percent": false,
+   "order": 39,
+   "icon": "icon/property/IconMaxHP.png"
+  },
+  "ImaginaryAddedRatio": {
+   "type": "ImaginaryAddedRatio",
+   "name": "Aumento de Daño Imaginario",
+   "field": "imaginary_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 36,
+   "icon": "icon/property/IconImaginaryAddedRatio.png"
+  },
+  "WindAddedRatio": {
+   "type": "WindAddedRatio",
+   "name": "Aumento de Daño de Viento",
+   "field": "wind_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 32,
+   "icon": "icon/property/IconWindAddedRatio.png"
+  },
+  "DefenceDelta": {
+   "type": "DefenceDelta",
+   "name": "DEF",
+   "field": "def",
+   "affix": true,
+   "ratio": false,
+   "percent": false,
+   "order": 45,
+   "icon": "icon/property/IconDefence.png"
+  },
+  "AttackDelta": {
+   "type": "AttackDelta",
+   "name": "ATQ",
+   "field": "atk",
+   "affix": true,
+   "ratio": false,
+   "percent": false,
+   "order": 42,
+   "icon": "icon/property/IconAttack.png"
+  },
+  "SPRatioBase": {
+   "type": "SPRatioBase",
+   "name": "Recuperación de energía",
+   "field": "sp_rate",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 19,
+   "icon": "icon/property/IconEnergyRecovery.png"
+  },
+  "ThunderAddedRatio": {
+   "type": "ThunderAddedRatio",
+   "name": "Aumento de Daño de Rayo",
+   "field": "thunder_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 30,
+   "icon": "icon/property/IconThunderAddedRatio.png"
+  },
+  "BreakDamageAddedRatioBase": {
+   "type": "BreakDamageAddedRatioBase",
+   "name": "Efecto de Ruptura",
+   "field": "break_dmg",
+   "affix": true,
+   "ratio": false,
+   "percent": true,
+   "order": 8,
+   "icon": "icon/property/IconBreakUp.png"
+  }
+ }
+}

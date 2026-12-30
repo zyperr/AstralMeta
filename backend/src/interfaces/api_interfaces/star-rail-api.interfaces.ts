@@ -100,6 +100,20 @@ export interface ApiRelicMainAffixGroup {
   affixes: Record<string, ApiRelicMainAffix>;
 }
 
+// --- SUBSTATS DE RELIQUIAS (US-16) ---
+export interface ApiRelicSubAffix {
+  affix_id: string;
+  property: string;
+  base: number;
+  step: number;
+  step_num: number;
+}
+
+export interface ApiRelicSubAffixGroup {
+  id: string;
+  affixes: Record<string, ApiRelicSubAffix>;
+}
+
 // Entrada de properties.json (solo lo que usamos)
 export interface ApiProperty {
   type: string;
