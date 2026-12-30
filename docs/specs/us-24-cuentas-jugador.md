@@ -55,8 +55,8 @@
 | R3 | Cada código admite 5 intentos, contados de forma atómica aunque lleguen en paralelo; al quinto fallo queda anulado y hay que pedir otro. Verificar el email y restablecer la contraseña tienen además un límite por IP. |
 | R4 | Reenviar el código: como mucho 1 por minuto y 5 por hora por email. Un código nuevo anula el anterior. |
 | R5 | Una cuenta sin verificar no puede iniciar sesión: el login la lleva a ingresar el código o pedir uno nuevo. |
-| R6 | El registro no revela si un email ya existe: siempre responde "Te enviamos un código". Si la cuenta ya existía y estaba verificada, el email avisa "Ya tenés una cuenta" en lugar de un código. |
-| R7 | Si un email está pendiente y alguien se registra de nuevo con él, se reemplazan la contraseña y el nombre de usuario pendientes y se envía un código nuevo. Verificar el email exige el código **y la contraseña vigente** de la cuenta pendiente: quien pisó el registro no puede dejar su contraseña en la cuenta de otro (Judgment Day, JD-A-002). |
+| R6 | El registro no revela si un email ya existe: siempre responde "Te enviamos un código". Si la cuenta ya existía y estaba verificada, el email avisa "Ya tenés una cuenta" en lugar de un código. El nombre de usuario se reserva recién al verificar: hasta entonces la cuenta pendiente guarda uno provisorio (`usuario-` y 12 caracteres al azar), para que la disponibilidad del nombre tampoco delate si el email tiene cuenta (Judgment Day, JD-B-001). |
+| R7 | Si un email está pendiente y alguien se registra de nuevo con él, se reemplaza la contraseña pendiente y se envía un código nuevo. Verificar el email exige el código, el nombre de usuario elegido **y la contraseña vigente** de la cuenta pendiente (si el nombre está tomado responde 409 sin gastar el código): quien pisó el registro no puede dejar su contraseña en la cuenta de otro (Judgment Day, JD-A-002). |
 
 **Nombre de usuario**
 
