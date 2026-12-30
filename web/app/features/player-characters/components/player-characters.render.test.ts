@@ -245,8 +245,9 @@ describe("detalle de un personaje (S1 y S2)", () => {
       expect(out).not.toContain(`6,2${NBSP}%`);
       expect(out).toContain("VEL");
       expect(out).toContain("4,6");
-      expect(out).toContain("2 mejoras");
       expect(out).toContain("1 mejora");
+      expect(out).toContain("Sin mejoras");
+      expect(out).not.toContain("2 mejoras");
     });
 
     it("reliquia sin datos del catálogo: lo dice y muestra el id, sin valores inventados", () => {

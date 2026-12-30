@@ -1,7 +1,9 @@
 import { ASSET_BASE } from "../../../core/utils/assets";
+import { displayName } from "../../../core/utils/character-name";
 import {
   ELEMENT_FROM_API,
   PATH_FROM_API,
+  PATHS,
   type ElementId,
   type PathId,
   type RelicSlot,
@@ -139,6 +141,13 @@ function toLightCone(value: unknown): PlayerLightCone | null | undefined {
 }
 
 /** Una vía o elemento desconocido no descarta al personaje: queda sin su insignia. */
+/** El Trazacaminos llega con el marcador `{NICKNAME}`: se nombra con su vía, porque hay uno por vía. */
+function characterName(name: string | null, path: PathId | null): string | null {
+  if (name === null) return null;
+  const shown = displayName(name);
+  return shown !== name && path ? `${shown} (${PATHS[path].label})` : shown;
+}
+
 function lookup<T extends string>(table: Record<string, T>, value: string | null, what: string): T | null {
   if (value === null) return null;
   const found = Object.hasOwn(table, value) ? table[value] : undefined;
@@ -182,6 +191,7 @@ export function toPlayerCharacter(value: unknown): PlayerCharacter | null {
   const relics = v.reliquias.map(toRelic);
   if (relics.some((r) => r === null)) return null;
 
+  const path = lookup<PathId>(PATH_FROM_API, v.via, "Vía");
   const imagen = isRecord(v.imagen) ? v.imagen : null;
   return {
     id: v.characterId,
@@ -191,9 +201,9 @@ export function toPlayerCharacter(value: unknown): PlayerCharacter | null {
     createdAt: v.creadoEn,
     updatedAt: v.actualizadoEn,
     noData: v.sinDatos,
-    name: v.nombre,
+    name: characterName(v.nombre, path),
     rarity: v.rareza,
-    path: lookup<PathId>(PATH_FROM_API, v.via, "Vía"),
+    path,
     element: lookup<ElementId>(ELEMENT_FROM_API, v.elemento, "Elemento"),
     icon: imagen && typeof imagen.icono === "string" ? assetUrl(imagen.icono) : null,
     // `vista` es el retrato de medio cuerpo; `retrato` es la ilustración completa, ilegible en este tamaño.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { Fragment, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { PAGE_HEADER_CLASS } from "../../../core/components/filters/PageHeader";
 import { Notice, type NoticeTone } from "../../../core/components/Notice";
 import { SkyOrbits } from "../../../core/components/SkyOrbits";
@@ -78,6 +78,9 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
   const [message, setMessage] = useState<Message | null>(null);
   const [retryAt, setRetryAt] = useState<string | null>(null);
   const [target, setTarget] = useState<PlayerCharacter | null>(null);
+  // El aviso de una baja ocupa el lugar de la tarjeta: arriba de la lista la empujaría.
+  const [removedNote, setRemovedNote] = useState<{ index: number; text: string } | null>(null);
+  const removedNoteRef = useRef<HTMLLIElement>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -91,6 +94,7 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
   async function sync() {
     setBusy("sync");
     setMessage(null);
+    setRemovedNote(null);
     const result = await syncCharactersAction("mis-personajes");
     setBusy(null);
     if (!result.ok) {
@@ -121,20 +125,20 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
     const kind = removalKind(target, syncedAt);
     setRemoved((current) => new Set(current).add(target.id));
     setTarget(null);
-    setMessage({
-      tone: "ok",
-      text:
-        kind === "returns"
-          ? `Quitamos a ${removedName}. Si todavía está en tu vitrina del juego, vuelve en la próxima sincronización.`
-          : `Quitamos a ${removedName}.`,
-    });
-    // La tarjeta con el foco se fue: el foco pasa al título de la lista, ya con la lista nueva.
-    window.setTimeout(() => headingRef.current?.focus(), 0);
+    const text =
+      kind === "returns"
+        ? `Quitamos a ${removedName}. Si todavía está en tu vitrina del juego, vuelve en la próxima sincronización.`
+        : `Quitamos a ${removedName}.`;
+    const last = visible.length === 1;
+    setMessage(last ? { tone: "ok", text } : null);
+    setRemovedNote(last ? null : { index: visible.findIndex((c) => c.id === target.id), text });
+    // La tarjeta con el foco se fue: el foco pasa al aviso que la reemplaza, sin mover la pantalla.
+    window.setTimeout(() => (removedNoteRef.current ?? headingRef.current)?.focus({ preventScroll: true }), 0);
     refresh();
   }
 
   const syncBlock = acct && (
-    <section aria-label="Sincronización" className="flex flex-col gap-3">
+    <section aria-label="Sincronización" className="flex w-full flex-col gap-3 lg:max-w-xl">
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-mono text-sm text-soft">UID {acct.uid}</span>
         <span className="text-sm text-mute">
@@ -196,19 +200,24 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
         <h2 ref={headingRef} tabIndex={-1} className="-mb-2 font-display text-lg font-semibold outline-none">
           Guardados
         </h2>
-        <ul className="flex flex-col gap-3.5">
-          {visible.map((character) => (
-            <CharacterCard
-              key={character.id}
-              character={character}
-              gone={isGoneFromShowcase(character, syncedAt)}
-              onRemove={(item, button) => {
-                opener.current = button;
-                setRemoveError(null);
-                setTarget(item);
-              }}
-            />
+        <ul className="grid gap-3.5 lg:grid-cols-2">
+          {visible.map((character, index) => (
+            <Fragment key={character.id}>
+              {removedNote?.index === index && <RemovedNote ref={removedNoteRef} text={removedNote.text} />}
+              <CharacterCard
+                character={character}
+                gone={isGoneFromShowcase(character, syncedAt)}
+                onRemove={(item, button) => {
+                  opener.current = button;
+                  setRemoveError(null);
+                  setTarget(item);
+                }}
+              />
+            </Fragment>
           ))}
+          {removedNote && removedNote.index >= visible.length && (
+            <RemovedNote ref={removedNoteRef} text={removedNote.text} />
+          )}
         </ul>
         <EnkaCredit />
       </>
@@ -220,7 +229,7 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
   return (
     <div className="relative isolate flex flex-1 flex-col overflow-clip">
       <SkyOrbits />
-      <main className="mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-8 pb-16 sm:pt-12">
+      <main className="mx-auto w-full max-w-3xl min-w-0 flex-1 lg:max-w-5xl px-4 pt-8 pb-16 sm:pt-12">
         <header className={PAGE_HEADER_CLASS}>
           <div className="min-w-0">
             <h1 className="font-display text-[clamp(1.8rem,6vw,2.6rem)] leading-[1.1] font-semibold tracking-[-0.02em]">
@@ -248,6 +257,15 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
         {target && <RemovalText kind={removalKind(target, syncedAt)} name={targetName} />}
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** Aviso en el lugar de la tarjeta que se quitó: la lista no salta y se ve dónde estaba. */
+function RemovedNote({ text, ref }: { text: string; ref: RefObject<HTMLLIElement | null> }) {
+  return (
+    <li ref={ref} tabIndex={-1} className="flex min-h-24 flex-col justify-center border border-dashed border-line-strong p-3 outline-none">
+      <Notice tone="ok">{text}</Notice>
+    </li>
   );
 }
 

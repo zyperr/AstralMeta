@@ -115,6 +115,12 @@ describe("toPlayerCharacters (GET /player-characters)", () => {
     warn.mockRestore();
   });
 
+  it("el Trazacaminos no muestra el marcador del juego: lleva su nombre y su vía", () => {
+    const [pc] =
+      toPlayerCharacters({ personajes: [characterApi({ characterId: 8005, varianteId: 8005, nombre: "{NICKNAME}", via: "Shaman" })] }) ?? [];
+    expect(pc.name).toBe("Trazacaminos (Armonía)");
+  });
+
   it("una imagen de otro origen no llega a la pantalla", () => {
     const [pc] =
       toPlayerCharacters({

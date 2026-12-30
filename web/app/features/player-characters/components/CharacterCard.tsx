@@ -33,11 +33,11 @@ export function CharacterCard({ character, gone, onRemove }: CharacterCardProps)
   ].join(" · ");
 
   return (
-    <li className="relative has-[[aria-expanded=true]]:z-20">
-      <ChamferFrame interactive>
+    <li className="relative min-w-0 has-[[aria-expanded=true]]:z-20">
+      <ChamferFrame interactive className="h-full">
         <Link
           href={ROUTES.misPersonaje(character.id)}
-          className={`relative flex items-center gap-3.5 p-3 pr-[4.5rem] ${FOCUS_RING}`}
+          className={`relative flex h-full items-center gap-3.5 p-3 pr-[4.5rem] ${FOCUS_RING}`}
         >
           <CatalogImage src={character.icon} size={72} />
           <span className="flex min-w-0 flex-1 flex-col items-start gap-1">

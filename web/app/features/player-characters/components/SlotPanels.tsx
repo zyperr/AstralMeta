@@ -11,6 +11,7 @@ import type {
   PlayerRelic,
   PlayerStat,
 } from "../interfaces/player-character.interface";
+import { upgradesText } from "../utils/player-character.utils";
 import { formatStatValue, statLabel } from "../utils/stat-format";
 import { buildTraceTree } from "../utils/trace-tree";
 import { CatalogImage } from "./CatalogImage";
@@ -90,7 +91,7 @@ export function RelicPanel({ relic }: { relic: PlayerRelic | undefined }) {
               <StatLine
                 key={sub.affixId}
                 stat={sub}
-                note={`${sub.count} ${sub.count === 1 ? "mejora" : "mejoras"}`}
+                note={upgradesText(sub.count)}
               />
             ))}
           </ul>

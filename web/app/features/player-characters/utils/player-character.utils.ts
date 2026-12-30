@@ -137,6 +137,13 @@ export function removalKind(
   return isGoneFromShowcase(character, syncedAt) ? "gone" : "returns";
 }
 
+/** Mejoras de un substat como las cuenta el juego: la aparición inicial no es una mejora. */
+export function upgradesText(count: number): string {
+  const upgrades = Math.max(0, count - 1);
+  if (upgrades === 0) return "Sin mejoras";
+  return upgrades === 1 ? "1 mejora" : `${upgrades} mejoras`;
+}
+
 /** Título de una tarjeta; sin datos del catálogo, el aviso y el id (nunca se inventa un nombre). */
 export function displayName(character: Pick<PlayerCharacter, "name" | "id">): { title: string; subtitle: string | null } {
   return character.name

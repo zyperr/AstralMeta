@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   characterCounts,
   displayName,
+  upgradesText,
   outcomeMessage,
   removalKind,
   sourceCounts,
@@ -204,5 +205,17 @@ describe("latestInstant: hasta cuándo se espera", () => {
     expect(latestInstant(null, "2026-12-30T14:07:00.000Z")).toBe("2026-12-30T14:07:00.000Z");
     expect(latestInstant("2026-12-30T14:07:00.000Z", null)).toBe("2026-12-30T14:07:00.000Z");
     expect(latestInstant(null, null)).toBeNull();
+  });
+});
+
+describe("upgradesText: mejoras de un substat", () => {
+  // Enka cuenta la aparición del substat como la primera; el juego solo cuenta las mejoras posteriores.
+  it.each([
+    [1, "Sin mejoras"],
+    [2, "1 mejora"],
+    [3, "2 mejoras"],
+    [6, "5 mejoras"],
+  ])("%i apariciones: %s", (count, text) => {
+    expect(upgradesText(count)).toBe(text);
   });
 });

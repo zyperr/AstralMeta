@@ -75,7 +75,7 @@ export function SyncHint({ id, waitUntil }: SyncHintProps) {
             .
           </>
         ) : (
-          "Trae de Enka los personajes que mostrás en el juego. Se puede una vez por minuto."
+          "Trae de Enka los personajes que mostrás en el juego. Si recién cambiaste tu vitrina, esperá unos 3 minutos: Enka tarda en enterarse."
         )}
       </span>
     </p>
