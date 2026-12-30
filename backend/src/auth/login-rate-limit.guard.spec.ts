@@ -72,7 +72,7 @@ describe('LoginRateLimitGuard', () => {
       HttpStatus.TOO_MANY_REQUESTS,
     );
     expect((fallo as HttpException).message).toBe(
-      'Demasiados intentos. Inténtalo de nuevo en unos segundos.',
+      'Demasiados intentos. Probá de nuevo en unos segundos.',
     );
     expect(setHeader).toHaveBeenCalledWith('Retry-After', '17');
   });

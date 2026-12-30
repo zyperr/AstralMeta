@@ -1,5 +1,12 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { normalizeEmail } from '../../users/utils/normalize-email.js';
 
 export class LoginDto {
@@ -15,4 +22,9 @@ export class LoginDto {
   @IsNotEmpty({ message: 'password es obligatoria' })
   @IsString({ message: 'password debe ser un texto' })
   password: string;
+
+  // "Recordarme" (R20): la sesión dura 30 días, salvo para un admin (R38).
+  @IsOptional()
+  @IsBoolean({ message: 'recordar debe ser verdadero o falso' })
+  recordar?: boolean;
 }

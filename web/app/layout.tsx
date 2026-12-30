@@ -3,6 +3,7 @@ import { Instrument_Sans, Sora } from "next/font/google";
 import { BottomNav } from "./core/components/BottomNav";
 import { SiteChrome } from "./core/components/SiteChrome";
 import { SiteHeader } from "./core/components/SiteHeader";
+import { AccountMenu } from "./features/auth/components/AccountMenu";
 import { SearchNavButton } from "./features/search/components/SearchNavButton";
 import { SearchProvider } from "./features/search/components/SearchProvider";
 import { SearchTrigger } from "./features/search/components/SearchTrigger";
@@ -43,7 +44,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Saltar al contenido
           </a>
           <SiteChrome
-            header={<SiteHeader actions={<SearchTrigger />} />}
+            header={
+              <SiteHeader
+                actions={
+                  <>
+                    <SearchTrigger />
+                    <AccountMenu />
+                  </>
+                }
+              />
+            }
             bottomNav={<BottomNav searchAction={<SearchNavButton />} />}
           >
             {children}

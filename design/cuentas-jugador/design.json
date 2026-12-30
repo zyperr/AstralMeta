@@ -1,0 +1,10 @@
+{
+  "title": "Cuentas de jugador (US-24, T7)",
+  "brief": "Pantallas web de la US-24: /ingresar (email y contraseña, Recordarme, Google y Discord, errores de ?error=), /registro en una sola página con dos pasos (datos con disponibilidad del nombre en vivo; código de 6 dígitos con reenvío en espera), /registro/usuario tras Google o Discord, /recuperar, /cuenta (email, nombre con la regla de 30 días, métodos vinculados, contraseña, borrado con 14 días de gracia) y el encabezado (Ingresar, menú del usuario, Panel para admin). Composición de marcos móviles de 390 px y un marco de escritorio de /ingresar, con la paleta y el lenguaje visual de AstralMeta y textos en voseo.",
+  "feature": "odd/tasks/us-24-cuentas-jugador.md",
+  "artboards": [
+    { "file": "01-panel-cortado.html", "title": "Panel cortado", "tradeoff": "Reutiliza el AuthCard actual: la más barata y coherente con el login admin; en escritorio deja mucho vacío, los proveedores quedan debajo del email y /cuenta es un panel largo", "width": 1440, "height": 1100 },
+    { "file": "02-proveedores-primero.html", "title": "Proveedores primero", "tradeoff": "Google y Discord arriba, pantallas completas con acción fija al pulgar y /cuenta en pestañas: la más rápida con proveedor; el email baja, la barra fija compite con el teclado y las pestañas esconden Borrar cuenta", "width": 1440, "height": 1100 },
+    { "file": "03-filas-y-hojas.html", "title": "Filas y hojas", "tradeoff": "Pasos en acordeón y /cuenta como lista de filas con ediciones en hojas inferiores: escanea mejor y aísla cada cambio; más piezas que construir (foco atrapado, Escape) y menos presencia de marca", "width": 1440, "height": 1100 }
+  ]
+}

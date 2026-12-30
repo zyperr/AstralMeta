@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  ForbiddenException,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
@@ -15,11 +16,21 @@ const usuario = {
   id: randomUUID(),
   email: 'ana@ejemplo.com',
   password_hash: 'hash-guardado',
-  role: 'admin' as const,
+  username: 'ana' as string | null,
+  email_verified_at: new Date('2026-01-01T00:00:00Z') as Date | null,
+  role: 'admin' as 'admin' | 'user',
   is_active: true,
   token_version: 4,
 };
-const publico = { id: usuario.id, email: usuario.email, role: usuario.role };
+const publico = {
+  id: usuario.id,
+  email: usuario.email,
+  role: usuario.role,
+  username: usuario.username,
+  borradoProgramadoPara: null,
+};
+const OCHO_HORAS = 8 * 60 * 60;
+const TREINTA_DIAS = 30 * 24 * 60 * 60;
 const credenciales = new UnauthorizedException(
   'Email o contraseña incorrectos',
 );
@@ -81,11 +92,64 @@ describe('AuthService.iniciarSesion', () => {
     await expect(entrar(servicio)).resolves.toEqual({
       token: 'token-firmado',
       usuario: publico,
+      duracionSegundos: OCHO_HORAS,
     });
     expect(passwords.verify).toHaveBeenCalledWith('clave', 'hash-guardado');
     expect(users.recordLogin).toHaveBeenCalledWith(usuario.id);
-    expect(tokens.firmar).toHaveBeenCalledWith(usuario.id, 4);
+    expect(tokens.firmar).toHaveBeenCalledWith(usuario.id, 4, OCHO_HORAS);
   });
+
+  it('una cuenta sin verificar con la contraseña correcta responde 403 sin registrar el ingreso (R5)', async () => {
+    const { servicio, users, tokens } = preparar();
+    users.findByEmailWithPassword.mockResolvedValue({
+      ...usuario,
+      role: 'user',
+      email_verified_at: null,
+    });
+
+    const error = await entrar(servicio).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ForbiddenException);
+    expect((error as ForbiddenException).getResponse()).toEqual({
+      message: 'Tenés que verificar tu email antes de ingresar.',
+      codigo: 'email_no_verificado',
+    });
+    expect(users.recordLogin).not.toHaveBeenCalled();
+    expect(tokens.firmar).not.toHaveBeenCalled();
+  });
+
+  it('una cuenta sin verificar con la contraseña incorrecta da el 401 de siempre', async () => {
+    const { servicio, users, passwords } = preparar();
+    users.findByEmailWithPassword.mockResolvedValue({
+      ...usuario,
+      email_verified_at: null,
+    });
+    passwords.verify.mockResolvedValue(false);
+
+    await expect(entrar(servicio)).rejects.toThrow(credenciales);
+  });
+
+  it.each([
+    ['user', true, TREINTA_DIAS],
+    ['user', false, OCHO_HORAS],
+    ['admin', true, OCHO_HORAS],
+    ['admin', false, OCHO_HORAS],
+  ] as const)(
+    'un %s con recordar=%s firma una sesión de %i segundos (R20, R38)',
+    async (role, recordar, segundos) => {
+      const { servicio, users, tokens } = preparar();
+      users.findByEmailWithPassword.mockResolvedValue({ ...usuario, role });
+
+      const sesion = await servicio.iniciarSesion(
+        usuario.email,
+        'clave',
+        recordar,
+      );
+
+      expect(sesion.duracionSegundos).toBe(segundos);
+      expect(tokens.firmar).toHaveBeenCalledWith(usuario.id, 4, segundos);
+    },
+  );
 
   it('sin usuario compara igual contra un hash bcrypt de costo 12', async () => {
     const { servicio, users, passwords } = preparar();
@@ -194,11 +258,23 @@ describe('AuthService.validarSesion', () => {
     users.findSessionState.mockResolvedValue({ ...usuario, role: 'user' });
 
     await expect(servicio.validarSesion('t')).resolves.toEqual({
-      usuario: { ...publico, role: 'user' },
+      usuario: { ...publico, role: 'user', username: 'ana' },
       sesion: { jti: 'un-jti', exp: expect.any(Number) },
     });
     expect(redis.existe).toHaveBeenCalledWith('auth:deny:un-jti');
     expect(users.findSessionState).toHaveBeenCalledWith(usuario.id);
+  });
+
+  it('informa la fecha del borrado definitivo durante la gracia (R31)', async () => {
+    const { servicio, users } = preparar();
+    users.findSessionState.mockResolvedValue({
+      ...usuario,
+      deletion_scheduled_at: new Date('2027-01-10T12:00:00Z'),
+    });
+
+    const { usuario: visto } = await servicio.validarSesion('t');
+
+    expect(visto.borradoProgramadoPara).toBe('2027-01-24T12:00:00.000Z');
   });
 
   it('rechaza un token anulado sin consultar la base', async () => {
@@ -278,5 +354,41 @@ describe('AuthService.cerrarSesion', () => {
     await expect(
       servicio.cerrarSesion({ jti: 'un-jti', exp: 1_000_100 }),
     ).rejects.toThrow(ServiceUnavailableException);
+  });
+});
+
+describe('AuthService.reemitirSesion (R28)', () => {
+  it('firma con la versión vigente y el tiempo que le quedaba a la sesión', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
+    try {
+      const { servicio, users, tokens } = preparar();
+      users.findSessionState.mockResolvedValue({
+        ...usuario,
+        token_version: 5,
+      });
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+
+      await expect(
+        servicio.reemitirSesion(usuario.id, { jti: 'j', exp }),
+      ).resolves.toEqual({ token: 'token-firmado', duracionSegundos: 3600 });
+      expect(tokens.firmar).toHaveBeenCalledWith(usuario.id, 5, 3600);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('una cuenta desactivada o borrada da 401 sin firmar', async () => {
+    const { servicio, users, tokens } = preparar();
+    users.findSessionState.mockResolvedValue({ ...usuario, is_active: false });
+
+    await expect(
+      servicio.reemitirSesion(usuario.id, { jti: 'j', exp: 1 }),
+    ).rejects.toThrow(sesionInvalida);
+    users.findSessionState.mockResolvedValue(null);
+    await expect(
+      servicio.reemitirSesion(usuario.id, { jti: 'j', exp: 1 }),
+    ).rejects.toThrow(sesionInvalida);
+    expect(tokens.firmar).not.toHaveBeenCalled();
   });
 });

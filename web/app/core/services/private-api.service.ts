@@ -5,7 +5,7 @@ import { SESSION_COOKIE } from "../utils/session-cookie";
 const TIMEOUT_MS = 10_000;
 
 export interface PrivateRequest {
-  method: "GET" | "POST" | "PUT";
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   token?: string;
   body?: unknown;
   headers?: Record<string, string>;

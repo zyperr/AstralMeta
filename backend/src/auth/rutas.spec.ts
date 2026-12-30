@@ -11,6 +11,7 @@ import { RolesGuard } from './roles.guard.js';
 /** Los GET que no exigen sesión (R15). */
 const GET_PUBLICOS = [
   'GET /',
+  'GET /auth/username-available',
   'GET /builds/main-stat-options',
   'GET /characters',
   'GET /characters/:id',
@@ -56,6 +57,33 @@ const SOLO_SESION_ADMIN = [
 
 const LOGIN = 'POST /auth/login';
 const LOGOUT = 'POST /auth/logout';
+
+/**
+ * Escrituras sin sesión: login, registro con email, contraseña olvidada y
+ * Google/Discord (US-24). El inicio para vincular comprueba la sesión adentro.
+ */
+const ESCRITURAS_PUBLICAS = [
+  LOGIN,
+  'POST /auth/oauth/:provider/callback',
+  'POST /auth/oauth/:provider/start',
+  'POST /auth/oauth/complete',
+  'POST /auth/password/forgot',
+  'POST /auth/password/reset',
+  'POST /auth/register',
+  'POST /auth/verify-email',
+  'POST /auth/verify-email/resend',
+];
+/** La cuenta del jugador (US-24, T6): exigen sesión, de cualquier rol. */
+const ESCRITURAS_DE_LA_CUENTA = [
+  'DELETE /account/identities/:provider',
+  'DELETE /account/password',
+  'PATCH /account/username',
+  'POST /account/confirm',
+  'POST /account/delete',
+  'POST /account/delete/cancel',
+  'POST /account/password/codigo',
+  'PUT /account/password',
+];
 const LECTURAS = ['GET', 'HEAD', 'OPTIONS'];
 
 type Ruta = {
@@ -166,22 +194,46 @@ describe('rutas registradas en AppModule', () => {
     );
   });
 
-  it('solo el login puede escribir sin sesión', () => {
+  it('solo el login, el registro, la contraseña olvidada y OAuth pueden escribir sin sesión', () => {
     const escriturasPublicas = rutas
       .filter((r) => !LECTURAS.includes(r.metodo) && r.publica)
-      .map((r) => r.nombre);
+      .map((r) => r.nombre)
+      .sort();
 
-    expect(escriturasPublicas).toEqual([LOGIN]);
+    expect(escriturasPublicas).toEqual([...ESCRITURAS_PUBLICAS].sort());
   });
 
-  it('toda escritura salvo login y logout exige el rol admin', () => {
+  it('toda escritura salvo login, registro, logout y la cuenta exige el rol admin', () => {
     const sinAdmin = rutas
       .filter((r) => !LECTURAS.includes(r.metodo))
-      .filter((r) => r.nombre !== LOGIN && r.nombre !== LOGOUT)
+      .filter((r) => !ESCRITURAS_PUBLICAS.includes(r.nombre))
+      .filter((r) => !ESCRITURAS_DE_LA_CUENTA.includes(r.nombre))
+      .filter((r) => r.nombre !== LOGOUT)
       .filter((r) => r.roles?.join() !== 'admin')
       .map((r) => r.nombre);
 
     expect(sinAdmin).toEqual([]);
+  });
+
+  it('la cuenta exige sesión de cualquier rol, sin API key', () => {
+    const cuenta = rutas.filter((r) =>
+      r.nombre.split(' ')[1].startsWith('/account'),
+    );
+
+    expect(
+      cuenta
+        .filter((r) => !LECTURAS.includes(r.metodo))
+        .map((r) => r.nombre)
+        .sort(),
+    ).toEqual([...ESCRITURAS_DE_LA_CUENTA].sort());
+    expect(cuenta.map((r) => r.nombre)).toContain('GET /account');
+    for (const ruta of cuenta) {
+      expect(ruta).toMatchObject({
+        publica: false,
+        roles: undefined,
+        aceptaApiKey: false,
+      });
+    }
   });
 
   it('solo los sync aceptan la API key', () => {

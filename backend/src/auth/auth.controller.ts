@@ -11,13 +11,13 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
-import { COOKIE_SESION, DURACION_SESION_SEGUNDOS } from './auth.constants.js';
+import { COOKIE_SESION } from './auth.constants.js';
 import { AuthService } from './auth.service.js';
 import type { RequestAutenticada } from './auth.types.js';
 import { LoginDto } from './dto/login.dto.js';
 import { LoginRateLimitGuard } from './login-rate-limit.guard.js';
 import { Public } from './public.decorator.js';
-import { opcionesCookieSesion } from './session-cookie.js';
+import { emitirCookieSesion, opcionesCookieSesion } from './session-cookie.js';
 
 @Controller('auth')
 export class AuthController {
@@ -31,14 +31,15 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
-    @Body() { email, password }: LoginDto,
+    @Body() { email, password, recordar }: LoginDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { token, usuario } = await this.auth.iniciarSesion(email, password);
-    response.cookie(COOKIE_SESION, token, {
-      ...opcionesCookieSesion(this.config),
-      maxAge: DURACION_SESION_SEGUNDOS * 1000,
-    });
+    const { token, usuario, duracionSegundos } = await this.auth.iniciarSesion(
+      email,
+      password,
+      recordar,
+    );
+    emitirCookieSesion(response, this.config, token, duracionSegundos);
     return usuario;
   }
 

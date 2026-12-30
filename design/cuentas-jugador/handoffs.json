@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-proveedores-primero.html",
+  "handoffs": {
+    "02-proveedores-primero.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-29T05:50:54.982Z",
+      "startedAt": "2026-12-29T05:50:58.230Z",
+      "implementedAt": "2026-12-30T02:46:15.943Z",
+      "feature": "odd/tasks/us-24-cuentas-jugador.md",
+      "previewUrl": "http://localhost:4000/ingresar"
+    }
+  }
+}

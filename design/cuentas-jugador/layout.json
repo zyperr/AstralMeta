@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 14
+    },
+    "01-panel-cortado.html": {
+      "x": 1520,
+      "y": 14
+    },
+    "02-proveedores-primero.html": {
+      "x": 2472,
+      "y": 57
+    },
+    "03-filas-y-hojas.html": {
+      "x": 4560,
+      "y": 14
+    }
+  }
+}

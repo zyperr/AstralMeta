@@ -47,11 +47,32 @@ La variable es solo para tests: no va en el `.env` y nunca debe apuntar al Redis
   producción son necesarias: `CLIENT_IP_HEADER` nombra un header que la plataforma sobrescribe siempre
   (`x-real-ip`, `x-vercel-forwarded-for`), nunca `x-forwarded-for`, y Next no debe ser accesible sin ese proxy.
 - Administradores: `pnpm admin:usuario --help`. Compila el backend, así que puede reiniciar un `pnpm dev` abierto.
+  Subcomandos: `crear` (`--usuario <nombre>` obligatorio con el rol `user`, opcional con `--rol admin`), `usuario`
+  (`--email x --usuario nombre`: asigna o cambia el nombre de usuario con las reglas de 3 a 20 caracteres `a-z 0-9 _ -`
+  y los reservados, sin la espera de 30 días de la web; así se le da nombre a los admins anteriores a la US-24), `clave`,
+  `rol` (`--rol user` sobre una cuenta sin nombre falla antes de escribir: asignale uno primero con `usuario`),
+  `activar` y `desactivar`. La contraseña siempre se pide de forma interactiva (12 caracteres o más, con una mayúscula,
+  un número y un carácter especial).
+- Borrado de cuentas (US-24): el backend corre todos los días a las 03:00 (hora del servidor, `@nestjs/schedule`) una
+  tarea que borra las cuentas `user` con el borrado pedido hace más de 14 días y registra cuántas borró en el log.
 - `DIMBREATH_CACHE_DIR` (vacío = `backend/.cache/dimbreath`) y `DIMBREATH_CACHE_TTL_MINUTES` (60; `0` la desactiva):
   caché en disco de las descargas de Dimbreath para evitar el HTTP 429 de GitLab al sincronizar; la copia
   vencida sirve de respaldo si GitLab falla. Para forzar datos nuevos, borrá `backend/.cache`.
 - `CLOUDINARY_URL` (opcional, `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`, del dashboard de Cloudinary en Settings -> API Keys):
   el sync de dominios sube ahí las imágenes de enemigos. Sin ella el sync no falla y usa la imagen de la wiki de Fandom.
+- `RESEND_API_KEY` y `EMAIL_FROM` (US-24, opcionales en local): envío de emails con Resend. Sin `RESEND_API_KEY`,
+  fuera de producción el email (con el código) se escribe en el log del backend; en producción da 503. Sin dominio
+  verificado en Resend solo se puede enviar al email del dueño de la cuenta y `EMAIL_FROM` debe ser
+  `onboarding@resend.dev`.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` y
+  `OAUTH_REDIRECT_BASE_URL` (US-24, `.env` de la raíz, opcionales en local): ingreso con Google y Discord. Si falta
+  alguna de un proveedor, sus rutas dan 503 "El ingreso con Google no está disponible." y el resto sigue andando.
+  `OAUTH_REDIRECT_BASE_URL` es la URL de la web (`http://localhost:4000` en local); la API arma con ella las URIs de
+  retorno, que hay que registrar tal cual en cada consola: `http://localhost:4000/api/auth/oauth/google/callback`
+  (Google Cloud, cliente OAuth "Aplicación web", scopes `openid email`) y
+  `http://localhost:4000/api/auth/oauth/discord/callback` (Discord Developer Portal, OAuth2 → Redirects; scopes
+  `identify email`). Debe coincidir con `NEXT_PUBLIC_SITE_URL` de la web. Los route handlers de Next
+  (`web/app/api/auth/oauth/`) llaman a la API con `API_URL`; el navegador nunca habla con la API.
 - `web/.env.local` (`cp web/.env.example web/.env.local`): `API_URL=http://localhost:3000/` (con barra final).
 - Si agregás una variable, sumala también al `.env.example` correspondiente. Nunca escribas
   contraseñas en `docker-compose.yml`, el README ni los ejemplos.
