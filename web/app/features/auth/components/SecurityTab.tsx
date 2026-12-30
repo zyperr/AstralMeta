@@ -221,7 +221,7 @@ function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
           {error}
         </Notice>
       )}
-      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-5">
         {hasPassword ? (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="contrasena-actual" className={LABEL_CLASS}>

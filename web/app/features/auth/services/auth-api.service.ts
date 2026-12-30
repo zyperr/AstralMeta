@@ -53,9 +53,9 @@ export const requestRegister = (
   requestHeaders: Headers,
 ) => publicPost("auth/register", datos, requestHeaders);
 
-/** Paso 2: el código y la contraseña vigente de la cuenta pendiente (R7). Abre sesión. */
+/** Paso 2: el código, la contraseña vigente de la cuenta pendiente (R7) y el nombre elegido. Abre sesión. */
 export const requestVerifyEmail = (
-  datos: { email: string; codigo: string; password: string },
+  datos: { email: string; codigo: string; password: string; username: string },
   requestHeaders: Headers,
 ) => publicPost("auth/verify-email", datos, requestHeaders);
 

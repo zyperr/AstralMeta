@@ -22,4 +22,10 @@ export class VerifyEmailDto {
   @IsNotEmpty({ message: 'password es obligatoria' })
   @IsString({ message: 'password debe ser un texto' })
   password: string;
+
+  // El nombre elegido: se reserva recién acá (R6). El formato lo valida el servicio.
+  @MaxLength(64, { message: 'username no puede superar los 64 caracteres' })
+  @IsNotEmpty({ message: 'username es obligatorio' })
+  @IsString({ message: 'username debe ser un texto' })
+  username: string;
 }

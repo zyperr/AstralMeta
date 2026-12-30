@@ -15,6 +15,7 @@ import {
   registroReducer,
   safeNext,
   sanitizeCode,
+  usernameSubmitError,
 } from "./registro.flow";
 
 describe("cooldownLeft (Reenviar código)", () => {
@@ -246,5 +247,19 @@ describe("isKeyboardOpen (barra de acción fija)", () => {
     [800, 420, true],
   ])("alto %i y visible %i: teclado abierto %s", (layout, visual, open) => {
     expect(isKeyboardOpen(layout, visual)).toBe(open);
+  });
+});
+
+describe("usernameSubmitError (nombre en el paso del código)", () => {
+  const rechazado = { nombre: "nadia", motivo: "Ese nombre de usuario ya está en uso" };
+
+  it("muestra el motivo de la API solo para el nombre rechazado", () => {
+    expect(usernameSubmitError(" Nadia ", false, rechazado)).toBe(rechazado.motivo);
+    expect(usernameSubmitError("nadia_2", true, rechazado)).toBeNull();
+  });
+
+  it("el problema de formato aparece recién al intentar enviar", () => {
+    expect(usernameSubmitError("", false, null)).toBeNull();
+    expect(usernameSubmitError("", true, null)).toBe("El nombre de usuario debe tener entre 3 y 20 caracteres");
   });
 });

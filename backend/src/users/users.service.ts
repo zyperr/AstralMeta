@@ -203,13 +203,21 @@ export class UsersService {
   /**
    * `true` solo para quien la verificó: una cuenta se verifica una vez. Exige
    * el hash que se comparó: si otro registro lo reemplazó mientras tanto (R7),
-   * no se verifica.
+   * no se verifica. En el mismo UPDATE guarda el nombre elegido (ya
+   * normalizado): recién acá queda reservado (R6). Si otra cuenta lo tomó
+   * antes, la restricción única da 409 y sigue pendiente.
    */
-  async marcarVerificado(id: string, password_hash: string): Promise<boolean> {
+  async marcarVerificado(
+    id: string,
+    password_hash: string,
+    username: string,
+  ): Promise<boolean> {
+    const motivo = motivoUsernameInvalido(username);
+    if (motivo) throw new BadRequestException(motivo);
     const { affected } = await this.write(() =>
       this.userRepo.update(
         { id, email_verified_at: IsNull(), password_hash },
-        { email_verified_at: NOW },
+        { username, email_verified_at: NOW },
       ),
     );
     return affected === 1;

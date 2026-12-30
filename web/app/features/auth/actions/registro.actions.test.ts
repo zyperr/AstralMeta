@@ -118,9 +118,9 @@ describe("registerAction (paso 1)", () => {
 });
 
 describe("verifyEmailAction (paso 2)", () => {
-  const datos = { email: "nadia@correo.com", codigo: "123456", password: PASSWORD };
+  const datos = { email: "nadia@correo.com", codigo: "123456", password: PASSWORD, username: "Nadia_Ice" };
 
-  it("envía email, código y contraseña, emite la sesión y entra (R7)", async () => {
+  it("envía email, código, contraseña y nombre, emite la sesión y entra (R7)", async () => {
     fetchMock.mockResolvedValue(withSession());
 
     await expect(verifyEmailAction(form(datos))).rejects.toThrow("REDIRECT /");
@@ -129,7 +129,7 @@ describe("verifyEmailAction (paso 2)", () => {
       {
         url: "http://api.test/auth/verify-email",
         method: "POST",
-        body: { email: "nadia@correo.com", codigo: "123456", password: PASSWORD },
+        body: { email: "nadia@correo.com", codigo: "123456", password: PASSWORD, username: "Nadia_Ice" },
       },
     ]);
     expect(store.set).toHaveBeenCalledExactlyOnceWith(issued);
@@ -149,6 +149,24 @@ describe("verifyEmailAction (paso 2)", () => {
       error: "El código es incorrecto o venció. Pedí uno nuevo.",
     });
     expect(store.set).not.toHaveBeenCalled();
+  });
+
+  it("un 409 marca que hay que elegir otro nombre", async () => {
+    fetchMock.mockResolvedValue(Response.json({ message: "Ese nombre de usuario ya está en uso" }, { status: 409 }));
+    expect(await verifyEmailAction(form(datos))).toEqual({
+      ok: false,
+      error: "Ese nombre de usuario ya está en uso",
+      codigo: "username_en_uso",
+    });
+    expect(store.set).not.toHaveBeenCalled();
+  });
+
+  it("sin nombre no llama a la API", async () => {
+    expect(await verifyEmailAction(form({ ...datos, username: " " }))).toEqual({
+      ok: false,
+      error: "Elegí un nombre de usuario.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("un 200 sin cookie es una falla de la API", async () => {

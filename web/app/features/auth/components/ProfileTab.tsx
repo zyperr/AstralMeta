@@ -71,7 +71,7 @@ export function ProfileTab({ account }: { account: Account }) {
             Podés volver a cambiar el nombre de usuario a partir del {lockedUntil}.
           </Notice>
         ) : (
-          <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+          <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-5">
             <UsernameField
               id="perfil-usuario"
               value={username}

@@ -98,8 +98,16 @@ const registrar = (
     ip,
   );
 
-const verificar = (correo: string, codigo: string, password = CLAVE, ip = IP) =>
-  servicio.verificar(correo, codigo, password, ip);
+const verificar = (
+  correo: string,
+  codigo: string,
+  password = CLAVE,
+  ip = IP,
+  username = 'Ana_01',
+) => servicio.verificar(correo, codigo, password, username, ip);
+
+/** Nombre provisorio de una cuenta pendiente: el elegido no se guarda. */
+const PROVISORIO = /^usuario-[0-9a-f]{12}$/;
 
 const restablecer = (
   correo: string,
@@ -179,26 +187,27 @@ const estado = () =>
     enviados: email.enviados,
   });
 
-/** Igual que `estado`, sin el contador de intentos por IP. */
+/** Igual que `estado`, sin los contadores de intentos y de nombres por IP. */
 const estadoSinIntentosIp = () => {
   const { contadores, ...resto } = estado();
   return {
     ...resto,
     contadores: contadores.filter(
-      ([clave]) => !clave.startsWith('rl:intento:'),
+      ([clave]) =>
+        !clave.startsWith('rl:intento:') && !clave.startsWith('rl:username:'),
     ),
   };
 };
 
 describe('RegistroService.registrar', () => {
-  it('crea la cuenta pendiente con el nombre normalizado y envía el código (R1, R2)', async () => {
+  it('crea la cuenta pendiente con un nombre provisorio y envía el código (R1, R2)', async () => {
     await expect(registrar()).resolves.toBeUndefined();
 
     expect(users.usuarios).toHaveLength(1);
     const [cuenta] = users.usuarios;
     expect(cuenta).toMatchObject({
       email: EMAIL,
-      username: 'ana_01',
+      username: expect.stringMatching(PROVISORIO),
       email_verified_at: null,
       role: 'user',
     });
@@ -233,16 +242,20 @@ describe('RegistroService.registrar', () => {
     expect(email.enviados[0].text).not.toMatch(/^\d{6}$/m);
   });
 
-  it('con un email pendiente reemplaza contraseña y nombre y anula el código anterior (R7)', async () => {
+  it('con un email pendiente reemplaza contraseña y nombre provisorio y anula el código anterior (R7)', async () => {
     await registrar();
     const primero = email.ultimoCodigo(EMAIL);
-    const id = users.usuarios[0].id;
+    const { id, username: anterior } = users.usuarios[0];
     avanzar(61);
 
     await registrar({ password: OTRA_CLAVE, username: 'ana_nueva' });
 
     expect(users.usuarios).toHaveLength(1);
-    expect(users.usuarios[0]).toMatchObject({ id, username: 'ana_nueva' });
+    expect(users.usuarios[0]).toMatchObject({
+      id,
+      username: expect.stringMatching(PROVISORIO),
+    });
+    expect(users.usuarios[0].username).not.toBe(anterior);
     expect(
       await bcrypt.compare(OTRA_CLAVE, users.usuarios[0].password_hash!),
     ).toBe(true);
@@ -286,7 +299,7 @@ describe('RegistroService.registrar', () => {
     avanzar(61);
 
     await expect(registrar({ password: OTRA_CLAVE })).resolves.toBeUndefined();
-    expect(users.usuarios[0].username).toBe('ana_01');
+    expect(users.usuarios[0].username).toMatch(PROVISORIO);
   });
 
   it('responde 409 si el nombre es de otra cuenta, sin escribir ni enviar', async () => {
@@ -648,6 +661,80 @@ describe('RegistroService.verificar', () => {
     );
     expect(codigos.filas).toHaveLength(1);
     expect(users.usuarios[0].email_verified_at).toBeNull();
+  });
+});
+
+describe('RegistroService.verificar: el nombre se reserva al verificar (R6)', () => {
+  const conNombre = (codigo: string, username: string, correo = EMAIL) =>
+    verificar(correo, codigo, CLAVE, IP, username);
+
+  it('guarda el nombre normalizado y lo usa en la sesión', async () => {
+    await registrar();
+
+    await conNombre(email.ultimoCodigo(EMAIL), '  Ana_Final ');
+
+    expect(users.usuarios[0].username).toBe('ana_final');
+    expect(auth.abrirSesion).toHaveBeenCalledWith(
+      expect.objectContaining({ username: 'ana_final' }),
+    );
+  });
+
+  it('un nombre tomado responde 409 sin gastar el código, exista o no la cuenta', async () => {
+    verificada({ email: 'otra@ejemplo.com', username: 'tomado' });
+    await registrar();
+    const codigo = email.ultimoCodigo(EMAIL);
+    const antes = copia(codigos.filas);
+
+    for (const correo of [EMAIL, 'nadie@ejemplo.com', 'otra@ejemplo.com']) {
+      const error = await capturar(conNombre(codigo, 'Tomado', correo));
+      expect(error).toBeInstanceOf(ConflictException);
+      expect(error.message).toBe(USERNAME_EN_USO);
+    }
+    expect(codigos.filas).toEqual(antes);
+    expect(intentosIp('verify_email')).toBe(0);
+    await expect(conNombre(codigo, 'libre_1')).resolves.toBeDefined();
+  });
+
+  it('un nombre inválido responde 400 sin contar ni gastar nada', async () => {
+    await registrar();
+    const antes = estado();
+
+    const error = await capturar(conNombre(email.ultimoCodigo(EMAIL), 'admin'));
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect(error.message).toBe('Ese nombre de usuario está reservado');
+    expect(estado()).toEqual(antes);
+  });
+
+  it('comparte el límite de consulta de nombres por IP', async () => {
+    await registrar();
+    for (let i = 0; i < 30; i++) {
+      await servicio.usernameDisponible(`nombre_${i}`, IP);
+    }
+    const antes = estado();
+
+    const error = await capturar(
+      conNombre(email.ultimoCodigo(EMAIL), 'ana_01'),
+    );
+
+    expect(error).toBeInstanceOf(LimiteExcedidoException);
+    expect(error.message).toBe(DEMASIADAS_CONSULTAS);
+    expect(estado()).toEqual(antes);
+  });
+
+  it('si otro toma el nombre justo antes, responde 409 y la cuenta sigue pendiente', async () => {
+    await registrar();
+    verificada({ email: 'otra@ejemplo.com', username: 'ana_01' });
+    vi.spyOn(users, 'findIdByUsername').mockResolvedValueOnce(null);
+
+    const error = await capturar(
+      conNombre(email.ultimoCodigo(EMAIL), 'ana_01'),
+    );
+
+    expect(error).toBeInstanceOf(ConflictException);
+    expect(error.message).toBe(USERNAME_EN_USO);
+    expect(users.usuarios[0].email_verified_at).toBeNull();
+    expect(auth.abrirSesion).not.toHaveBeenCalled();
   });
 });
 

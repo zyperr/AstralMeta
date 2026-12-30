@@ -81,7 +81,7 @@ export function RecoverFlow() {
       </header>
 
       {paso === 1 ? (
-        <form onSubmit={submitEmail} noValidate className="mt-6 flex min-w-0 flex-col gap-5">
+        <form method="post" onSubmit={submitEmail} noValidate className="mt-6 flex min-w-0 flex-col gap-5">
           {error && (
             <Notice tone="error" id="recuperar-error">
               {error}

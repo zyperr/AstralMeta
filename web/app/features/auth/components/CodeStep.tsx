@@ -59,6 +59,7 @@ export function CodeStep({
       setError(null);
       return;
     }
+    setError(null);
     setInfo(null);
     startSubmit(async () => {
       const result = await onSubmit();
@@ -83,7 +84,7 @@ export function CodeStep({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5">
+    <form method="post" onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5">
       {info && <Notice tone="ok">{info}</Notice>}
       <div className="flex flex-col gap-1.5">
         <span id={labelId} className="text-sm font-semibold text-soft">

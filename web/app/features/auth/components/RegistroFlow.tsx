@@ -15,11 +15,15 @@ import {
 } from "../utils/auth.utils";
 import {
   INITIAL_REGISTRO,
+  type NombreRechazado,
   RESEND_COOLDOWN_SECONDS,
   canContinue,
+  localUsernameProblem,
   looksLikeEmail,
+  normalizeUsername,
   passwordProblem,
   registroReducer,
+  usernameSubmitError,
 } from "../utils/registro.flow";
 import { PAGE_HEADER_CLASS } from "../../../core/components/filters/PageHeader";
 import { ActionDock } from "./ActionDock";
@@ -47,6 +51,9 @@ export function RegistroFlow() {
   const [espera, setEspera] = useState(RESEND_COOLDOWN_SECONDS);
   const [error, setError] = useState<string | null>(null);
   const [showProblems, setShowProblems] = useState(false);
+  // Paso 2: el nombre se reserva al verificar; si lo tomaron, se elige otro ahí mismo.
+  const [rechazado, setRechazado] = useState<NombreRechazado | null>(null);
+  const [nombreIntentado, setNombreIntentado] = useState(false);
   const [pending, startTransition] = useTransition();
   const availability = useUsernameAvailability(state.username);
   const headingRef = useFocusOnChange<HTMLHeadingElement>(state.paso);
@@ -71,6 +78,8 @@ export function RegistroFlow() {
       );
       if (result.ok) {
         setError(null);
+        setRechazado(null);
+        setNombreIntentado(false);
         setEspera(RESEND_COOLDOWN_SECONDS);
         dispatch({ type: "enviado", en: Date.now() });
       } else {
@@ -102,7 +111,7 @@ export function RegistroFlow() {
             <ProviderButtons />
             <OrSeparator>o con tu email</OrSeparator>
           </div>
-          <form onSubmit={submitDatos} noValidate className="mt-5 flex min-w-0 flex-col gap-5">
+          <form method="post" onSubmit={submitDatos} noValidate className="mt-5 flex min-w-0 flex-col gap-5">
             {error && <Notice tone="error">{error}</Notice>}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="registro-email" className={LABEL_CLASS}>
@@ -185,15 +194,39 @@ export function RegistroFlow() {
                 setEspera(seconds);
                 dispatch({ type: "reenviado", en: startedAt });
               }}
-              onSubmit={() =>
-                verifyEmailAction(
-                  formData({ email: state.email, codigo: state.codigo, password: state.password }),
-                )
-              }
+              validate={() => {
+                if (!rechazado) return null;
+                setNombreIntentado(true);
+                return localUsernameProblem(state.username);
+              }}
+              onSubmit={async () => {
+                const result = await verifyEmailAction(
+                  formData({
+                    email: state.email,
+                    codigo: state.codigo,
+                    password: state.password,
+                    username: state.username,
+                  }),
+                );
+                if (result?.codigo !== "username_en_uso") return result;
+                // El error va en el campo del nombre: el código sigue sirviendo.
+                setRechazado({ nombre: normalizeUsername(state.username), motivo: result.error ?? "" });
+              }}
               onResend={() => resendCodeAction(formData({ email: state.email }))}
               submitLabel="Verificar y entrar"
               pendingLabel="Verificando…"
-            />
+            >
+              {rechazado && (
+                <UsernameField
+                  id="registro-usuario-nuevo"
+                  value={state.username}
+                  onChange={(valor) => dispatch({ type: "campo", campo: "username", valor })}
+                  availability={availability}
+                  serverError={usernameSubmitError(state.username, nombreIntentado, rechazado)}
+                  autoFocus
+                />
+              )}
+            </CodeStep>
           </div>
         </>
       )}

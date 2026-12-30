@@ -53,13 +53,20 @@ export class RegistroController {
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(
-    @Body() { email, codigo, password }: VerifyEmailDto,
+    @Body() { email, codigo, password, username }: VerifyEmailDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     const { token, usuario, duracionSegundos } = await conRetryAfter(
       response,
-      () => this.registro.verificar(email, codigo, password, this.ip(request)),
+      () =>
+        this.registro.verificar(
+          email,
+          codigo,
+          password,
+          username,
+          this.ip(request),
+        ),
     );
     emitirCookieSesion(response, this.config, token, duracionSegundos);
     return usuario;

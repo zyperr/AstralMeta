@@ -7,6 +7,7 @@ import { loginAction } from "../actions/auth.actions";
 import { resendCodeAction, verifyEmailAction } from "../actions/registro.actions";
 import { type Cooldown } from "../hooks/useCooldown";
 import { useFocusOnChange } from "../hooks/useFocusOnChange";
+import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
 import {
   HINT_CLASS,
   INPUT_CLASS,
@@ -15,10 +16,17 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from "../utils/auth.utils";
+import {
+  type NombreRechazado,
+  localUsernameProblem,
+  normalizeUsername,
+  usernameSubmitError,
+} from "../utils/registro.flow";
 import { OkIcon, Spinner } from "./AuthIcons";
 import { CodeStep } from "./CodeStep";
 import { Notice } from "./Notice";
 import { PasswordInput } from "./PasswordInput";
+import { UsernameField } from "./UsernameField";
 
 function formData(fields: Record<string, string>) {
   const data = new FormData();
@@ -28,7 +36,8 @@ function formData(fields: Record<string, string>) {
 
 /**
  * Email, contraseña y "Recordarme" (R19, R20). Si la cuenta no está verificada (R5), pasa al paso del
- * código acá mismo: la contraseña sigue en el estado del formulario y no viaja por la URL.
+ * código acá mismo: la contraseña sigue en el estado del formulario y no viaja por la URL. Ahí se
+ * elige el nombre, porque una cuenta pendiente no lo reserva (R6).
  */
 export function LoginForm({ next }: { next: string | null }) {
   const id = useId();
@@ -39,6 +48,10 @@ export function LoginForm({ next }: { next: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [verificar, setVerificar] = useState(false);
   const [codigo, setCodigo] = useState("");
+  const [username, setUsername] = useState("");
+  const [rechazado, setRechazado] = useState<NombreRechazado | null>(null);
+  const [nombreIntentado, setNombreIntentado] = useState(false);
+  const availability = useUsernameAvailability(username);
   const [cooldown, setCooldown] = useState<Cooldown | null>(null);
   const [pending, startTransition] = useTransition();
   const headingRef = useFocusOnChange<HTMLHeadingElement>(verificar);
@@ -74,7 +87,8 @@ export function LoginForm({ next }: { next: string | null }) {
           </h2>
           <p className="mt-2 text-[15px] leading-normal text-soft">
             Tu cuenta todavía no está verificada. Ingresá el código que te enviamos a{" "}
-            <b className="font-semibold break-all text-ivory">{email.trim()}</b> o pedí uno nuevo.
+            <b className="font-semibold break-all text-ivory">{email.trim()}</b> o pedí uno nuevo, y elegí tu
+            nombre de usuario.
           </p>
         </div>
         <CodeStep
@@ -82,15 +96,30 @@ export function LoginForm({ next }: { next: string | null }) {
           onCodigoChange={setCodigo}
           cooldown={cooldown}
           onCooldown={setCooldown}
-          onSubmit={() =>
-            verifyEmailAction(
-              formData({ email: email.trim(), codigo, password, ...(next ? { next } : {}) }),
-            )
-          }
+          validate={() => {
+            setNombreIntentado(true);
+            return localUsernameProblem(username);
+          }}
+          onSubmit={async () => {
+            const result = await verifyEmailAction(
+              formData({ email: email.trim(), codigo, password, username, ...(next ? { next } : {}) }),
+            );
+            if (result?.codigo !== "username_en_uso") return result;
+            // El error va en el campo del nombre: el código sigue sirviendo.
+            setRechazado({ nombre: normalizeUsername(username), motivo: result.error ?? "" });
+          }}
           onResend={() => resendCodeAction(formData({ email: email.trim() }))}
           submitLabel="Verificar y entrar"
           pendingLabel="Verificando…"
-        />
+        >
+          <UsernameField
+            id={`${id}-usuario`}
+            value={username}
+            onChange={setUsername}
+            availability={availability}
+            serverError={usernameSubmitError(username, nombreIntentado, rechazado)}
+          />
+        </CodeStep>
         <button type="button" onClick={() => setVerificar(false)} className={SECONDARY_BUTTON}>
           Usar otro email
         </button>
@@ -99,7 +128,7 @@ export function LoginForm({ next }: { next: string | null }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5">
+    <form method="post" onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5">
       <h2 ref={headingRef} tabIndex={-1} className="sr-only">
         Ingresar con tu email
       </h2>

@@ -82,6 +82,26 @@ export function passwordProblem(password: string): string | null {
 
 export const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+$/.test(value.trim());
 
+/** Nombre que la API rechazó con 409 al verificar. */
+export interface NombreRechazado {
+  nombre: string;
+  motivo: string;
+}
+
+/**
+ * Error del nombre en el paso del código: el problema de formato tras intentar enviar o, mientras
+ * siga escrito el nombre rechazado, el motivo de la API.
+ */
+export function usernameSubmitError(
+  username: string,
+  intentado: boolean,
+  rechazado: NombreRechazado | null,
+): string | null {
+  const local = intentado ? localUsernameProblem(username) : null;
+  if (local) return local;
+  return rechazado?.nombre === normalizeUsername(username) ? rechazado.motivo : null;
+}
+
 /** Estado de la consulta de disponibilidad del nombre (R11). */
 export type Availability =
   | { estado: "vacio" }

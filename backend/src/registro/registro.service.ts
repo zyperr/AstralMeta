@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -51,6 +52,13 @@ import {
  */
 const HASH_FICTICIO =
   '$2b$12$rLX634OQqqcmKVGM9QZYLe3tZt4y4jEao5eknI156Pth/sf/mTqNy';
+
+/**
+ * Nombre de una cuenta pendiente. El elegido se reserva recién al verificar: si
+ * se guardara al registrar, consultar si quedó libre revelaría si el email ya
+ * tenía una cuenta verificada (R6).
+ */
+const nombreProvisorio = () => `usuario-${randomBytes(6).toString('hex')}`;
 
 export type DatosRegistro = {
   email: string;
@@ -110,14 +118,14 @@ export class RegistroService {
     const existente = await consultarDependencia(() =>
       this.users.findByEmail(correo),
     );
-    await this.exigirNombreLibre(nombre, existente);
+    await this.exigirNombreLibre(nombre);
 
     const envio = reglasEnvioCodigo(correo, 'verify_email');
     await this.reservar(envio, ESPERA_CODIGO);
     const mensaje = await this.conCupo(envio, async () => {
       const pendiente = existente?.email_verified_at
         ? null
-        : await this.guardarPendiente(existente, correo, password_hash, nombre);
+        : await this.guardarPendiente(existente, correo, password_hash);
       // La cuenta ya estaba verificada: se avisa sin tocarla (R6).
       if (!pendiente) return emailCuentaExistente();
       const codigo = await consultarDependencia(() =>
@@ -137,17 +145,27 @@ export class RegistroService {
    * inicia la sesión normal de 8 h. Una contraseña distinta gasta el intento
    * igual que un código incorrecto: quien pisó el registro no puede dejar su
    * contraseña en la cuenta de otro, ni la víctima verificar la del atacante.
+   *
+   * El nombre se elige acá (R6). Se comprueba antes de gastar el código y sin
+   * mirar el email: con el mismo código se puede probar otro.
    */
   async verificar(
     email: string,
     codigo: string,
     password: string,
+    username: string,
     ip: string,
   ): Promise<SesionAbierta> {
+    const nombre = normalizarUsername(username);
+    const motivo = motivoUsernameInvalido(nombre);
+    if (motivo) throw new BadRequestException(motivo);
     // Antes de gastar el código: sin secreto no se podría abrir la sesión.
     this.auth.comprobarConfiguracion();
     const intentos = reglaIntentosCodigo(ip, 'verify_email');
     await this.exigirLimite(intentos, DEMASIADOS_INTENTOS);
+    // Mismo límite que la consulta de nombres: un 409 no puede saltearlo.
+    await this.reservar(reglaDisponibilidad(ip), DEMASIADAS_CONSULTAS);
+    await this.exigirNombreLibre(nombre);
     const cuenta = await consultarDependencia(() =>
       this.users.findByEmailWithPassword(normalizeEmail(email)),
     );
@@ -173,11 +191,11 @@ export class RegistroService {
     if (!valido) return this.rechazarCodigo(intentos);
     // Con el hash comparado: si otro registro lo cambió recién, no verifica.
     const verificada = await consultarDependencia(() =>
-      this.users.marcarVerificado(cuenta.id, hash),
+      this.users.marcarVerificado(cuenta.id, hash, nombre),
     );
     if (!verificada) return this.rechazarCodigo(intentos);
 
-    return this.auth.abrirSesion(cuenta);
+    return this.auth.abrirSesion({ ...cuenta, username: nombre });
   }
 
   /**
@@ -342,34 +360,27 @@ export class RegistroService {
   }
 
   /**
-   * 409 si el nombre es de otra cuenta. El de la propia cuenta pendiente se
-   * puede repetir (R7); el de una verificada da 409 igual que con un email
-   * nuevo, así la respuesta no revela si el email tiene cuenta.
+   * 409 si alguna cuenta tiene el nombre. No depende del email: así la
+   * respuesta no revela si tiene cuenta (R6).
    */
-  private async exigirNombreLibre(
-    nombre: string,
-    existente: User | null,
-  ): Promise<void> {
+  private async exigirNombreLibre(nombre: string): Promise<void> {
     const duenio = await consultarDependencia(() =>
       this.users.findIdByUsername(nombre),
     );
-    const esPropio =
-      !!existente &&
-      !existente.email_verified_at &&
-      duenio?.id === existente.id;
-    if (duenio && !esPropio) throw new ConflictException(USERNAME_EN_USO);
+    if (duenio) throw new ConflictException(USERNAME_EN_USO);
   }
 
   /**
-   * Crea la cuenta pendiente o le reemplaza contraseña y nombre (R7). Devuelve
-   * su id, o `null` si mientras tanto quedó verificada.
+   * Crea la cuenta pendiente o le reemplaza la contraseña (R7), siempre con un
+   * nombre provisorio nuevo. Devuelve su id, o `null` si mientras tanto quedó
+   * verificada.
    */
   private async guardarPendiente(
     existente: User | null,
     correo: string,
     password_hash: string,
-    nombre: string,
   ): Promise<string | null> {
+    const nombre = nombreProvisorio();
     const actualizar = (id: string) =>
       consultarDependencia(() =>
         this.users.actualizarPendiente(id, password_hash, nombre),

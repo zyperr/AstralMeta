@@ -46,15 +46,21 @@ export async function registerAction(formData: FormData): Promise<ActionResult> 
   return res.status === 202 ? OK : failure(res, "Revisá los datos e intentá de nuevo.");
 }
 
-/** Paso 2 (R2, R7): código y contraseña; al verificar, abre sesión como el login. */
+/**
+ * Paso 2 (R2, R7): código, contraseña y nombre, que queda reservado recién acá (R6); al verificar,
+ * abre sesión como el login. Un 409 (nombre tomado) no gasta el código.
+ */
 export async function verifyEmailAction(formData: FormData): Promise<ActionResult> {
   const email = formText(formData, "email").trim();
   const codigo = formText(formData, "codigo").trim();
   const password = formText(formData, "password");
+  const username = formText(formData, "username").trim();
   if (!isCode(codigo)) return { ok: false, error: CODE_SHAPE };
   if (!email || !password) return { ok: false, error: "Volvé al paso anterior y completá tus datos." };
+  if (!username) return { ok: false, error: "Elegí un nombre de usuario." };
 
-  const res = await requestVerifyEmail({ email, codigo, password }, await headers());
+  const res = await requestVerifyEmail({ email, codigo, password, username }, await headers());
+  if (res.status === 409) return { ...failure(res), codigo: "username_en_uso" };
   if (res.status !== 200 || !res.session) {
     return res.status === 200 ? { ok: false, error: UNAVAILABLE } : failure(res, CODE_SHAPE);
   }

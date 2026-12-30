@@ -137,7 +137,7 @@ export class UsuariosEnMemoria {
   }
 
   /** Como el UPDATE real: solo si sigue pendiente y con la contraseña comprobada. */
-  async marcarVerificado(id: string, password_hash: string) {
+  async marcarVerificado(id: string, password_hash: string, username: string) {
     if (this.caido) return fallo();
     const usuario = this.usuarios.find(
       (u) =>
@@ -146,6 +146,10 @@ export class UsuariosEnMemoria {
         u.password_hash === password_hash,
     );
     if (!usuario) return false;
+    if (this.usuarios.some((u) => u.id !== id && u.username === username)) {
+      throw new ConflictException(USERNAME_EN_USO);
+    }
+    usuario.username = username;
     usuario.email_verified_at = new Date();
     return true;
   }

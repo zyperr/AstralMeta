@@ -55,7 +55,7 @@ export function ChooseUsernameForm({ provider }: { provider: OAuthProvider | nul
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6 flex min-w-0 flex-col gap-5">
+    <form method="post" onSubmit={submit} noValidate className="mt-6 flex min-w-0 flex-col gap-5">
       <UsernameField
         id="oauth-usuario"
         value={username}

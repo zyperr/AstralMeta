@@ -96,10 +96,11 @@ const verificar = (
   codigo: unknown,
   correo = EMAIL,
   password = CLAVE,
+  username = 'Ana_01',
 ) =>
   request(servidor)
     .post('/auth/verify-email')
-    .send({ email: correo, codigo, password });
+    .send({ email: correo, codigo, password, username });
 
 const reenviar = (servidor: Servidor, correo = EMAIL) =>
   request(servidor).post('/auth/verify-email/resend').send({ email: correo });
@@ -173,7 +174,7 @@ describe('POST /auth/register', () => {
     expect(users.usuarios).toEqual([
       expect.objectContaining({
         email: EMAIL,
-        username: 'ana_01',
+        username: expect.stringMatching(/^usuario-[0-9a-f]{12}$/),
         email_verified_at: null,
       }),
     ]);
@@ -199,7 +200,7 @@ describe('POST /auth/register', () => {
 
   it('responde 409 si el nombre ya está en uso, sin escribir', async () => {
     const servidor = await crearApp();
-    await registrar(servidor, { email: 'otra@ejemplo.com' });
+    await cuentaVerificada({ email: 'otra@ejemplo.com', username: 'ana_01' });
     const antes = estado();
 
     const respuesta = await registrar(servidor);
@@ -211,6 +212,37 @@ describe('POST /auth/register', () => {
       error: 'Conflict',
     });
     expect(estado()).toEqual(antes);
+  });
+
+  it('registrar un nombre libre no revela el estado del email (R6)', async () => {
+    const servidor = await crearApp();
+    await cuentaVerificada({ email: 'verificada@ejemplo.com' });
+    await registrar(servidor, {
+      email: 'pendiente@ejemplo.com',
+      username: 'previo_1',
+    }).expect(202);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
+
+    const resultados = [];
+    for (const [correo, username] of [
+      ['nueva@ejemplo.com', 'fresco_a'],
+      ['pendiente@ejemplo.com', 'fresco_b'],
+      ['verificada@ejemplo.com', 'fresco_c'],
+    ]) {
+      const alta = await registrar(servidor, { email: correo, username });
+      const consulta = await disponible(servidor, username);
+      resultados.push({
+        alta: [alta.status, alta.body, alta.headers['set-cookie']],
+        consulta: [consulta.status, consulta.body],
+      });
+    }
+
+    expect(resultados[0]).toEqual({
+      alta: [202, ENVIADO, undefined],
+      consulta: [200, { disponible: true }],
+    });
+    expect(resultados[1]).toEqual(resultados[0]);
+    expect(resultados[2]).toEqual(resultados[0]);
   });
 
   it.each([
@@ -342,6 +374,34 @@ describe('POST /auth/verify-email', () => {
     expect(me.body.username).toBe('ana_01');
   });
 
+  it('con un nombre tomado responde 409 y el mismo código sirve con otro', async () => {
+    const servidor = await crearApp();
+    await cuentaVerificada({ email: 'otra@ejemplo.com', username: 'tomado' });
+    await registrar(servidor);
+    const codigo = email.ultimoCodigo(EMAIL);
+
+    for (const correo of [EMAIL, 'nadie@ejemplo.com']) {
+      const respuesta = await verificar(
+        servidor,
+        codigo,
+        correo,
+        CLAVE,
+        'Tomado',
+      );
+      expect(respuesta.status).toBe(409);
+      expect(respuesta.body).toEqual({
+        statusCode: 409,
+        message: 'Ese nombre de usuario ya está en uso',
+        error: 'Conflict',
+      });
+      expect(respuesta.headers['set-cookie']).toBeUndefined();
+    }
+
+    const respuesta = await verificar(servidor, codigo);
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.username).toBe('ana_01');
+  });
+
   it.each([
     ['un código incorrecto', 'incorrecto'],
     ['un código con letras', '12a456'],
@@ -370,7 +430,14 @@ describe('POST /auth/verify-email', () => {
     const codigo = email.ultimoCodigo(EMAIL);
     await verificar(servidor, codigo).expect(200);
 
-    const respuesta = await verificar(servidor, codigo);
+    // Con otro nombre: el anterior ya quedó reservado y daría 409 (R6).
+    const respuesta = await verificar(
+      servidor,
+      codigo,
+      EMAIL,
+      CLAVE,
+      'otro_nombre',
+    );
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body).toEqual(CODIGO_INCORRECTO);
@@ -442,12 +509,22 @@ describe('POST /auth/verify-email', () => {
   });
 
   it.each([
-    ['sin código', { email: EMAIL, password: CLAVE }],
-    ['sin contraseña', { email: EMAIL, codigo: '123456' }],
-    ['un código numérico', { email: EMAIL, codigo: 123456, password: CLAVE }],
+    ['sin código', { email: EMAIL, password: CLAVE, username: 'ana' }],
+    ['sin contraseña', { email: EMAIL, codigo: '123456', username: 'ana' }],
+    ['sin nombre', { email: EMAIL, codigo: '123456', password: CLAVE }],
+    [
+      'un código numérico',
+      { email: EMAIL, codigo: 123456, password: CLAVE, username: 'ana' },
+    ],
     [
       'un campo de más',
-      { email: EMAIL, codigo: '123456', password: CLAVE, x: 1 },
+      {
+        email: EMAIL,
+        codigo: '123456',
+        password: CLAVE,
+        username: 'ana',
+        x: 1,
+      },
     ],
   ])('responde 400 con %s', async (_caso, cuerpo) => {
     const servidor = await crearApp();
@@ -531,6 +608,7 @@ describe('GET /auth/username-available', () => {
   it('responde si el nombre está libre o tomado', async () => {
     const servidor = await crearApp();
     await registrar(servidor);
+    await verificar(servidor, email.ultimoCodigo(EMAIL)).expect(200);
 
     const libre = await disponible(servidor, 'libre_1');
     const tomado = await disponible(servidor, 'ANA_01');
