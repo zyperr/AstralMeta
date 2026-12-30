@@ -23,7 +23,10 @@ export async function devolverCupo(
   }
 }
 
-/** Si el trabajo falla (base caída, 409), el email no sale: devuelve el cupo. */
+/**
+ * Si el trabajo previo falla (base caída, 409), el email no sale: devuelve el
+ * cupo. Un envío fallido de Resend no lo devuelve (R36).
+ */
 export async function conCupo<T>(
   limites: LimiteSimpleService,
   logger: Logger,
@@ -40,22 +43,21 @@ export async function conCupo<T>(
 
 /**
  * Envía sin esperar a Resend (R36): la respuesta no depende del envío. Si
- * falla, se registra sin el email ni el código y, con `cupo`, se devuelve el
- * cupo de envío. Nunca deja un rechazo sin manejar.
+ * falla, se registra sin el email ni el código y el cupo de envío queda gastado:
+ * devolverlo delataría qué emails tienen cuenta. Nunca deja un rechazo sin
+ * manejar.
  */
 export function enviarEnSegundoPlano(
   email: EmailService,
   logger: Logger,
   mensaje: MensajeEmail,
   descripcion: string,
-  cupo?: { limites: LimiteSimpleService; reglas: ReglaLimite[] },
 ): void {
   void (async () => {
     try {
       await email.enviar(mensaje);
     } catch {
       logger.warn(`No se pudo enviar el email ${descripcion}`);
-      if (cupo) await devolverCupo(cupo.limites, logger, cupo.reglas);
     }
   })();
 }

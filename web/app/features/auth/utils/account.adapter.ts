@@ -24,7 +24,8 @@ function futureIso(value: unknown, now: Date): string | null {
 /** GET /account → modelo de `/cuenta`; null si el cuerpo no se reconoce. */
 export function toAccount(body: unknown, now: Date = new Date()): Account | null {
   if (!isRecord(body)) return null;
-  const { email, username, tienePassword, metodos, usernameCambiableDesde, borradoProgramadoPara } = body;
+  const { email, username, tienePassword, metodos, usernameCambiableDesde, borradoProgramadoPara, identidadConfirmada } =
+    body;
   if (
     typeof email !== "string" ||
     email === "" ||
@@ -49,6 +50,8 @@ export function toAccount(body: unknown, now: Date = new Date()): Account | null
     providers,
     usernameLockedUntil: futureIso(usernameCambiableDesde, now),
     deletionDate: borradoProgramadoPara,
+    // Un campo que falta no habilita nada: el paso de confirmación sale y la API decide.
+    identityConfirmed: identidadConfirmada === true,
   };
 }
 
@@ -73,3 +76,9 @@ export function accountMenuItems(user: SessionUser): AccountMenuItem[] {
     { kind: "logout", label: "Cerrar sesión" },
   ];
 }
+
+/** Borrar una cuenta sin contraseña pide confirmar con el proveedor, salvo que esta sesión ya lo haya hecho (R29). */
+export const needsProviderConfirmation = (
+  account: Pick<Account, "hasPassword" | "identityConfirmed">,
+  expired: boolean,
+): boolean => !account.hasPassword && (expired || !account.identityConfirmed);

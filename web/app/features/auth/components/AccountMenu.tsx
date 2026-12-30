@@ -8,6 +8,7 @@ import { logoutAction } from "../actions/auth.actions";
 import type { SessionUser } from "../interfaces/auth.interface";
 import { accountMenuItems, toSessionUser } from "../utils/account.adapter";
 import { ChevronIcon, WarnIcon } from "./AuthIcons";
+import { useSessionChangedOnDone } from "../hooks/useSessionChangedOnDone";
 import { SESSION_CHANGED_EVENT } from "../utils/session-events";
 
 type SessionState = { status: "loading" } | { status: "ready"; user: SessionUser | null };
@@ -66,6 +67,8 @@ function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const name = user.username ?? user.email;
+  // Cerrar sesión desde una página que no cambia de ruta (p. ej. `/`) deja el encabezado viejo (B-007).
+  useSessionChangedOnDone(pending);
 
   // Se cierra al navegar.
   const [lastPath, setLastPath] = useState(pathname);

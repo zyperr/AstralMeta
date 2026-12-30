@@ -39,7 +39,12 @@ export async function GET(request: Request, { params }: RouteContext) {
   const { status, body } = await requestOAuthStart(provider, modo, token, request.headers);
   if (status === 401 && conSesion) return redirectResponse("/ingresar");
   if (status !== 200) {
-    return redirectResponse(loginErrorPath(oauthErrorCode(status, body), provider));
+    const codigo = oauthErrorCode(status, body);
+    // Sin una confirmación reciente (B-004) se vuelve a /cuenta, donde está el paso de confirmar.
+    if (conSesion && codigo === "reautenticacion_requerida") {
+      return redirectResponse(`/cuenta?error=${codigo}&proveedor=${provider}`);
+    }
+    return redirectResponse(loginErrorPath(codigo, provider));
   }
 
   const { url, vinculo } = (body ?? {}) as Partial<OAuthStartApi>;

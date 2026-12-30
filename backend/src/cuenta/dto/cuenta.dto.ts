@@ -40,3 +40,11 @@ export class BorrarCuentaDto {
   @IsString({ message: 'password debe ser un texto' })
   password?: string;
 }
+
+/** B-004: la contraseña con la que esta sesión confirma que es la dueña. */
+export class ConfirmarIdentidadDto {
+  @IsOptional()
+  @MaxLength(256, { message: 'password no puede superar los 256 caracteres' })
+  @IsString({ message: 'password debe ser un texto' })
+  password?: string;
+}

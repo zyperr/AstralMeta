@@ -310,7 +310,7 @@ describe('POST /auth/register', () => {
     expect(estado()).toEqual(antes);
   });
 
-  it('responde 202 aunque el email no salga y se puede reintentar enseguida (R36, W1)', async () => {
+  it('responde 202 aunque el email no salga y no devuelve el cupo (R36, B-002)', async () => {
     const servidor = await crearApp();
     const rechazos = vigilarRechazos();
     email.falla = true;
@@ -322,8 +322,8 @@ describe('POST /auth/register', () => {
     await vaciar();
     expect(rechazos).toEqual([]);
     email.falla = false;
-    await registrar(servidor).expect(202);
-    expect(email.enviados).toHaveLength(1);
+    await registrar(servidor).expect(429);
+    expect(email.enviados).toHaveLength(0);
   });
 
   it('responde 202 sin esperar a que el email termine de enviarse (R36, W1)', async () => {
@@ -567,7 +567,7 @@ describe('POST /auth/verify-email/resend', () => {
     expect(email.enviados).toHaveLength(1);
   });
 
-  it('responde 202 aunque el email no salga y se puede reintentar enseguida (R36, W1)', async () => {
+  it('responde 202 aunque el email no salga y no devuelve el cupo (R36, B-002)', async () => {
     const servidor = await crearApp();
     await registrar(servidor);
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
@@ -581,8 +581,8 @@ describe('POST /auth/verify-email/resend', () => {
     await vaciar();
     expect(rechazos).toEqual([]);
     email.falla = false;
-    await reenviar(servidor).expect(202);
-    expect(email.enviados).toHaveLength(2);
+    await reenviar(servidor).expect(429);
+    expect(email.enviados).toHaveLength(1);
   });
 
   it('responde 202 sin esperar a que el email termine de enviarse (R36, W1)', async () => {
@@ -774,7 +774,7 @@ describe('POST /auth/password/forgot (R22)', () => {
     expect([...redis.contadores]).toEqual(contadores);
   });
 
-  it('responde 202 aunque el email no salga y se puede reintentar enseguida (R36, W1)', async () => {
+  it('responde 202 aunque el email no salga y no devuelve el cupo (R36, B-002)', async () => {
     const servidor = await crearApp();
     await cuentaVerificada();
     const rechazos = vigilarRechazos();
@@ -786,10 +786,10 @@ describe('POST /auth/password/forgot (R22)', () => {
     expect(respuesta.body).toEqual(OLVIDE);
     await vaciar();
     expect(rechazos).toEqual([]);
-    expect(redis.contadores.size).toBe(0);
+    expect(redis.contadores.size).toBeGreaterThan(0);
     email.falla = false;
-    await olvide(servidor).expect(202);
-    expect(email.enviados).toHaveLength(1);
+    await olvide(servidor).expect(429);
+    expect(email.enviados).toHaveLength(0);
   });
 
   it('responde 202 sin esperar a que el email termine de enviarse (R36, W1)', async () => {
@@ -1003,4 +1003,54 @@ describe('POST /auth/password/reset (R23, R24)', () => {
     expect(estado()).toEqual(antes);
     expect(usuario.token_version).toBe(1);
   });
+});
+
+describe('cupo de envío con Resend caído (B-002, R36)', () => {
+  type Caso = {
+    nombre: string;
+    cuenta: 'verificada' | 'pendiente' | 'ninguna';
+  };
+  const casos: Caso[] = [
+    { nombre: 'con cuenta', cuenta: 'verificada' },
+    { nombre: 'con cuenta pendiente', cuenta: 'pendiente' },
+    { nombre: 'sin cuenta', cuenta: 'ninguna' },
+  ];
+  const preparar = async (cuenta: Caso['cuenta']) => {
+    if (cuenta === 'verificada') await cuentaVerificada();
+    if (cuenta === 'pendiente') {
+      await cuentaVerificada({ email_verified_at: null });
+    }
+  };
+  const flujos = [
+    {
+      nombre: 'POST /auth/password/forgot',
+      pedir: olvide,
+      respuesta: OLVIDE,
+    },
+    {
+      nombre: 'POST /auth/verify-email/resend',
+      pedir: reenviar,
+      respuesta: ENVIADO,
+    },
+  ];
+
+  for (const flujo of flujos) {
+    for (const { nombre, cuenta } of casos) {
+      it(`${flujo.nombre} ${nombre}: el envío fallido no devuelve el cupo, dos pedidos seguidos dan 202 y 429`, async () => {
+        const servidor = await crearApp();
+        await preparar(cuenta);
+        email.falla = true;
+
+        const primero = await flujo.pedir(servidor);
+        await vaciar();
+        const segundo = await flujo.pedir(servidor);
+
+        expect(primero.status).toBe(202);
+        expect(primero.body).toEqual(flujo.respuesta);
+        expect(segundo.status).toBe(429);
+        expect(segundo.body).toEqual({ statusCode: 429, message: ESPERA });
+        expect(Number(segundo.headers['retry-after'])).toBeGreaterThan(0);
+      });
+    }
+  }
 });

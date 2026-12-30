@@ -216,6 +216,30 @@ async function sesionOAuth(
   return par(setCookies(respuesta)[0]);
 }
 
+/** Confirma la identidad de esta sesión con la contraseña (B-004). */
+const confirmar = (servidor: Servidor, cookie: string, password = CLAVE) =>
+  request(servidor)
+    .post('/account/confirm')
+    .set('Cookie', cookie)
+    .send({ password })
+    .expect(204);
+
+/** Confirma la identidad de esta sesión con su proveedor (B-004). */
+async function confirmarConProveedor(
+  servidor: Servidor,
+  cookie: string,
+  provider: OAuthProvider = 'google',
+) {
+  const respuesta = await flujoOAuth(servidor, provider, 'confirmar', cookie);
+  expect(respuesta.body).toEqual({ resultado: 'confirmado' });
+}
+
+/** El `jti` de la cookie de sesión. */
+const jtiDe = (cookie: string): string =>
+  JSON.parse(
+    Buffer.from(cookie.split('=')[1].split('.')[1], 'base64url').toString(),
+  ).jti;
+
 const me = (servidor: Servidor, cookie: string) =>
   request(servidor).get('/auth/me').set('Cookie', cookie);
 
@@ -272,6 +296,7 @@ describe('GET /account (R25)', () => {
       metodos: ['discord', 'google'],
       usernameCambiableDesde: null,
       borradoProgramadoPara: null,
+      identidadConfirmada: false,
     });
   });
 
@@ -325,6 +350,7 @@ describe('PATCH /account/username (R8-R10)', () => {
       metodos: [],
       usernameCambiableDesde: '2027-02-09T12:00:00.000Z',
       borradoProgramadoPara: null,
+      identidadConfirmada: false,
     });
     expect(usuario('ana@ejemplo.com')).toMatchObject({
       username: 'ana_nueva',
@@ -578,6 +604,58 @@ describe('PUT /account/password (R28)', () => {
     expect(estado()).toEqual(antes);
   });
 
+  it('30 pedidos en paralelo comprueban como mucho 10 contraseñas (B-003)', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const comparar = vi.spyOn(bcrypt, 'compare');
+
+    const respuestas = await Promise.all(
+      Array.from({ length: 30 }, () =>
+        cambiarClave(servidor, cookie, {
+          actual: 'no-es-la-clave-correcta',
+          nueva: NUEVA,
+        }),
+      ),
+    );
+
+    expect(comparar.mock.calls.length).toBeLessThanOrEqual(10);
+    expect(respuestas.filter((r) => r.status === 401)).toHaveLength(10);
+    expect(respuestas.filter((r) => r.status === 429)).toHaveLength(20);
+    expect(redis.contadores.get(`rl:cuenta:clave:${id}`)).toEqual(
+      expect.objectContaining({ valor: 10 }),
+    );
+    expect(usuario('ana@ejemplo.com').token_version).toBe(1);
+  });
+
+  it('una contraseña correcta devuelve el intento y un fallo de bcrypt no cuenta como acierto (B-003)', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const comparar = vi.spyOn(bcrypt, 'compare');
+    comparar.mockRejectedValueOnce(new Error('bcrypt caído') as never);
+
+    const caido = await cambiarClave(servidor, cookie, {
+      actual: CLAVE,
+      nueva: NUEVA,
+    });
+
+    expect(caido.status).toBe(500);
+    expect(redis.contadores.get(`rl:cuenta:clave:${id}`)).toEqual(
+      expect.objectContaining({ valor: 1 }),
+    );
+    expect(usuario('ana@ejemplo.com').token_version).toBe(1);
+
+    const bien = await cambiarClave(servidor, cookie, {
+      actual: CLAVE,
+      nueva: NUEVA,
+    });
+    expect(bien.status).toBe(204);
+    expect(redis.contadores.get(`rl:cuenta:clave:${id}`)).toEqual(
+      expect.objectContaining({ valor: 1 }),
+    );
+  });
+
   it('sin la actual responde 400 sin sumar intentos', async () => {
     const servidor = await crearApp();
     await agregarCuenta('ana@ejemplo.com');
@@ -747,7 +825,7 @@ describe('PUT /account/password (R28)', () => {
     expect(estado()).toEqual(antes);
   });
 
-  it('si el envío del código falla, devuelve el cupo', async () => {
+  it('si el envío del código falla, no devuelve el cupo (B-002)', async () => {
     const servidor = await crearApp();
     const id = await agregarCuenta('ana@ejemplo.com', {
       conClave: false,
@@ -763,7 +841,11 @@ describe('PUT /account/password (R28)', () => {
 
     expect(respuesta.status).toBe(202);
     await enSegundoPlano();
-    expect([...redis.contadores.entries()]).toEqual(contadores);
+    expect([...redis.contadores.entries()]).not.toEqual(contadores);
+    const otro = await request(servidor)
+      .post('/account/password/codigo')
+      .set('Cookie', cookie);
+    expect(otro.status).toBe(429);
   });
 });
 
@@ -774,6 +856,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
       metodos: ['google', 'discord'],
     });
     const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
 
     const respuesta = await request(servidor)
       .delete('/account/identities/google')
@@ -793,6 +876,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
       metodos: ['google'],
     });
     const cookie = await sesionOAuth(servidor, id);
+    await confirmarConProveedor(servidor, cookie);
     const antes = estado();
 
     const respuesta = await request(servidor)
@@ -808,6 +892,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
     const servidor = await crearApp();
     await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
     const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
     const antes = estado();
 
     const respuesta = await request(servidor)
@@ -827,6 +912,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
     const servidor = await crearApp();
     await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
     const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
 
     const respuesta = await request(servidor)
       .delete('/account/identities/github')
@@ -840,6 +926,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
     const servidor = await crearApp();
     await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
     const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
 
     const respuesta = await request(servidor)
       .delete('/account/password')
@@ -854,6 +941,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
     const servidor = await crearApp();
     await agregarCuenta('ana@ejemplo.com');
     const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
     const antes = estado();
 
     const respuesta = await request(servidor)
@@ -895,6 +983,7 @@ describe('DELETE /account/identities/:provider y /account/password (R27, R37)', 
       metodos: ['google', 'discord'],
     });
     const cookie = await sesionOAuth(servidor, id);
+    await confirmarConProveedor(servidor, cookie);
     const antes = estado();
 
     const respuesta = await request(servidor)
@@ -1082,7 +1171,7 @@ describe('POST /account/delete (R29-R33)', () => {
       cookie,
     );
     expect(confirmado.body).toEqual({ resultado: 'confirmado' });
-    expect(redis.valores.has(`auth:reauth:${id}`)).toBe(true);
+    expect(redis.valores.has(`auth:reauth:${id}:${jtiDe(cookie)}`)).toBe(true);
 
     const respuesta = await borrar(servidor, cookie, { username: 'ana' });
 
@@ -1090,7 +1179,7 @@ describe('POST /account/delete (R29-R33)', () => {
     expect(respuesta.body).toEqual({
       borradoProgramadoPara: '2027-01-24T12:00:00.000Z',
     });
-    expect(redis.valores.has(`auth:reauth:${id}`)).toBe(false);
+    expect(redis.valores.has(`auth:reauth:${id}:${jtiDe(cookie)}`)).toBe(false);
     expect(usuario('ana@ejemplo.com').deletion_scheduled_at).toEqual(AHORA);
   });
 
@@ -1206,6 +1295,338 @@ describe('gracia del borrado (R30, R31)', () => {
     expect(respuesta.body.message).toBe(
       'Tu cuenta no tiene un borrado programado.',
     );
+    expect(estado()).toEqual(antes);
+  });
+});
+
+describe('confirmación reciente de identidad (B-004)', () => {
+  const REQUERIDA = {
+    message: 'Confirmá que sos vos para hacer este cambio.',
+    codigo: 'reautenticacion_requerida',
+  };
+  const clave = (id: string, cookie: string) =>
+    `auth:reauth:${id}:${jtiDe(cookie)}`;
+  const confirmarPedido = (
+    servidor: Servidor,
+    cookie: string,
+    cuerpo: Record<string, unknown>,
+  ) =>
+    request(servidor)
+      .post('/account/confirm')
+      .set('Cookie', cookie)
+      .send(cuerpo);
+  const quitarGoogle = (servidor: Servidor, cookie: string) =>
+    request(servidor)
+      .delete('/account/identities/google')
+      .set('Cookie', cookie);
+  const quitarClave = (servidor: Servidor, cookie: string) =>
+    request(servidor).delete('/account/password').set('Cookie', cookie);
+
+  it('POST /account/confirm con la contraseña responde 204 y deja la marca 10 min para esta sesión', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+
+    const respuesta = await confirmarPedido(servidor, cookie, {
+      password: CLAVE,
+    });
+
+    expect(respuesta.status).toBe(204);
+    expect(respuesta.text).toBe('');
+    expect(redis.valores.get(clave(id, cookie))?.segundos).toBe(600);
+    expect(redis.contadores.has(`rl:cuenta:clave:${id}`)).toBe(false);
+    expect((await me(servidor, cookie)).status).toBe(200);
+  });
+
+  it('una contraseña incorrecta responde 401, suma el intento y no deja marca', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const antes = estado();
+
+    const respuesta = await confirmarPedido(servidor, cookie, {
+      password: 'no-es-la-clave-correcta',
+    });
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.body).toEqual(CONTRASENA_INCORRECTA);
+    expect(redis.valores.has(clave(id, cookie))).toBe(false);
+    expect(estado().valores).toEqual(antes.valores);
+    expect(redis.contadores.get(`rl:cuenta:clave:${id}`)).toEqual(
+      expect.objectContaining({ valor: 1 }),
+    );
+  });
+
+  it('a los 10 intentos fallidos por hora responde 429 aunque la clave sea correcta', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    for (let i = 0; i < 10; i += 1) {
+      await confirmarPedido(servidor, cookie, { password: 'mal' }).expect(401);
+    }
+
+    const respuesta = await confirmarPedido(servidor, cookie, {
+      password: CLAVE,
+    });
+
+    expect(respuesta.status).toBe(429);
+    expect(respuesta.body).toEqual({
+      statusCode: 429,
+      message:
+        'Demasiados intentos con la contraseña. Probá de nuevo más tarde.',
+    });
+    expect(redis.valores.has(clave(id, cookie))).toBe(false);
+  });
+
+  it('sin la contraseña en el cuerpo responde 400 sin marca', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+
+    const respuesta = await confirmarPedido(servidor, cookie, {});
+
+    expect(respuesta.status).toBe(400);
+    expect(redis.valores.has(clave(id, cookie))).toBe(false);
+    expect(redis.contadores.size).toBe(0);
+  });
+
+  it('una cuenta sin contraseña responde 400 y manda a confirmar con el proveedor', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com', {
+      conClave: false,
+      metodos: ['google'],
+    });
+    const cookie = await sesionOAuth(servidor, id);
+    const antes = estado();
+
+    const respuesta = await confirmarPedido(servidor, cookie, {
+      password: CLAVE,
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual({
+      statusCode: 400,
+      message: 'Tu cuenta no tiene contraseña: confirmá con Google o Discord.',
+      error: 'Bad Request',
+    });
+    expect(estado()).toEqual(antes);
+  });
+
+  it('sin sesión responde 401', async () => {
+    const servidor = await crearApp();
+
+    const respuesta = await request(servidor)
+      .post('/account/confirm')
+      .send({ password: CLAVE });
+
+    expect(respuesta.status).toBe(401);
+  });
+
+  it('GET /account informa identidadConfirmada solo para la sesión que confirmó', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const otra = await sesion(servidor, 'ana@ejemplo.com');
+    const ver = async (c: string) =>
+      (await request(servidor).get('/account').set('Cookie', c)).body
+        .identidadConfirmada;
+    expect(await ver(cookie)).toBe(false);
+
+    await confirmar(servidor, cookie);
+
+    expect(await ver(cookie)).toBe(true);
+    expect(await ver(otra)).toBe(false);
+  });
+
+  it('la marca vence a los 10 minutos', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
+    // El doble de Redis no vence solo: lo vencemos a mano.
+    redis.valores.delete(clave(id, cookie));
+    const antes = estado();
+
+    const respuesta = await quitarGoogle(servidor, cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(REQUERIDA);
+    expect(estado()).toEqual(antes);
+  });
+
+  it('quitar un método sin marca responde 403 sin cambiar nada', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const antes = estado();
+
+    const respuesta = await quitarGoogle(servidor, cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(REQUERIDA);
+    expect(estado()).toEqual(antes);
+    await enSegundoPlano();
+    expect(email.intentados).toEqual([]);
+  });
+
+  it('quitar la contraseña sin marca responde 403 sin cambiar nada', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const antes = estado();
+
+    const respuesta = await quitarClave(servidor, cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(REQUERIDA);
+    expect(estado()).toEqual(antes);
+  });
+
+  it('la confirmación de una sesión no le sirve a otra sesión de la misma cuenta', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
+    const dueña = await sesion(servidor, 'ana@ejemplo.com');
+    const robada = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, dueña);
+    const antes = estado();
+
+    const respuesta = await quitarGoogle(servidor, robada);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(REQUERIDA);
+    expect(estado()).toEqual(antes);
+  });
+
+  it('quitar un método con marca responde 204, no gasta la marca y avisa por email sin ids del proveedor', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com', {
+      metodos: ['google', 'discord'],
+    });
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
+
+    const respuesta = await quitarGoogle(servidor, cookie);
+
+    expect(respuesta.status).toBe(204);
+    expect(redis.valores.has(clave(id, cookie))).toBe(true);
+    await enSegundoPlano();
+    expect(email.enviados).toEqual([
+      expect.objectContaining({
+        to: 'ana@ejemplo.com',
+        subject: 'Quitaste Google de tu cuenta de AstralMeta',
+      }),
+    ]);
+    expect(JSON.stringify(email.enviados)).not.toContain(`google-${id}`);
+    // Sigue valiendo para el siguiente cambio.
+    await quitarClave(servidor, cookie).expect(204);
+  });
+
+  it('quitar la contraseña con marca avisa por email', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
+
+    await quitarClave(servidor, cookie).expect(204);
+
+    await enSegundoPlano();
+    expect(email.enviados).toEqual([
+      expect.objectContaining({
+        to: 'ana@ejemplo.com',
+        subject: 'Quitaste la contraseña de tu cuenta de AstralMeta',
+      }),
+    ]);
+  });
+
+  it('el aviso que no sale no deshace el cambio', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com', { metodos: ['google'] });
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
+    email.falla = true;
+
+    await quitarGoogle(servidor, cookie).expect(204);
+
+    await enSegundoPlano();
+    expect(users.identidades).toEqual([]);
+  });
+
+  it('vincular sin marca responde 403 sin escribir; con marca inicia el flujo', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    const antes = estado();
+
+    const sinMarca = await request(servidor)
+      .post('/auth/oauth/google/start')
+      .set('Cookie', cookie)
+      .send({ modo: 'vincular' });
+
+    expect(sinMarca.status).toBe(403);
+    expect(sinMarca.body).toEqual(REQUERIDA);
+    expect(estado()).toEqual(antes);
+
+    await confirmar(servidor, cookie);
+    const conMarca = await request(servidor)
+      .post('/auth/oauth/google/start')
+      .set('Cookie', cookie)
+      .send({ modo: 'vincular' });
+    expect(conMarca.status).toBe(200);
+  });
+
+  it('vincular con marca avisa por email, sin ids del proveedor', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
+    comoProveedor(id);
+
+    const respuesta = await flujoOAuth(servidor, 'google', 'vincular', cookie);
+
+    expect(respuesta.body).toEqual({ resultado: 'vinculado' });
+    await enSegundoPlano();
+    expect(email.enviados).toEqual([
+      expect.objectContaining({
+        to: 'ana@ejemplo.com',
+        subject: 'Vinculaste Google a tu cuenta de AstralMeta',
+      }),
+    ]);
+    expect(JSON.stringify(email.enviados)).not.toContain(`google-${id}`);
+  });
+
+  it('borrar una cuenta con contraseña sigue pidiendo la contraseña, no la marca', async () => {
+    const servidor = await crearApp();
+    await agregarCuenta('ana@ejemplo.com');
+    const cookie = await sesion(servidor, 'ana@ejemplo.com');
+    await confirmar(servidor, cookie);
+
+    const respuesta = await request(servidor)
+      .post('/account/delete')
+      .set('Cookie', cookie)
+      .send({ username: 'ana' });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual(FALTA_CONTRASENA);
+  });
+
+  it('borrar una cuenta sin contraseña con la marca de otra sesión responde 403', async () => {
+    const servidor = await crearApp();
+    const id = await agregarCuenta('ana@ejemplo.com', {
+      conClave: false,
+      metodos: ['google'],
+    });
+    const dueña = await sesionOAuth(servidor, id);
+    const robada = await sesionOAuth(servidor, id);
+    await confirmarConProveedor(servidor, dueña);
+    const antes = estado();
+
+    const respuesta = await request(servidor)
+      .post('/account/delete')
+      .set('Cookie', robada)
+      .send({ username: 'ana' });
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual(REAUTENTICACION_REQUERIDA);
     expect(estado()).toEqual(antes);
   });
 });

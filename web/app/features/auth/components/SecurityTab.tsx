@@ -1,16 +1,17 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useState, useTransition } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import type { Role } from "../../../core/utils/access";
 import {
   changePasswordAction,
+  confirmIdentityAction,
   removeIdentityAction,
   removePasswordAction,
   requestPasswordCodeAction,
 } from "../actions/cuenta.actions";
 import { type Cooldown, startCooldown, useCooldown } from "../hooks/useCooldown";
 import type { Account, ActionResult, OAuthProvider } from "../interfaces/auth.interface";
-import { HINT_CLASS, INPUT_CLASS, LABEL_CLASS, SECONDARY_BUTTON } from "../utils/auth.utils";
+import { HINT_CLASS, INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../utils/auth.utils";
 import { passwordProblem, sanitizeCode } from "../utils/registro.flow";
 import { KeyIcon, ProviderIcon, Spinner } from "./AuthIcons";
 import { DeleteAccountZone } from "./DeleteAccountZone";
@@ -41,6 +42,130 @@ interface SecurityTabProps {
   confirmedWith: OAuthProvider | null;
 }
 
+/** Cambio de métodos que pide haber confirmado la identidad hace poco (B-004). */
+export type MethodChange =
+  | { kind: "remove-password" }
+  | { kind: "remove"; provider: OAuthProvider }
+  | { kind: "link"; provider: OAuthProvider };
+
+const REAUTH_REQUIRED = "reautenticacion_requerida";
+
+function changeText(change: MethodChange): string {
+  switch (change.kind) {
+    case "remove-password":
+      return "quitar la contraseña";
+    case "remove":
+      return `quitar ${NAMES[change.provider]}`;
+    case "link":
+      return `vincular ${NAMES[change.provider]}`;
+  }
+}
+
+/**
+ * Paso de confirmación antes de vincular o quitar un método (B-004): contraseña, o volver a ingresar
+ * con el proveedor si la cuenta no tiene. La confirmación vale 10 minutos y solo para esta sesión.
+ */
+export function ConfirmIdentityStep({
+  account,
+  change,
+  onConfirmed,
+  onCancel,
+}: {
+  account: Account;
+  change: MethodChange;
+  onConfirmed: () => void;
+  onCancel: () => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      const data = new FormData();
+      data.set("password", password);
+      const result = await confirmIdentityAction(data);
+      if (result.ok) {
+        setPassword("");
+        setError(null);
+        onConfirmed();
+      } else {
+        setError(result.error);
+      }
+    });
+  }
+
+  return (
+    <section
+      aria-labelledby="confirmar-titulo"
+      className="flex flex-col gap-5 border border-line-strong border-l-2 border-l-brass bg-hull p-4 sm:p-5"
+    >
+      <div>
+        <h3
+          id="confirmar-titulo"
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-lg font-semibold outline-none"
+        >
+          Confirmá que sos vos
+        </h3>
+        <p className={`${HINT_CLASS} mt-1`}>
+          Para {changeText(change)} necesitamos confirmar tu identidad. Vale 10 minutos.
+        </p>
+      </div>
+      {error && (
+        <Notice tone="error" id="confirmar-error">
+          {error}
+        </Notice>
+      )}
+      {account.hasPassword ? (
+        <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="confirmar-password" className={LABEL_CLASS}>
+              Tu contraseña
+            </label>
+            <PasswordInput
+              id="confirmar-password"
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={setPassword}
+              invalid={Boolean(error)}
+              describedBy={error ? "confirmar-error" : undefined}
+            />
+          </div>
+          <button type="submit" disabled={pending || password === ""} aria-busy={pending} className={PRIMARY_BUTTON}>
+            {pending && <Spinner />}
+            {pending ? "Confirmando…" : "Confirmar"}
+          </button>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-5">
+          <p className={HINT_CLASS}>
+            Tu cuenta no tiene contraseña: volvé a ingresar con {account.providers.map((p) => NAMES[p]).join(" o ")}{" "}
+            para confirmar que sos vos.
+          </p>
+          {account.providers.map((provider) => (
+            <a key={provider} href={oauthStartHref(provider, "confirmar")} className={SECONDARY_BUTTON}>
+              <ProviderIcon provider={provider} className="size-5" />
+              Confirmar con {NAMES[provider]}
+            </a>
+          ))}
+        </div>
+      )}
+      <button type="button" onClick={onCancel} className={SECONDARY_BUTTON}>
+        Cancelar
+      </button>
+    </section>
+  );
+}
+
 /** Métodos de acceso (R26, R27), contraseña (R28) y, separado al final, el borrado (R29-R33). */
 export function SecurityTab({ account, role, confirmedWith }: SecurityTabProps) {
   const isAdmin = role === "admin";
@@ -48,13 +173,50 @@ export function SecurityTab({ account, role, confirmedWith }: SecurityTabProps) 
   const [removing, startRemoving] = useTransition();
   const [removingWhat, setRemovingWhat] = useState<string | null>(null);
 
-  function remove(what: string, run: () => Promise<ActionResult>) {
+  const [confirming, setConfirming] = useState<MethodChange | null>(null);
+
+  /** Corre la acción; si la API dice que venció la confirmación, vuelve a mostrar el paso. */
+  function remove(what: string, run: () => Promise<ActionResult>, change: MethodChange) {
     setRemovingWhat(what);
     startRemoving(async () => {
       const result = await run();
-      setMethodsError(result.ok ? null : result.error);
+      if (!result.ok && result.codigo === REAUTH_REQUIRED) {
+        setMethodsError(null);
+        setConfirming(change);
+      } else {
+        setMethodsError(result.ok ? null : result.error);
+      }
       setRemovingWhat(null);
     });
+  }
+
+  function perform(change: MethodChange) {
+    setConfirming(null);
+    switch (change.kind) {
+      case "remove-password":
+        return remove("password", removePasswordAction, change);
+      case "remove": {
+        const { provider } = change;
+        return remove(
+          provider,
+          () => {
+            const data = new FormData();
+            data.set("provider", provider);
+            return removeIdentityAction(data);
+          },
+          change,
+        );
+      }
+      case "link":
+        window.location.assign(oauthStartHref(change.provider, "vincular"));
+    }
+  }
+
+  /** Sin confirmación reciente, primero se pide confirmar; con ella, sigue sola la acción. */
+  function request(change: MethodChange) {
+    setMethodsError(null);
+    if (account.identityConfirmed) perform(change);
+    else setConfirming(change);
   }
 
   const removeLabel = (what: string, label: string) => (
@@ -74,6 +236,14 @@ export function SecurityTab({ account, role, confirmedWith }: SecurityTabProps) 
           <p className={`${HINT_CLASS} mt-1`}>Podés tener varios. Siempre tiene que quedar al menos uno.</p>
         </div>
         {methodsError && <Notice tone="error">{methodsError}</Notice>}
+        {confirming && (
+          <ConfirmIdentityStep
+            account={account}
+            change={confirming}
+            onConfirmed={() => perform(confirming)}
+            onCancel={() => setConfirming(null)}
+          />
+        )}
         <ul className="flex flex-col gap-3">
           <MethodRow
             icon={<KeyIcon className="size-[22px] text-mute" />}
@@ -90,7 +260,7 @@ export function SecurityTab({ account, role, confirmedWith }: SecurityTabProps) 
                 <button
                   type="button"
                   disabled={removing}
-                  onClick={() => remove("password", removePasswordAction)}
+                  onClick={() => request({ kind: "remove-password" })}
                   className={SMALL_BUTTON}
                 >
                   {removeLabel("password", "la contraseña")}
@@ -117,21 +287,20 @@ export function SecurityTab({ account, role, confirmedWith }: SecurityTabProps) 
                     <button
                       type="button"
                       disabled={removing}
-                      onClick={() =>
-                        remove(provider, () => {
-                          const data = new FormData();
-                          data.set("provider", provider);
-                          return removeIdentityAction(data);
-                        })
-                      }
+                      onClick={() => request({ kind: "remove", provider })}
                       className={SMALL_BUTTON}
                     >
                       {removeLabel(provider, NAMES[provider])}
                     </button>
                   ) : isAdmin ? null : (
-                    <a href={oauthStartHref(provider, "vincular")} className={SMALL_BUTTON}>
+                    <button
+                      type="button"
+                      disabled={removing}
+                      onClick={() => request({ kind: "link", provider })}
+                      className={SMALL_BUTTON}
+                    >
                       Vincular<span className="sr-only"> {NAMES[provider]}</span>
-                    </a>
+                    </button>
                   )
                 }
               />

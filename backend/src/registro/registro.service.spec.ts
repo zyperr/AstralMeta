@@ -442,7 +442,7 @@ describe('RegistroService.registrar', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('si el email no sale responde igual, lo registra sin datos y devuelve el cupo de envío (R36, W1)', async () => {
+  it('si el email no sale responde igual, lo registra sin datos y no devuelve el cupo de envío (R36, B-002)', async () => {
     const warn = vi
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => {});
@@ -457,14 +457,14 @@ describe('RegistroService.registrar', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(codigo);
     expect(rechazos).toEqual([]);
-    expect(contadoresEnvio()).toEqual([]);
+    expect(contadoresEnvio()).not.toEqual([]);
     expect(users.usuarios).toHaveLength(1);
     email.falla = false;
-    await expect(registrar()).resolves.toBeUndefined();
-    expect(email.enviados).toHaveLength(1);
+    await expect(registrar()).rejects.toBeInstanceOf(LimiteExcedidoException);
+    expect(email.enviados).toHaveLength(0);
   });
 
-  it('si el aviso a una cuenta verificada no sale, responde igual y devuelve el cupo (R6, R36)', async () => {
+  it('si el aviso a una cuenta verificada no sale, responde igual y no devuelve el cupo (R6, R36)', async () => {
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     const rechazos = vigilarRechazos();
     verificada({ email: EMAIL, username: 'ana' });
@@ -474,7 +474,7 @@ describe('RegistroService.registrar', () => {
     await vaciar();
 
     expect(rechazos).toEqual([]);
-    expect(contadoresEnvio()).toEqual([]);
+    expect(contadoresEnvio()).not.toEqual([]);
   });
 
   it('responde sin esperar a que el email termine de enviarse (R36, W1)', async () => {
@@ -787,7 +787,7 @@ describe('RegistroService.reenviar', () => {
     expect(email.enviados).toHaveLength(1);
   });
 
-  it('si el email no sale responde igual, lo registra sin datos y se puede reintentar enseguida (R36, W1)', async () => {
+  it('si el email no sale responde igual, lo registra sin datos y no devuelve el cupo (R36, B-002)', async () => {
     await registrar();
     avanzar(61);
     const warn = vi
@@ -805,8 +805,10 @@ describe('RegistroService.reenviar', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain(codigo);
     expect(rechazos).toEqual([]);
     email.falla = false;
-    await expect(servicio.reenviar(EMAIL)).resolves.toBeUndefined();
-    expect(email.enviados).toHaveLength(2);
+    await expect(servicio.reenviar(EMAIL)).rejects.toBeInstanceOf(
+      LimiteExcedidoException,
+    );
+    expect(email.enviados).toHaveLength(1);
   });
 
   it('responde sin esperar a que el email termine de enviarse (R36, W1)', async () => {
@@ -1014,7 +1016,7 @@ describe('RegistroService.pedirCodigoContrasena (R22)', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('si el email no sale responde igual, lo registra sin datos y devuelve el cupo (R36, W1)', async () => {
+  it('si el email no sale responde igual, lo registra sin datos y no devuelve el cupo (R36, B-002)', async () => {
     cuenta();
     const warn = vi
       .spyOn(Logger.prototype, 'warn')
@@ -1032,12 +1034,12 @@ describe('RegistroService.pedirCodigoContrasena (R22)', () => {
     expect(JSON.stringify(warn.mock.calls)).not.toContain(EMAIL);
     expect(JSON.stringify(warn.mock.calls)).not.toContain(codigo);
     expect(rechazos).toEqual([]);
-    expect(redis.contadores.size).toBe(0);
+    expect(redis.contadores.size).toBeGreaterThan(0);
     email.falla = false;
-    await expect(
-      servicio.pedirCodigoContrasena(EMAIL),
-    ).resolves.toBeUndefined();
-    expect(email.enviados).toHaveLength(1);
+    await expect(servicio.pedirCodigoContrasena(EMAIL)).rejects.toBeInstanceOf(
+      LimiteExcedidoException,
+    );
+    expect(email.enviados).toHaveLength(0);
   });
 
   it('responde sin esperar a que el email termine de enviarse (R36, W1)', async () => {

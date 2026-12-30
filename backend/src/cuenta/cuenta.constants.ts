@@ -37,3 +37,6 @@ export const reautenticacionRequerida = () =>
       'Volvé a ingresar con Google o Discord para confirmar que sos vos.',
     codigo: 'reautenticacion_requerida',
   });
+
+export const CONFIRMAR_CON_PROVEEDOR =
+  'Tu cuenta no tiene contraseña: confirmá con Google o Discord.';

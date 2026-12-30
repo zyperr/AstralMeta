@@ -77,3 +77,24 @@ export const emailBorradoProgramado = (fecha: Date): ContenidoEmail => {
     'Si cambiás de opinión, iniciá sesión antes de esa fecha y cancelá el borrado.',
   ]);
 };
+
+const REVISAR =
+  'Si no fuiste vos, cambiá o recuperá tu contraseña desde "Olvidé mi contraseña" y revisá los métodos de acceso en /cuenta.';
+
+export const emailMetodoVinculado = (metodo: string): ContenidoEmail =>
+  armar(`Vinculaste ${metodo} a tu cuenta de AstralMeta`, [
+    `Se vinculó ${metodo} a tu cuenta: desde ahora podés ingresar también con ese método.`,
+    REVISAR,
+  ]);
+
+export const emailMetodoQuitado = (metodo: string): ContenidoEmail =>
+  armar(`Quitaste ${metodo} de tu cuenta de AstralMeta`, [
+    `Se quitó ${metodo} de tu cuenta: ya no podés ingresar con ese método.`,
+    REVISAR,
+  ]);
+
+export const emailContrasenaQuitada = (): ContenidoEmail =>
+  armar('Quitaste la contraseña de tu cuenta de AstralMeta', [
+    'Se quitó la contraseña de tu cuenta: ya no podés ingresar con email y contraseña.',
+    REVISAR,
+  ]);

@@ -16,11 +16,19 @@ import {
   emailBorradoProgramado,
   emailCodigoContrasena,
   emailContrasenaCambiada,
+  emailContrasenaQuitada,
+  emailMetodoQuitado,
+  type ContenidoEmail,
 } from '../email/email.templates.js';
+import { confirmacionRequerida } from '../oauth/oauth.constants.js';
 import { PROVEEDORES } from '../oauth/proveedores.js';
 import { ReautenticacionService } from '../oauth/reautenticacion.service.js';
 import { EmailCodesService } from '../registro/email-codes.service.js';
-import { conCupo, enviarEnSegundoPlano } from '../registro/envios.js';
+import {
+  conCupo,
+  devolverCupo,
+  enviarEnSegundoPlano,
+} from '../registro/envios.js';
 import { LimiteExcedidoException } from '../registro/limite-excedido.exception.js';
 import {
   LimiteSimpleService,
@@ -51,6 +59,7 @@ import {
   ADMIN_CONSERVA_CONTRASENA,
   ADMIN_NO_SE_BORRA,
   BORRADO_YA_PROGRAMADO,
+  CONFIRMAR_CON_PROVEEDOR,
   CONTRASENA_INCORRECTA,
   DEMASIADOS_INTENTOS_CONTRASENA,
   DIAS_ENTRE_CAMBIOS_DE_USERNAME,
@@ -75,6 +84,8 @@ export type VistaCuenta = {
   metodos: OAuthProvider[];
   usernameCambiableDesde: string | null;
   borradoProgramadoPara: string | null;
+  /** Esta sesión confirmó su identidad en los últimos 10 minutos (B-004). */
+  identidadConfirmada: boolean;
 };
 
 export type DatosCambioContrasena = {
@@ -84,8 +95,9 @@ export type DatosCambioContrasena = {
 };
 
 /**
- * Contraseñas incorrectas al cambiarla o al borrar la cuenta: 10 por hora por
- * usuario. Solo suma los rechazos.
+ * Comprobaciones de contraseña al cambiarla, confirmar o borrar la cuenta: 10
+ * por hora por usuario. Cada comprobación reserva un uso y lo devuelve si la
+ * contraseña es correcta, así que solo quedan los rechazos.
  */
 const reglaContrasena = (userId: string): ReglaLimite[] => [
   { clave: `rl:cuenta:clave:${userId}`, limite: 10, ventanaSegundos: 60 * 60 },
@@ -101,7 +113,10 @@ function cambiableDesde(cuenta: CuentaCompleta, ahora = new Date()) {
   return desde.getTime() > ahora.getTime() ? desde : null;
 }
 
-function vista(cuenta: CuentaCompleta): VistaCuenta {
+function vista(
+  cuenta: CuentaCompleta,
+  identidadConfirmada: boolean,
+): VistaCuenta {
   return {
     email: cuenta.email,
     username: cuenta.username,
@@ -109,6 +124,7 @@ function vista(cuenta: CuentaCompleta): VistaCuenta {
     metodos: cuenta.metodos,
     usernameCambiableDesde: cambiableDesde(cuenta)?.toISOString() ?? null,
     borradoProgramadoPara: borradoProgramadoPara(cuenta.deletion_scheduled_at),
+    identidadConfirmada,
   };
 }
 
@@ -130,12 +146,31 @@ export class CuentaService {
     private readonly reautenticacion: ReautenticacionService,
   ) {}
 
-  async ver(userId: string): Promise<VistaCuenta> {
-    return vista(await this.cuenta(userId));
+  async ver(userId: string, jti: string): Promise<VistaCuenta> {
+    const cuenta = await this.cuenta(userId);
+    return vista(cuenta, await this.reautenticacion.vigente(userId, jti));
+  }
+
+  /**
+   * B-004: confirma con la contraseña que esta sesión es la dueña de la cuenta
+   * y deja la marca 10 minutos. Usa el mismo límite de contraseñas. Una cuenta
+   * sin contraseña confirma con su proveedor.
+   */
+  async confirmarIdentidad(
+    userId: string,
+    jti: string,
+    password: string | undefined,
+  ): Promise<void> {
+    const cuenta = await this.cuenta(userId);
+    if (cuenta.password_hash === null) {
+      throw new BadRequestException(CONFIRMAR_CON_PROVEEDOR);
+    }
+    await this.comprobarContrasena(cuenta, password);
+    await this.reautenticacion.marcar(cuenta.id, jti, 'password');
   }
 
   /** R8-R10: una vez cada 30 días; el nombre anterior queda libre. */
-  async cambiarUsername(userId: string, username: string) {
+  async cambiarUsername(userId: string, jti: string, username: string) {
     const nombre = normalizarUsername(username);
     const motivo = motivoUsernameInvalido(nombre);
     if (motivo) throw new BadRequestException(motivo);
@@ -162,13 +197,13 @@ export class CuentaService {
         bloqueo ? usernameBloqueado(bloqueo) : USERNAME_EN_USO,
       );
     }
-    return vista(actual);
+    return vista(actual, await this.reautenticacion.vigente(userId, jti));
   }
 
   /**
    * Código para crear la contraseña de una cuenta que no tiene (R28), con el
    * mismo límite de envío que los demás códigos (R4). Se envía en segundo
-   * plano; si falla, se devuelve el cupo (R36).
+   * plano; si falla, el cupo no se devuelve (R36).
    */
   async pedirCodigoContrasena(userId: string): Promise<void> {
     const cuenta = await this.cuenta(userId);
@@ -189,7 +224,6 @@ export class CuentaService {
       this.logger,
       { to: cuenta.email, ...emailCodigoContrasena(codigo) },
       'del código de contraseña de la cuenta',
-      { limites: this.limites, reglas: envio },
     );
   }
 
@@ -229,8 +263,13 @@ export class CuentaService {
     return renovada;
   }
 
-  /** R27: quita Google o Discord salvo que sea el último método. */
-  async quitarIdentidad(userId: string, provider: OAuthProvider) {
+  /**
+   * R27: quita Google o Discord salvo que sea el último método. Exige la
+   * confirmación reciente de esta sesión (B-004) y avisa por email.
+   */
+  async quitarIdentidad(userId: string, jti: string, provider: OAuthProvider) {
+    const cuenta = await this.cuenta(userId);
+    await this.exigirConfirmacion(userId, jti);
     const resultado = await consultarDependencia(() =>
       this.users.quitarMetodo(userId, provider),
     );
@@ -240,10 +279,24 @@ export class CuentaService {
       );
     }
     if (resultado === 'ultimo') throw new ConflictException(ULTIMO_METODO);
+    this.avisarA(
+      cuenta,
+      emailMetodoQuitado(PROVEEDORES[provider].nombre),
+      'del aviso de método quitado',
+    );
   }
 
-  /** R27, R37: quita la contraseña salvo que sea el último método o un admin. */
-  async quitarContrasena(userId: string) {
+  /**
+   * R27, R37: quita la contraseña salvo que sea el último método o un admin.
+   * Exige la confirmación reciente de esta sesión (B-004) y avisa por email.
+   */
+  async quitarContrasena(userId: string, jti: string) {
+    // Un admin recibe su propio error, no el de la confirmación (R37).
+    const cuenta = await this.cuenta(userId);
+    if (cuenta.role === 'admin') {
+      throw new ForbiddenException(ADMIN_CONSERVA_CONTRASENA);
+    }
+    await this.exigirConfirmacion(userId, jti);
     const resultado = await consultarDependencia(() =>
       this.users.quitarMetodo(userId, 'password'),
     );
@@ -254,6 +307,11 @@ export class CuentaService {
       throw new NotFoundException(SIN_CONTRASENA);
     }
     if (resultado === 'ultimo') throw new ConflictException(ULTIMO_METODO);
+    this.avisarA(
+      cuenta,
+      emailContrasenaQuitada(),
+      'del aviso de contraseña quitada',
+    );
   }
 
   /**
@@ -263,6 +321,7 @@ export class CuentaService {
    */
   async borrar(
     userId: string,
+    jti: string,
     username: string,
     password: string | undefined,
   ): Promise<{ borradoProgramadoPara: string }> {
@@ -279,7 +338,7 @@ export class CuentaService {
       await this.comprobarContrasena(cuenta, password);
     } else {
       // Se gasta solo después de comprobar el nombre.
-      const confirmada = await this.reautenticacion.consumir(cuenta.id);
+      const confirmada = await this.reautenticacion.consumir(cuenta.id, jti);
       if (!confirmada) throw reautenticacionRequerida();
     }
 
@@ -306,8 +365,10 @@ export class CuentaService {
   }
 
   /**
-   * 400 sin contraseña; 429 tras 10 incorrectas por hora; 401 si no coincide
-   * (suma el intento).
+   * 400 sin contraseña; 429 tras 10 incorrectas por hora; 401 si no coincide.
+   * Reserva el intento antes de bcrypt (atómico: pedidos en paralelo no pasan
+   * el límite) y lo devuelve solo si la contraseña es correcta: un fallo de la
+   * base o de bcrypt no cuenta como acierto (B-003).
    */
   private async comprobarContrasena(
     cuenta: CuentaCompleta,
@@ -315,7 +376,7 @@ export class CuentaService {
   ): Promise<void> {
     if (!password) throw new BadRequestException(FALTA_CONTRASENA);
     const reglas = reglaContrasena(cuenta.id);
-    const espera = await this.limites.consultar(reglas);
+    const espera = await this.limites.reservar(reglas);
     if (espera > 0) {
       throw new LimiteExcedidoException(DEMASIADOS_INTENTOS_CONTRASENA, espera);
     }
@@ -323,10 +384,29 @@ export class CuentaService {
       password,
       cuenta.password_hash!,
     );
-    if (!coincide) {
-      await this.limites.sumar(reglas);
-      throw new UnauthorizedException(CONTRASENA_INCORRECTA);
+    if (!coincide) throw new UnauthorizedException(CONTRASENA_INCORRECTA);
+    await devolverCupo(this.limites, this.logger, reglas);
+  }
+
+  /** 403 si esta sesión no confirmó su identidad en los últimos 10 minutos. No gasta la marca. */
+  private async exigirConfirmacion(userId: string, jti: string) {
+    if (!(await this.reautenticacion.vigente(userId, jti))) {
+      throw confirmacionRequerida();
     }
+  }
+
+  /** Avisa por email en segundo plano, sin ids del proveedor ni códigos. */
+  private avisarA(
+    cuenta: CuentaCompleta,
+    contenido: ContenidoEmail,
+    descripcion: string,
+  ): void {
+    enviarEnSegundoPlano(
+      this.email,
+      this.logger,
+      { to: cuenta.email, ...contenido },
+      `${descripcion} (usuario ${cuenta.id})`,
+    );
   }
 
   private async cuenta(userId: string): Promise<CuentaCompleta> {

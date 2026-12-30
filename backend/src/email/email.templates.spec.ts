@@ -4,7 +4,10 @@ import {
   emailCodigoContrasena,
   emailCodigoVerificacion,
   emailContrasenaCambiada,
+  emailContrasenaQuitada,
   emailCuentaExistente,
+  emailMetodoQuitado,
+  emailMetodoVinculado,
 } from './email.templates.js';
 
 describe('plantillas de email (R34)', () => {
@@ -46,6 +49,34 @@ describe('plantillas de email (R34)', () => {
     expect(email.subject).toBe('Tu cuenta de AstralMeta se va a borrar');
     expect(email.text).toContain('11/01/2027');
   });
+
+  it.each([
+    [
+      'método vinculado',
+      emailMetodoVinculado('Google'),
+      'Vinculaste Google a tu cuenta de AstralMeta',
+    ],
+    [
+      'método quitado',
+      emailMetodoQuitado('Discord'),
+      'Quitaste Discord de tu cuenta de AstralMeta',
+    ],
+    [
+      'contraseña quitada',
+      emailContrasenaQuitada(),
+      'Quitaste la contraseña de tu cuenta de AstralMeta',
+    ],
+  ])(
+    '%s: dice qué cambió y qué hacer si no fue la persona, en texto y HTML',
+    (_n, email, asunto) => {
+      expect(email.subject).toBe(asunto);
+      for (const cuerpo of [email.text, email.html]) {
+        expect(cuerpo).toContain('Si no fuiste vos');
+        expect(cuerpo).toContain('Olvidé mi contraseña');
+        expect(cuerpo).toContain('/cuenta');
+      }
+    },
+  );
 
   it('escapa el HTML de los valores', () => {
     expect(emailCodigoVerificacion('<b>1</b>').html).not.toContain('<b>1</b>');

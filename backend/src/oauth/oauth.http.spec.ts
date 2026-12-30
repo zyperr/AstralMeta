@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
 import request from 'supertest';
+import { onTestFinished } from 'vitest';
 import { configurarApp } from '../app.setup.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { createValidationPipe } from '../common/validation.js';
@@ -23,6 +24,7 @@ import { UsersModule } from '../users/users.module.js';
 import { UsersService } from '../users/users.service.js';
 import { ErrorProveedor, OAuthHttpClient } from './oauth-http.client.js';
 import { OAuthModule } from './oauth.module.js';
+import { ReautenticacionService } from './reautenticacion.service.js';
 import {
   ProveedorFalso,
   RedisOAuthEnMemoria,
@@ -194,6 +196,18 @@ async function cuentaConSesion(
   return cookie.split(';')[0];
 }
 
+/** Claims de la cookie de sesión (el token no se verifica: es de este test). */
+const claimsDe = (cookie: string) =>
+  JSON.parse(
+    Buffer.from(cookie.split('=')[1].split('.')[1], 'base64url').toString(),
+  ) as { sub: string; jti: string; ver: number };
+
+/** Deja la confirmación reciente de identidad de esa sesión (B-004). */
+async function marcar(cookie: string) {
+  const { sub, jti } = claimsDe(cookie);
+  await app!.get(ReautenticacionService).marcar(sub, jti, 'password');
+}
+
 const usuario = (email: string) =>
   users.usuarios.find((u) => u.email === email)!;
 
@@ -345,6 +359,21 @@ describe('POST /auth/oauth/:provider/start', () => {
     expect(redis.contadores.size).toBe(0);
   });
 
+  it('vincular sin confirmación reciente de esta sesión responde 403 sin escribir (B-004)', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+    const antes = estado();
+
+    const respuesta = await iniciar(servidor, 'google', 'vincular', cookie);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body).toEqual({
+      message: 'Confirmá que sos vos para hacer este cambio.',
+      codigo: 'reautenticacion_requerida',
+    });
+    expect(estado()).toEqual(antes);
+  });
+
   it('vincular sin sesión responde 401 sin escribir', async () => {
     const servidor = await crearApp();
 
@@ -392,6 +421,7 @@ describe('POST /auth/oauth/:provider/start', () => {
   it('vincular con sesión guarda el id de la cuenta en el state', async () => {
     const servidor = await crearApp();
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
 
     const { state } = await empezar(servidor, 'google', 'vincular', cookie);
 
@@ -399,6 +429,8 @@ describe('POST /auth/oauth/:provider/start', () => {
       expect.objectContaining({
         modo: 'vincular',
         userId: usuario('ana@ejemplo.com').id,
+        tokenVersion: 1,
+        jti: claimsDe(cookie).jti,
       }),
     );
   });
@@ -858,6 +890,7 @@ describe('POST /auth/oauth/:provider/callback: vincular (R26)', () => {
   it('vincula el método a la cuenta de la sesión, sin cookie nueva', async () => {
     const servidor = await crearApp();
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
 
     const respuesta = await flujo(servidor, 'google', 'vincular', cookie);
 
@@ -877,6 +910,7 @@ describe('POST /auth/oauth/:provider/callback: vincular (R26)', () => {
   it('volver a vincular el mismo método a la misma cuenta responde vinculado', async () => {
     const servidor = await crearApp();
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
     expect((await flujo(servidor, 'google', 'vincular', cookie)).status).toBe(
       200,
     );
@@ -898,6 +932,7 @@ describe('POST /auth/oauth/:provider/callback: vincular (R26)', () => {
       email: 'otra@ejemplo.com',
     });
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
     const antes = copia(users.identidades);
 
     const respuesta = await flujo(servidor, 'google', 'vincular', cookie);
@@ -913,6 +948,7 @@ describe('POST /auth/oauth/:provider/callback: vincular (R26)', () => {
   it('una cuenta que ya tiene otro Google responde 409 sin escribir', async () => {
     const servidor = await crearApp();
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
     users.identidades.push({
       user_id: usuario('ana@ejemplo.com').id,
       provider: 'google',
@@ -934,6 +970,7 @@ describe('POST /auth/oauth/:provider/callback: vincular (R26)', () => {
   it('si la cuenta pasó a admin durante el flujo responde 403 sin vincular (R37)', async () => {
     const servidor = await crearApp();
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
     const { state, vinculo } = await empezar(
       servidor,
       'google',
@@ -956,6 +993,7 @@ describe('POST /auth/oauth/:provider/callback: vincular (R26)', () => {
   it('vincular con email sin verificar en el proveedor responde 400 (R14)', async () => {
     const servidor = await crearApp();
     const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
     proveedor.identidad = { ...IDENTIDAD_GOOGLE, email_verified: false };
 
     const respuesta = await flujo(servidor, 'google', 'vincular', cookie);
@@ -1095,6 +1133,50 @@ describe('POST /auth/oauth/complete', () => {
     expect(respuesta.status).toBe(409);
     expect(respuesta.body.codigo).toBe('identidad_en_otra_cuenta');
     expect(users.usuarios).toEqual(usuarios);
+  });
+
+  it('si el alta falla por la base (503), el pendiente vuelve a Redis con el tiempo que le quedaba y se puede reintentar (A-006)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const servidor = await crearApp();
+    const pendiente = await pendienteNuevo(servidor);
+    const original = redis.valores.get(clavePendiente(pendiente))!.segundos;
+    vi.setSystemTime(Date.now() + 60_000);
+    vi.spyOn(users, 'crearConIdentidad').mockRejectedValueOnce(
+      new Error('ECONNREFUSED'),
+    );
+
+    const respuesta = await completar(servidor, pendiente, 'nuevo_1');
+
+    expect(respuesta.status).toBe(503);
+    expect(users.usuarios).toEqual([]);
+    const devuelto = redis.valores.get(clavePendiente(pendiente));
+    expect(devuelto?.segundos).toBeLessThanOrEqual(original - 60);
+    expect(devuelto?.segundos).toBeGreaterThan(original - 62);
+    await completar(servidor, pendiente, 'nuevo_1').expect(200);
+    expect(users.usuarios).toHaveLength(1);
+  });
+
+  it('un pendiente que ya venció no vuelve a Redis tras un 503 (A-006)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const servidor = await crearApp();
+    const pendiente = await pendienteNuevo(servidor);
+    const original = redis.valores.get(clavePendiente(pendiente))!.segundos;
+    // El doble de Redis no vence solo: se avanza el reloj de la aplicación.
+    vi.spyOn(users, 'crearConIdentidad').mockImplementationOnce(async () => {
+      vi.setSystemTime(Date.now() + (original + 1) * 1000);
+      throw new Error('ECONNREFUSED');
+    });
+
+    const respuesta = await completar(servidor, pendiente, 'nuevo_1');
+
+    expect(respuesta.status).toBe(503);
+    expect(redis.valores.has(clavePendiente(pendiente))).toBe(false);
   });
 
   it('el registro pendiente sirve una sola vez', async () => {
@@ -1261,7 +1343,8 @@ describe('modo confirmar (T6, R29)', () => {
     return cookie;
   }
 
-  const claveReauth = (id: string) => `auth:reauth:${id}`;
+  const claveReauth = (id: string, cookie: string) =>
+    `auth:reauth:${id}:${claimsDe(cookie).jti}`;
 
   it('el modo inválido nombra los tres modos', async () => {
     const servidor = await crearApp();
@@ -1307,6 +1390,8 @@ describe('modo confirmar (T6, R29)', () => {
       expect.objectContaining({
         modo: 'confirmar',
         userId: usuario('ana@ejemplo.com').id,
+        tokenVersion: 1,
+        jti: claimsDe(cookie).jti,
       }),
     );
     const identidades = copia(users.identidades);
@@ -1318,7 +1403,7 @@ describe('modo confirmar (T6, R29)', () => {
     expect(respuesta.body).toEqual({ resultado: 'confirmado' });
     expect(respuesta.headers['set-cookie']).toBeUndefined();
     const id = usuario('ana@ejemplo.com').id;
-    expect(redis.valores.get(claveReauth(id))?.segundos).toBe(600);
+    expect(redis.valores.get(claveReauth(id, cookie))?.segundos).toBe(600);
     expect(users.identidades).toEqual(identidades);
     expect(users.usuarios).toEqual(usuarios);
   });
@@ -1342,9 +1427,9 @@ describe('modo confirmar (T6, R29)', () => {
       message: 'Esa cuenta de Google no está vinculada a tu cuenta.',
       codigo: 'reautenticacion_invalida',
     });
-    expect(redis.valores.has(claveReauth(usuario('ana@ejemplo.com').id))).toBe(
-      false,
-    );
+    expect(
+      redis.valores.has(claveReauth(usuario('ana@ejemplo.com').id, cookie)),
+    ).toBe(false);
     expect(users.identidades).toEqual(identidades);
   });
 
@@ -1381,9 +1466,9 @@ describe('modo confirmar (T6, R29)', () => {
 
     expect(respuesta.status).toBe(403);
     expect(respuesta.body).toEqual(ADMIN_SIN_OAUTH);
-    expect(redis.valores.has(claveReauth(usuario('ana@ejemplo.com').id))).toBe(
-      false,
-    );
+    expect(
+      redis.valores.has(claveReauth(usuario('ana@ejemplo.com').id, cookie)),
+    ).toBe(false);
   });
 });
 
@@ -1421,4 +1506,152 @@ describe('POST /auth/oauth/complete: nombre de la cuenta pendiente (W3)', () => 
     expect(creada.body.message).toBe('Ese nombre de usuario ya está en uso');
     expect(estado()).toEqual(antes);
   });
+});
+
+describe('vínculo atado a la sesión (A-002/B-005)', () => {
+  const rechazado = (respuesta: request.Response) => {
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body).toEqual(OAUTH_INVALIDO);
+  };
+
+  it('vincular tras cambiar la contraseña (token_version) responde 400 sin vincular', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
+    const { state, vinculo } = await empezar(
+      servidor,
+      'google',
+      'vincular',
+      cookie,
+    );
+    usuario('ana@ejemplo.com').token_version += 1;
+
+    rechazado(
+      await volver(servidor, 'google', {
+        code: CODIGO_PROVEEDOR,
+        state,
+        vinculo,
+      }),
+    );
+
+    expect(users.identidades).toEqual([]);
+  });
+
+  it('vincular con la sesión ya cerrada (jti revocado) responde 400 sin vincular', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+    await marcar(cookie);
+    const { state, vinculo } = await empezar(
+      servidor,
+      'google',
+      'vincular',
+      cookie,
+    );
+    await request(servidor)
+      .post('/auth/logout')
+      .set('Cookie', cookie)
+      .expect(204);
+
+    rechazado(
+      await volver(servidor, 'google', {
+        code: CODIGO_PROVEEDOR,
+        state,
+        vinculo,
+      }),
+    );
+
+    expect(users.identidades).toEqual([]);
+  });
+
+  it('confirmar con la sesión ya cerrada responde 400 sin dejar la marca', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+    users.identidades.push({
+      user_id: usuario('ana@ejemplo.com').id,
+      provider: 'google',
+      provider_user_id: 'google-123',
+      email: 'ana@ejemplo.com',
+    });
+    const { state, vinculo } = await empezar(
+      servidor,
+      'google',
+      'confirmar',
+      cookie,
+    );
+    await request(servidor)
+      .post('/auth/logout')
+      .set('Cookie', cookie)
+      .expect(204);
+
+    rechazado(
+      await volver(servidor, 'google', {
+        code: CODIGO_PROVEEDOR,
+        state,
+        vinculo,
+      }),
+    );
+
+    expect(
+      [...redis.valores.keys()].some((k) => k.startsWith('auth:reauth:')),
+    ).toBe(false);
+  });
+
+  it('confirmar tras cambiar la contraseña responde 400 sin dejar la marca', async () => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+    users.identidades.push({
+      user_id: usuario('ana@ejemplo.com').id,
+      provider: 'google',
+      provider_user_id: 'google-123',
+      email: 'ana@ejemplo.com',
+    });
+    const { state, vinculo } = await empezar(
+      servidor,
+      'google',
+      'confirmar',
+      cookie,
+    );
+    usuario('ana@ejemplo.com').token_version += 1;
+
+    rechazado(
+      await volver(servidor, 'google', {
+        code: CODIGO_PROVEEDOR,
+        state,
+        vinculo,
+      }),
+    );
+
+    expect(
+      [...redis.valores.keys()].some((k) => k.startsWith('auth:reauth:')),
+    ).toBe(false);
+  });
+});
+
+describe('confirmación visible del proveedor (A-004/B-006)', () => {
+  it.each([
+    ['google', 'select_account'],
+    ['discord', 'consent'],
+  ])('%s: el modo confirmar pide prompt=%s', async (provider, prompt) => {
+    const servidor = await crearApp();
+    const cookie = await cuentaConSesion(servidor);
+
+    const { url } = await empezar(servidor, provider, 'confirmar', cookie);
+
+    expect(url.searchParams.get('prompt')).toBe(prompt);
+  });
+
+  it.each(['google', 'discord'])(
+    '%s: ingresar y vincular no cambian (sin prompt)',
+    async (provider) => {
+      const servidor = await crearApp();
+      const cookie = await cuentaConSesion(servidor);
+      await marcar(cookie);
+
+      const ingresar = await empezar(servidor, provider, 'ingresar');
+      const vincular = await empezar(servidor, provider, 'vincular', cookie);
+
+      expect(ingresar.url.searchParams.has('prompt')).toBe(false);
+      expect(vincular.url.searchParams.has('prompt')).toBe(false);
+    },
+  );
 });

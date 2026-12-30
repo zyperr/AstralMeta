@@ -12,6 +12,7 @@ import {
   requestCancelDeletion,
   requestChangePassword,
   requestChangeUsername,
+  requestConfirmIdentity,
   requestDeleteAccount,
   requestRemoveIdentity,
   requestRemovePassword,
@@ -60,6 +61,17 @@ export async function changeUsernameAction(formData: FormData): Promise<ActionRe
   const username = formText(formData, "username").trim();
   if (!username) return { ok: false, error: "Escribí el nombre de usuario nuevo." };
   return done(await requestChangeUsername(token, username), 200);
+}
+
+/**
+ * Confirma con la contraseña que esta sesión es la dueña de la cuenta (B-004): la API deja una marca de
+ * 10 minutos que piden vincular y quitar métodos. Con `refresh` la página vuelve a leer `identidadConfirmada`.
+ */
+export async function confirmIdentityAction(formData: FormData): Promise<ActionResult> {
+  const token = await sessionToken();
+  const password = formText(formData, "password");
+  if (!password) return { ok: false, error: "Ingresá tu contraseña actual." };
+  return done(await requestConfirmIdentity(token, password), 204);
 }
 
 /** Código por email para crear la contraseña de una cuenta que no tiene (R28). */

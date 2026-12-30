@@ -28,6 +28,7 @@ import {
   BorrarCuentaDto,
   CambiarContrasenaDto,
   CambiarUsernameDto,
+  ConfirmarIdentidadDto,
 } from './dto/cuenta.dto.js';
 
 /**
@@ -43,7 +44,24 @@ export class CuentaController {
 
   @Get()
   ver(@Req() request: RequestAutenticada) {
-    return this.cuenta.ver(request.user!.id);
+    return this.cuenta.ver(request.user!.id, request.sesion!.jti);
+  }
+
+  /** Confirma con la contraseña que esta sesión es la dueña (B-004). */
+  @Post('confirm')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async confirmar(
+    @Req() request: RequestAutenticada,
+    @Body() { password }: ConfirmarIdentidadDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await conRetryAfter(response, () =>
+      this.cuenta.confirmarIdentidad(
+        request.user!.id,
+        request.sesion!.jti,
+        password,
+      ),
+    );
   }
 
   @Patch('username')
@@ -51,7 +69,11 @@ export class CuentaController {
     @Req() request: RequestAutenticada,
     @Body() { username }: CambiarUsernameDto,
   ) {
-    return this.cuenta.cambiarUsername(request.user!.id, username);
+    return this.cuenta.cambiarUsername(
+      request.user!.id,
+      request.sesion!.jti,
+      username,
+    );
   }
 
   @Post('password/codigo')
@@ -83,7 +105,7 @@ export class CuentaController {
   @Delete('password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async quitarContrasena(@Req() request: RequestAutenticada): Promise<void> {
-    await this.cuenta.quitarContrasena(request.user!.id);
+    await this.cuenta.quitarContrasena(request.user!.id, request.sesion!.jti);
   }
 
   @Delete('identities/:provider')
@@ -92,7 +114,11 @@ export class CuentaController {
     @Req() request: RequestAutenticada,
     @Param() { provider }: ProviderParamDto,
   ): Promise<void> {
-    await this.cuenta.quitarIdentidad(request.user!.id, provider);
+    await this.cuenta.quitarIdentidad(
+      request.user!.id,
+      request.sesion!.jti,
+      provider,
+    );
   }
 
   /** Programa el borrado y borra la cookie: todas las sesiones quedan cerradas (R30). */
@@ -104,7 +130,12 @@ export class CuentaController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const resultado = await conRetryAfter(response, () =>
-      this.cuenta.borrar(request.user!.id, username, password),
+      this.cuenta.borrar(
+        request.user!.id,
+        request.sesion!.jti,
+        username,
+        password,
+      ),
     );
     response.clearCookie(COOKIE_SESION, opcionesCookieSesion(this.config));
     return resultado;

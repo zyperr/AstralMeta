@@ -151,11 +151,31 @@ export class AuthService {
   async validarSesion(
     token: string,
   ): Promise<{ usuario: UsuarioAutenticado; sesion: Sesion }> {
+    const { usuario, sesion } = await this.comprobarSesion(token);
+    return { usuario, sesion };
+  }
+
+  /**
+   * Como `validarSesion`, y devuelve también la `token_version` con la que se
+   * firmó: el vínculo de OAuth la guarda para atarse a esta sesión (A-002).
+   */
+  validarSesionConVersion(token: string) {
+    return this.comprobarSesion(token);
+  }
+
+  /** `true` si el token con ese `jti` se anuló al cerrar la sesión. */
+  estaRevocada(jti: string): Promise<boolean> {
+    return consultarDependencia(() => this.redis.existe(claveAnulado(jti)));
+  }
+
+  private async comprobarSesion(token: string): Promise<{
+    usuario: UsuarioAutenticado;
+    sesion: Sesion;
+    version: number;
+  }> {
     const { sub, ver, jti, exp } = await this.tokens.verificar(token);
 
-    if (
-      await consultarDependencia(() => this.redis.existe(claveAnulado(jti)))
-    ) {
+    if (await this.estaRevocada(jti)) {
       throw new UnauthorizedException(SESION_INVALIDA);
     }
     const estado = await consultarDependencia(() =>
@@ -165,7 +185,11 @@ export class AuthService {
       throw new UnauthorizedException(SESION_INVALIDA);
     }
 
-    return { usuario: comoUsuario(estado), sesion: { jti, exp } };
+    return {
+      usuario: comoUsuario(estado),
+      sesion: { jti, exp },
+      version: ver,
+    };
   }
 
   /** Anula solo este token, hasta el momento en que habría vencido. */

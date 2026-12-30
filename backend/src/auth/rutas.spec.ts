@@ -78,6 +78,7 @@ const ESCRITURAS_DE_LA_CUENTA = [
   'DELETE /account/identities/:provider',
   'DELETE /account/password',
   'PATCH /account/username',
+  'POST /account/confirm',
   'POST /account/delete',
   'POST /account/delete/cancel',
   'POST /account/password/codigo',

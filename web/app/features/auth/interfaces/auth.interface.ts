@@ -74,6 +74,8 @@ export interface AccountApi {
   metodos: string[];
   usernameCambiableDesde: string | null;
   borradoProgramadoPara: string | null;
+  /** Esta sesión confirmó su identidad en los últimos 10 minutos (B-004). */
+  identidadConfirmada: boolean;
 }
 
 /** Modelo de `/cuenta`. */
@@ -86,4 +88,6 @@ export interface Account {
   usernameLockedUntil: string | null;
   /** ISO del borrado definitivo, si se pidió borrar la cuenta (R31). */
   deletionDate: string | null;
+  /** Esta sesión confirmó su identidad hace menos de 10 minutos: puede vincular o quitar métodos. */
+  identityConfirmed: boolean;
 }

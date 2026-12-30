@@ -158,7 +158,7 @@ describe("accountNotice", () => {
     });
     expect(accountNotice({ confirmado: "google" })).toEqual({
       tone: "ok",
-      text: "Confirmaste que sos vos con Google. Tenés 10 minutos para borrar la cuenta.",
+      text: "Confirmaste que sos vos con Google. Tenés 10 minutos para hacer el cambio o borrar la cuenta.",
     });
   });
 
@@ -166,6 +166,13 @@ describe("accountNotice", () => {
     expect(accountNotice({ error: "identidad_en_otra_cuenta", proveedor: "google" })).toEqual({
       tone: "error",
       text: "Ese método ya está vinculado a otra cuenta.",
+    });
+  });
+
+  it("reautenticacion_requerida pide confirmar la identidad", () => {
+    expect(accountNotice({ error: "reautenticacion_requerida" })).toEqual({
+      tone: "error",
+      text: "Confirmá que sos vos para hacer este cambio.",
     });
   });
 

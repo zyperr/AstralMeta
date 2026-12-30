@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accountMenuItems, toAccount, toSessionUser } from "./account.adapter";
+import { needsProviderConfirmation, accountMenuItems, toAccount, toSessionUser } from "./account.adapter";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -12,6 +12,7 @@ const api = {
   metodos: ["discord"],
   usernameCambiableDesde: null,
   borradoProgramadoPara: null,
+  identidadConfirmada: false,
 };
 
 describe("toAccount", () => {
@@ -23,7 +24,16 @@ describe("toAccount", () => {
       providers: ["discord"],
       usernameLockedUntil: null,
       deletionDate: null,
+      identityConfirmed: false,
     });
+  });
+
+  it("pasa la confirmación reciente de identidad de esta sesión (B-004)", () => {
+    expect(toAccount({ ...api, identidadConfirmada: true })?.identityConfirmed).toBe(true);
+  });
+
+  it("sin identidadConfirmada en el cuerpo la da por no confirmada", () => {
+    expect(toAccount({ ...api, identidadConfirmada: undefined })?.identityConfirmed).toBe(false);
   });
 
   it("conserva la fecha de bloqueo solo si es futura", () => {
@@ -103,5 +113,19 @@ describe("accountMenuItems", () => {
       { kind: "link", href: "/cuenta", label: "Mi cuenta" },
       { kind: "logout", label: "Cerrar sesión" },
     ]);
+  });
+});
+
+describe("needsProviderConfirmation (borrar una cuenta sin contraseña, R29)", () => {
+  it.each([
+    [{ hasPassword: false, identityConfirmed: false }, false, true],
+    // Ya confirmó en esta sesión, venga o no de `?confirmado=`: no se le pide otra vez.
+    [{ hasPassword: false, identityConfirmed: true }, false, false],
+    // La API respondió que la confirmación venció.
+    [{ hasPassword: false, identityConfirmed: true }, true, true],
+    // Con contraseña se confirma escribiéndola.
+    [{ hasPassword: true, identityConfirmed: false }, false, false],
+  ])("%j, vencida %s: %s", (account, expired, expected) => {
+    expect(needsProviderConfirmation(account, expired)).toBe(expected);
   });
 });

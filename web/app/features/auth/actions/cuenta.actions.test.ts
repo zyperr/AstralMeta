@@ -19,6 +19,7 @@ import {
   cancelDeletionAction,
   changePasswordAction,
   changeUsernameAction,
+  confirmIdentityAction,
   deleteAccountAction,
   removeIdentityAction,
   removePasswordAction,
@@ -208,6 +209,85 @@ describe("métodos de acceso (R27)", () => {
     fetchMock.mockResolvedValue(Response.json({ message: "No podés quitar tu único método de acceso." }, { status: 409 }));
     expect(await removePasswordAction()).toEqual({ ok: false, error: "No podés quitar tu único método de acceso." });
     expect(sent().request).toBe("DELETE http://api.test/account/password");
+  });
+});
+
+describe("confirmIdentityAction (B-004)", () => {
+  it("envía la contraseña con la sesión y refresca la página", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    expect(await confirmIdentityAction(form({ password: "clave larga 123" }))).toEqual({ ok: true, error: null });
+    expect(sent()).toEqual({
+      request: "POST http://api.test/account/confirm",
+      cookie: "access_token=aaa.bbb",
+      body: { password: "clave larga 123" },
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("sin contraseña no llama a la API", async () => {
+    expect(await confirmIdentityAction(form({}))).toEqual({ ok: false, error: "Ingresá tu contraseña actual." });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("una contraseña incorrecta (401) devuelve el mensaje de la API, no manda a /ingresar", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ statusCode: 401, message: "La contraseña es incorrecta." }, { status: 401 }),
+    );
+
+    expect(await confirmIdentityAction(form({ password: "mala" }))).toEqual({
+      ok: false,
+      error: "La contraseña es incorrecta.",
+    });
+    expect(redirect).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("el 429 trae los segundos de espera", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ message: "Demasiados intentos con la contraseña. Probá de nuevo más tarde." }, { status: 429, headers: { "retry-after": "3600" } }),
+    );
+
+    expect(await confirmIdentityAction(form({ password: "x" }))).toEqual({
+      ok: false,
+      error: "Demasiados intentos con la contraseña. Probá de nuevo más tarde.",
+      retryAfter: 3600,
+    });
+  });
+
+  it("una cuenta sin contraseña (400) devuelve el mensaje de la API", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ message: "Tu cuenta no tiene contraseña: confirmá con Google o Discord." }, { status: 400 }),
+    );
+
+    expect(await confirmIdentityAction(form({ password: "x" }))).toEqual({
+      ok: false,
+      error: "Tu cuenta no tiene contraseña: confirmá con Google o Discord.",
+    });
+  });
+});
+
+describe("quitar métodos sin confirmación (B-004)", () => {
+  it("la API pide confirmar: devuelve el código para volver a mostrar el paso", async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json(
+        { message: "Confirmá que sos vos para hacer este cambio.", codigo: "reautenticacion_requerida" },
+        { status: 403 },
+      ),
+    );
+
+    expect(await removePasswordAction()).toEqual({
+      ok: false,
+      error: "Confirmá que sos vos para hacer este cambio.",
+      codigo: "reautenticacion_requerida",
+    });
+    expect(await removeIdentityAction(form({ provider: "google" }))).toEqual({
+      ok: false,
+      error: "Confirmá que sos vos para hacer este cambio.",
+      codigo: "reautenticacion_requerida",
+    });
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
 

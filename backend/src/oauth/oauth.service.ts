@@ -4,12 +4,19 @@ import {
   ConflictException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NO_AUTENTICADO, SESION_INVALIDA } from '../auth/auth.constants.js';
 import { AuthService, type SesionAbierta } from '../auth/auth.service.js';
 import { consultarDependencia } from '../auth/dependencia.js';
+import { EmailService } from '../email/email.service.js';
+import {
+  emailMetodoVinculado,
+  type ContenidoEmail,
+} from '../email/email.templates.js';
+import { enviarEnSegundoPlano } from '../registro/envios.js';
 import { LimiteExcedidoException } from '../registro/limite-excedido.exception.js';
 import {
   LimiteSimpleService,
@@ -38,6 +45,7 @@ import { OAuthEstadoService } from './oauth-estado.js';
 import { ReautenticacionService } from './reautenticacion.service.js';
 import {
   adminSinOAuth,
+  confirmacionRequerida,
   cuentaInactiva,
   DURACION_ESTADO_SEGUNDOS,
   DURACION_PENDIENTE_SEGUNDOS,
@@ -67,6 +75,12 @@ const claveEstado = (state: string) => `auth:oauth:state:${state}`;
 const clavePendiente = (pendiente: string) =>
   `auth:oauth:pendiente:${pendiente}`;
 
+/** Parámetro `prompt` del modo `confirmar` (A-004/B-006). */
+const PROMPT_CONFIRMAR: Record<OAuthProvider, string> = {
+  google: 'select_account',
+  discord: 'consent',
+};
+
 /** Inicios de flujo desde una IP: 20 por minuto. */
 const reglaInicio = (ip: string): ReglaLimite[] => [
   { clave: `rl:oauth:inicio:ip:${ip}`, limite: 20, ventanaSegundos: 60 },
@@ -79,6 +93,9 @@ type EstadoOAuth = {
   verifier: string;
   vinculoHash: string;
   userId?: string;
+  /** Con `vincular` y `confirmar`: ata el flujo a la sesión que lo inició (A-002). */
+  tokenVersion?: number;
+  jti?: string;
 };
 
 /** Registro pendiente de elegir nombre: solo el id y el email (R13, R18). */
@@ -106,7 +123,9 @@ function comoEstado(valor: unknown): EstadoOAuth | null {
   if (v.modo === 'ingresar') return v as EstadoOAuth;
   if (
     (v.modo === 'vincular' || v.modo === 'confirmar') &&
-    typeof v.userId === 'string'
+    typeof v.userId === 'string' &&
+    typeof v.tokenVersion === 'number' &&
+    typeof v.jti === 'string'
   ) {
     return v as EstadoOAuth;
   }
@@ -155,6 +174,7 @@ export class OAuthService {
     private readonly http: OAuthHttpClient,
     private readonly config: ConfigService,
     private readonly reautenticacion: ReautenticacionService,
+    private readonly email: EmailService,
   ) {}
 
   /**
@@ -174,8 +194,14 @@ export class OAuthService {
     if (espera > 0) {
       throw new LimiteExcedidoException(DEMASIADAS_CONSULTAS, espera);
     }
-    const userId =
+    const sesion =
       modo === 'ingresar' ? undefined : await this.cuentaDeSesion(token);
+    // Vincular exige una confirmación reciente de esta sesión (B-004).
+    if (sesion && modo === 'vincular') {
+      if (!(await this.reautenticacion.vigente(sesion.userId, sesion.jti))) {
+        throw confirmacionRequerida();
+      }
+    }
 
     const state = aleatorio();
     const verifier = aleatorio();
@@ -185,7 +211,7 @@ export class OAuthService {
       modo,
       verifier,
       vinculoHash: sha256(vinculo).digest('hex'),
-      ...(userId && { userId }),
+      ...sesion,
     };
     await this.estado.guardar(
       claveEstado(state),
@@ -203,6 +229,9 @@ export class OAuthService {
       state,
       code_challenge: sha256(verifier).digest('base64url'),
       code_challenge_method: 'S256',
+      // Solo al confirmar: que el proveedor lo haga visible (A-004). Google no
+      // ofrece pedir la contraseña; no hay garantía de que la pida.
+      ...(modo === 'confirmar' && { prompt: PROMPT_CONFIRMAR[provider] }),
     }).toString();
     return { url: url.toString(), vinculo };
   }
@@ -244,9 +273,9 @@ export class OAuthService {
 
     switch (datos.modo) {
       case 'vincular':
-        return this.vincular(provider, datos.userId!, verificada);
+        return this.vincular(provider, datos, verificada);
       case 'confirmar':
-        return this.confirmar(provider, datos.userId!, verificada);
+        return this.confirmar(provider, datos, verificada);
       default:
         return this.ingresar(provider, verificada);
     }
@@ -290,8 +319,12 @@ export class OAuthService {
         }),
       );
     } catch (error) {
-      if (esConflicto(error) && !esConflictoDeCuenta(error)) {
-        // Otro alta tomó el nombre mientras tanto: puede elegir otro.
+      if (
+        (esConflicto(error) && !esConflictoDeCuenta(error)) ||
+        error instanceof ServiceUnavailableException
+      ) {
+        // Otro alta tomó el nombre, o cayó una dependencia (A-006): no se
+        // creó nada y puede reintentar.
         await this.devolverPendiente(clave, datos);
       }
       throw traducirConflicto(error, datos.provider);
@@ -365,31 +398,32 @@ export class OAuthService {
 
   /**
    * R29: la identidad tiene que estar vinculada a la cuenta que inició el
-   * flujo. Deja la confirmación 10 minutos para borrar la cuenta.
+   * flujo. Deja la confirmación 10 minutos para la sesión que lo inició
+   * (borrar la cuenta, vincular o quitar métodos).
    */
   private async confirmar(
     provider: OAuthProvider,
-    userId: string,
+    datos: EstadoOAuth,
     identidad: IdentidadVerificada,
   ): Promise<ResultadoCallback> {
-    const cuenta = await this.cuentaHabilitada(userId);
+    const cuenta = await this.cuentaDelFlujo(datos);
     const vinculada = await consultarDependencia(() =>
       this.users.findIdentidad(provider, identidad.id),
     );
     if (vinculada?.user_id !== cuenta.id) {
       throw reautenticacionInvalida(PROVEEDORES[provider].nombre);
     }
-    await this.reautenticacion.marcar(cuenta.id, provider);
+    await this.reautenticacion.marcar(cuenta.id, datos.jti!, provider);
     return { resultado: 'confirmado' };
   }
 
   /** R26: vincula el método a la cuenta que inició el flujo. */
   private async vincular(
     provider: OAuthProvider,
-    userId: string,
+    datos: EstadoOAuth,
     identidad: IdentidadVerificada,
   ): Promise<ResultadoCallback> {
-    const cuenta = await this.cuentaHabilitada(userId);
+    const cuenta = await this.cuentaDelFlujo(datos);
     const vinculada = await consultarDependencia(() =>
       this.users.findIdentidad(provider, identidad.id),
     );
@@ -409,7 +443,41 @@ export class OAuthService {
     } catch (error) {
       throw traducirConflicto(error, provider);
     }
+    this.avisar(
+      cuenta,
+      emailMetodoVinculado(PROVEEDORES[provider].nombre),
+      'del aviso de método vinculado',
+    );
     return { resultado: 'vinculado' };
+  }
+
+  /**
+   * La cuenta del flujo de vincular o confirmar, solo si la sesión que lo
+   * inició sigue vigente: misma `token_version` y `jti` sin revocar (A-002).
+   */
+  private async cuentaDelFlujo(datos: EstadoOAuth): Promise<SessionState> {
+    const cuenta = await this.cuentaHabilitada(datos.userId!);
+    if (
+      cuenta.token_version !== datos.tokenVersion ||
+      (await this.auth.estaRevocada(datos.jti!))
+    ) {
+      throw oauthInvalido();
+    }
+    return cuenta;
+  }
+
+  /** Avisa por email en segundo plano, sin ids del proveedor. */
+  private avisar(
+    cuenta: SessionState,
+    contenido: ContenidoEmail,
+    descripcion: string,
+  ): void {
+    enviarEnSegundoPlano(
+      this.email,
+      this.logger,
+      { to: cuenta.email, ...contenido },
+      `${descripcion} (usuario ${cuenta.id})`,
+    );
   }
 
   /** Cuenta activa y no admin (R37). Una cuenta borrada invalida el flujo. */
@@ -423,17 +491,20 @@ export class OAuthService {
     return cuenta;
   }
 
-  /** Id de la cuenta de la sesión para vincular o confirmar; admin no puede (R37). */
-  private async cuentaDeSesion(token: unknown): Promise<string> {
+  /** Cuenta y sesión para vincular o confirmar; admin no puede (R37). */
+  private async cuentaDeSesion(
+    token: unknown,
+  ): Promise<{ userId: string; tokenVersion: number; jti: string }> {
     if (token === undefined || token === '') {
       throw new UnauthorizedException(NO_AUTENTICADO);
     }
     if (typeof token !== 'string') {
       throw new UnauthorizedException(SESION_INVALIDA);
     }
-    const { usuario } = await this.auth.validarSesion(token);
+    const { usuario, sesion, version } =
+      await this.auth.validarSesionConVersion(token);
     if (usuario.role === 'admin') throw adminSinOAuth();
-    return usuario.id;
+    return { userId: usuario.id, tokenVersion: version, jti: sesion.jti };
   }
 
   private async identidad(

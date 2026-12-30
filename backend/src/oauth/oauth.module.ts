@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { EmailModule } from '../email/email.module.js';
 import { RedisModule } from '../redis/redis.module.js';
 import { RegistroModule } from '../registro/registro.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -11,8 +12,8 @@ import { ReautenticacionService } from './reautenticacion.service.js';
 
 /** Ingreso, registro y vínculo con Google y Discord (US-24). */
 @Module({
-  // RegistroModule aporta LimiteSimpleService.
-  imports: [UsersModule, RedisModule, AuthModule, RegistroModule],
+  // RegistroModule aporta LimiteSimpleService; EmailModule, los avisos de vínculo.
+  imports: [UsersModule, RedisModule, AuthModule, RegistroModule, EmailModule],
   controllers: [OAuthController],
   providers: [
     OAuthService,

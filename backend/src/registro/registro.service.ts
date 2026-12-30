@@ -133,11 +133,7 @@ export class RegistroService {
       );
       return emailCodigoVerificacion(codigo);
     });
-    this.enviarEnSegundoPlano(
-      { to: correo, ...mensaje },
-      'del registro',
-      envio,
-    );
+    this.enviarEnSegundoPlano({ to: correo, ...mensaje }, 'del registro');
   }
 
   /**
@@ -220,15 +216,14 @@ export class RegistroService {
       this.enviarEnSegundoPlano(
         { to: correo, ...emailCodigoVerificacion(codigo) },
         'del código de verificación',
-        envio,
       );
     }
   }
 
   /**
    * Código para elegir una contraseña nueva (R22). El límite de envío se
-   * reserva igual aunque el email no tenga cuenta, y se devuelve si el email
-   * no salió (R36).
+   * reserva igual aunque el email no tenga cuenta, y no se devuelve si el email
+   * no sale (R36).
    */
   async pedirCodigoContrasena(email: string): Promise<void> {
     const correo = normalizeEmail(email);
@@ -248,7 +243,6 @@ export class RegistroService {
       this.enviarEnSegundoPlano(
         { to: correo, ...emailCodigoContrasena(codigo) },
         'del código de contraseña',
-        envio,
       );
     }
   }
@@ -343,20 +337,13 @@ export class RegistroService {
   /**
    * Envía sin esperar a Resend (R36): la respuesta no depende del envío ni
    * delata qué emails tienen cuenta. Si falla, se registra sin el email ni el
-   * código y se devuelve el cupo de envío.
+   * código y el cupo de envío no se devuelve (B-002).
    */
   private enviarEnSegundoPlano(
     mensaje: MensajeEmail,
     descripcion: string,
-    cupo?: ReglaLimite[],
   ): void {
-    enviarEnSegundoPlano(
-      this.email,
-      this.logger,
-      mensaje,
-      descripcion,
-      cupo && { limites: this.limites, reglas: cupo },
-    );
+    enviarEnSegundoPlano(this.email, this.logger, mensaje, descripcion);
   }
 
   /**

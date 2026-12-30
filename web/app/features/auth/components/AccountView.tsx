@@ -8,6 +8,7 @@ import { FOCUS_RING } from "../../../core/utils/ui";
 import { cancelDeletionAction } from "../actions/cuenta.actions";
 import type { Account, OAuthProvider } from "../interfaces/auth.interface";
 import { type Notice as NoticeData, formatDate } from "../utils/auth.errors";
+import { notifySessionChanged } from "../utils/session-events";
 import { PRIMARY_BUTTON } from "../utils/auth.utils";
 import { Spinner } from "./AuthIcons";
 import { Notice } from "./Notice";
@@ -56,6 +57,8 @@ function GraceBanner({ date }: { date: string }) {
             startTransition(async () => {
               const result = await cancelDeletionAction();
               setError(result.ok ? null : result.error);
+              // El encabezado deja de mostrar el aviso de borrado programado (B-007).
+              if (result.ok) notifySessionChanged();
             })
           }
           className={PRIMARY_BUTTON}

@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { deleteAccountAction } from "../actions/cuenta.actions";
 import type { Account, OAuthProvider } from "../interfaces/auth.interface";
+import { needsProviderConfirmation } from "../utils/account.adapter";
 import { DANGER_BUTTON, HINT_CLASS, INPUT_CLASS, LABEL_CLASS, SECONDARY_BUTTON } from "../utils/auth.utils";
 import { OkIcon, ProviderIcon, Spinner, WarnIcon } from "./AuthIcons";
 import { Notice } from "./Notice";
@@ -22,7 +23,8 @@ interface DeleteAccountZoneProps {
  * ingresar con el proveedor si la cuenta no tiene) y escribir el nombre de usuario (R29).
  */
 export function DeleteAccountZone({ account, isAdmin, confirmedWith }: DeleteAccountZoneProps) {
-  const [open, setOpen] = useState(confirmedWith !== null);
+  // Cerrada al volver del proveedor: la confirmación también sirve para vincular o quitar métodos (B-004).
+  const [open, setOpen] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export function DeleteAccountZone({ account, isAdmin, confirmedWith }: DeleteAcc
   }, [open]);
 
   const matches = account.username !== null && username.trim().toLowerCase() === account.username;
-  const showReauth = !account.hasPassword && (needsReauth || confirmedWith === null);
+  const showReauth = needsProviderConfirmation(account, needsReauth);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,13 +94,13 @@ export function DeleteAccountZone({ account, isAdmin, confirmedWith }: DeleteAcc
             </Notice>
           )}
 
-          {!account.hasPassword && confirmedWith && !needsReauth && (
+          {!account.hasPassword && !showReauth && (
             <p className="flex items-center gap-3 border border-line bg-hull-2 p-3 text-[15px] font-semibold">
-              <ProviderIcon provider={confirmedWith} />
+              {confirmedWith && <ProviderIcon provider={confirmedWith} />}
               <span className="flex-1">
                 Identidad confirmada
                 <span className="block text-[13px] font-normal text-mute">
-                  Volviste a ingresar con {NAMES[confirmedWith]}. Vale 10 minutos.
+                  {confirmedWith ? `Volviste a ingresar con ${NAMES[confirmedWith]}. ` : ""}Vale 10 minutos.
                 </span>
               </span>
               <OkIcon className="size-5 text-brass" />

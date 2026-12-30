@@ -126,6 +126,9 @@ export const requestChangeUsername = (token: string, username: string) =>
 export const requestAccountPasswordCode = (token: string) =>
   call("account/password/codigo", { method: "POST", token });
 
+export const requestConfirmIdentity = (token: string, password: string) =>
+  call("account/confirm", { method: "POST", token, body: { password } });
+
 export const requestChangePassword = (
   token: string,
   datos: { actual?: string; codigo?: string; nueva: string },

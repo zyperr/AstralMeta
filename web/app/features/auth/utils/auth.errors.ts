@@ -98,6 +98,8 @@ export function oauthNotice(
       return error("Ese método ya está vinculado a otra cuenta.");
     case "proveedor_ya_vinculado":
       return error(`Tu cuenta ya tiene vinculada otra cuenta de ${nombre}.`);
+    case "reautenticacion_requerida":
+      return error("Confirmá que sos vos para hacer este cambio.");
     case "reautenticacion_invalida":
       return error(`Esa cuenta de ${nombre} no está vinculada a tu cuenta.`);
     case "email_existente":
@@ -157,7 +159,7 @@ export function accountNotice(params: {
   if (confirmado) {
     return {
       tone: "ok",
-      text: `Confirmaste que sos vos con ${confirmado}. Tenés 10 minutos para borrar la cuenta.`,
+      text: `Confirmaste que sos vos con ${confirmado}. Tenés 10 minutos para hacer el cambio o borrar la cuenta.`,
     };
   }
   return null;

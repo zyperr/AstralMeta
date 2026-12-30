@@ -7,7 +7,7 @@ import {
 
 /** Segundos que viven el `state` y el `code_verifier` (R15). */
 export const DURACION_ESTADO_SEGUNDOS = 10 * 60;
-/** Segundos que vale volver a ingresar con el proveedor para borrar la cuenta (R29). */
+/** Segundos que vale confirmar la identidad de una sesión (R27, R29). */
 export const DURACION_REAUTENTICACION_SEGUNDOS = 10 * 60;
 /** Segundos para elegir el nombre de usuario tras el primer ingreso (R17). */
 export const DURACION_PENDIENTE_SEGUNDOS = 15 * 60;
@@ -83,4 +83,11 @@ export const proveedorCaido = (nombre: string) =>
   new ServiceUnavailableException({
     message: `No pudimos comunicarnos con ${nombre}. Probá de nuevo en unos minutos.`,
     codigo: 'proveedor_no_disponible',
+  });
+
+/** Vincular o quitar métodos sin una confirmación reciente de esta sesión (B-004). */
+export const confirmacionRequerida = () =>
+  new ForbiddenException({
+    message: 'Confirmá que sos vos para hacer este cambio.',
+    codigo: 'reautenticacion_requerida',
   });

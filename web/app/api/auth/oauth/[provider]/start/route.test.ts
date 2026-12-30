@@ -117,6 +117,21 @@ describe("GET /api/auth/oauth/[provider]/start", () => {
     expect(res.headers.get("location")).toBe("/ingresar");
   });
 
+  it("vincular sin confirmación reciente (403) vuelve a /cuenta con el código y sin cookie de vínculo (B-004)", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json(
+        { message: "Confirmá que sos vos para hacer este cambio.", codigo: "reautenticacion_requerida" },
+        { status: 403 },
+      ),
+    );
+
+    const res = await start("google", "?modo=vincular", "access_token=aaa.bbb");
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/cuenta?error=reautenticacion_requerida&proveedor=google");
+    expect(res.headers.getSetCookie()).toEqual([]);
+  });
+
   it("vincular sin sesión va a /ingresar sin llamar a la API", async () => {
     const res = await start("google", "?modo=vincular");
 
