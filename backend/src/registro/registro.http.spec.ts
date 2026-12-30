@@ -25,7 +25,7 @@ import {
 import { RegistroModule } from './registro.module.js';
 
 const SECRETO = 's'.repeat(32);
-const CLAVE = 'una-clave-larga-de-prueba';
+const CLAVE = 'Una-clave-larga-de-prueba1';
 const EMAIL = 'ana@ejemplo.com';
 const ENVIADO = { mensaje: 'Te enviamos un código' };
 const CODIGO_INCORRECTO = {
@@ -224,6 +224,11 @@ describe('POST /auth/register', () => {
       { password: 'corta' },
       'La contraseña debe tener al menos 12 caracteres',
     ],
+    [
+      'una contraseña sin mayúscula ni número',
+      { password: 'clave-sin-variedad' },
+      'A la contraseña le falta una mayúscula y un número',
+    ],
   ])('responde 400 con %s', async (_caso, cambios, mensaje) => {
     const servidor = await crearApp();
 
@@ -387,7 +392,7 @@ describe('POST /auth/verify-email', () => {
     await registrar(servidor);
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61_000 });
     await registrar(servidor, {
-      password: 'clave-del-atacante-123',
+      password: 'Clave-del-atacante-123',
       username: 'atacante',
     }).expect(202);
     const codigo = email.ultimoCodigo(EMAIL);
@@ -398,7 +403,7 @@ describe('POST /auth/verify-email', () => {
       servidor,
       otro,
       EMAIL,
-      'clave-del-atacante-123',
+      'Clave-del-atacante-123',
     );
 
     for (const respuesta of [victima, atacante]) {
@@ -407,7 +412,7 @@ describe('POST /auth/verify-email', () => {
       expect(respuesta.headers['set-cookie']).toBeUndefined();
     }
     expect(users.usuarios[0].email_verified_at).toBeNull();
-    await entrar(servidor, { password: 'clave-del-atacante-123' }).expect(403);
+    await entrar(servidor, { password: 'Clave-del-atacante-123' }).expect(403);
   });
 
   it('responde 429 con Retry-After tras 20 intentos rechazados desde la IP (R3)', async () => {
@@ -612,7 +617,7 @@ describe('login de una cuenta registrada', () => {
 const OLVIDE = {
   mensaje: 'Si el email tiene una cuenta, te enviamos un código.',
 };
-const CLAVE_NUEVA = 'una-clave-nueva-de-prueba';
+const CLAVE_NUEVA = 'Una-clave-nueva-de-prueba1';
 
 const olvide = (servidor: Servidor, correo = EMAIL) =>
   request(servidor).post('/auth/password/forgot').send({ email: correo });

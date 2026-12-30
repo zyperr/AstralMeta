@@ -31,8 +31,8 @@ import {
 } from './registro.constants.js';
 import { RegistroService } from './registro.service.js';
 
-const CLAVE = 'una-clave-larga-de-prueba';
-const OTRA_CLAVE = 'otra-clave-larga-de-prueba';
+const CLAVE = 'Una-clave-larga-de-prueba1';
+const OTRA_CLAVE = 'Otra-clave-larga-de-prueba1';
 const IP = '203.0.113.7';
 const EMAIL = 'ana@ejemplo.com';
 const USERNAME_EN_USO = 'Ese nombre de usuario ya está en uso';
@@ -341,6 +341,11 @@ describe('RegistroService.registrar', () => {
 
   it.each([
     ['corta', 'corta', 'La contraseña debe tener al menos 12 caracteres'],
+    [
+      'sin carácter especial',
+      'ClaveSinSimbolo1',
+      'A la contraseña le falta un carácter especial',
+    ],
     [
       'de más de 72 bytes',
       'ñ'.repeat(37),
@@ -787,7 +792,7 @@ describe('RegistroService.usernameDisponible (R11)', () => {
 const ASUNTO_CODIGO_CONTRASENA =
   'Tu código para cambiar la contraseña de AstralMeta';
 const ASUNTO_CONTRASENA_CAMBIADA = 'Tu contraseña de AstralMeta cambió';
-const CLAVE_NUEVA = 'una-clave-nueva-de-prueba';
+const CLAVE_NUEVA = 'Una-clave-nueva-de-prueba1';
 
 /** Agrega una cuenta verificada de rol `user` con los cambios dados. */
 function cuenta(datos: Partial<UsuarioFalso> = {}): UsuarioFalso {
@@ -1078,6 +1083,11 @@ describe('RegistroService.restablecerContrasena (R23, R24)', () => {
 
   it.each([
     ['corta', 'corta', 'La contraseña debe tener al menos 12 caracteres'],
+    [
+      'sin carácter especial',
+      'ClaveSinSimbolo1',
+      'A la contraseña le falta un carácter especial',
+    ],
     [
       'de más de 72 bytes',
       'ñ'.repeat(37),

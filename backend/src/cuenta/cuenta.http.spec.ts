@@ -30,8 +30,8 @@ import { UsuariosCuentaEnMemoria } from './cuenta.fake-spec.js';
 import { CuentaModule } from './cuenta.module.js';
 
 const SECRETO = 's'.repeat(32);
-const CLAVE = 'una-clave-larga-de-prueba';
-const NUEVA = 'otra-clave-larga-de-prueba';
+const CLAVE = 'Una-clave-larga-de-prueba1';
+const NUEVA = 'Otra-clave-larga-de-prueba1';
 const AHORA = new Date('2027-01-10T12:00:00.000Z');
 const HORA_MS = 60 * 60 * 1000;
 const DIA_MS = 24 * HORA_MS;

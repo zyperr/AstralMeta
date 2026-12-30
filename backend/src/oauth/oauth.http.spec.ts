@@ -31,7 +31,7 @@ import {
 } from './oauth.fake-spec.js';
 
 const SECRETO = 's'.repeat(32);
-const CLAVE = 'una-clave-larga-de-prueba';
+const CLAVE = 'Una-clave-larga-de-prueba1';
 const CODIGO_PROVEEDOR = 'codigo-de-autorizacion-secreto';
 const BASE = 'http://localhost:4000';
 const CONFIG = {

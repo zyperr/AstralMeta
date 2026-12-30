@@ -16,7 +16,7 @@ export class ResetPasswordDto {
   @IsString({ message: 'codigo debe ser un texto' })
   codigo: string;
 
-  // Las reglas de longitud (12 caracteres, 72 bytes) las aplica PasswordService.
+  // Las reglas de longitud y composición las aplica PasswordService.
   @MaxLength(256, { message: 'password no puede superar los 256 caracteres' })
   @IsNotEmpty({ message: 'password es obligatoria' })
   @IsString({ message: 'password debe ser un texto' })

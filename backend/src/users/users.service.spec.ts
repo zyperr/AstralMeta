@@ -18,7 +18,7 @@ import { User } from './user.entity.js';
 import { UsersService } from './users.service.js';
 
 const HASH = '$2b$12$hashdeprueba';
-const PASSWORD = 'contraseña-larga';
+const PASSWORD = 'Contraseña-larga1';
 
 function buildService() {
   const repo = {

@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AYUDA, ejecutarComando } from './comandos.js';
 
-const CLAVE = 'una-clave-larga-de-prueba';
+const CLAVE = 'Una-clave-larga-de-prueba1';
 
 function usuarios(cuenta: { username: string | null } | null = null) {
   return {

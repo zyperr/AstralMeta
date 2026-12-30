@@ -21,7 +21,7 @@ export class CambiarContrasenaDto {
   @IsString({ message: 'codigo debe ser un texto' })
   codigo?: string;
 
-  // Las reglas de longitud las aplica PasswordService.
+  // Las reglas de longitud y composición las aplica PasswordService.
   @MaxLength(256, { message: 'nueva no puede superar los 256 caracteres' })
   @IsNotEmpty({ message: 'nueva es obligatoria' })
   @IsString({ message: 'nueva debe ser un texto' })
