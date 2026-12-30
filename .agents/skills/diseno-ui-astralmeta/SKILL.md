@@ -101,8 +101,10 @@ Referencia: `features/light-cones/components/LightConeBrowser.tsx`.
 
 ## Textos de interfaz
 
-Español con **tuteo** ("Filtra", "Prueba", "Quita", "Compara"), nunca voseo ("Filtrá", "Probá").
-Aplica a la UI, mensajes de error y metadata.
+Español rioplatense con **voseo** ("Filtrá", "Probá", "Quitá", "Compará", "Tenés", "Podés"), nunca tuteo
+("Filtra", "Prueba", "Tienes"). Aplica a la UI, los mensajes de error de la API, los emails y la metadata.
+Lo decidió el usuario el 2026-12-29 (US-24). Los textos anteriores que todavía estén en tuteo
+(por ejemplo los del login de la US-08 o los filtros de catálogo) se pasan a voseo cuando se toque ese código.
 
 ## Componentes clave
 

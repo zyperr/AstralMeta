@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Panel cortado · Cuentas de jugador · AstralMeta</title>
+<style>
+:root{
+  --void:#0a0c1a;--hull:#11152b;--hull-2:#181d3b;--ivory:#f3eddc;--soft:#d9d6e6;--mute:#9ca2c0;--faint:#858ba8;
+  --brass:#e8d2a0;--line:rgb(226 208 160 / .2);--line-strong:rgb(226 208 160 / .46);
+  --cut:14px;
+  --display:"Segoe UI",system-ui,sans-serif; /* Sora en producción; respaldo declarado en --font-display */
+  --body:"Segoe UI",system-ui,sans-serif;    /* Instrument Sans en producción; respaldo de --font-body */
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:1440px;height:1100px;overflow:hidden;background:var(--void);color:var(--ivory);font:16px/1.6 var(--body);padding:14px 24px}
+figure{margin:0;min-width:0}
+.rowk>figure:has(.phone-slot){width:calc(390px * .56)}
+p,h1,h2,h3,ul,ol,dl,dd,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.is-focus{outline:2px solid var(--brass);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ---- cabecera del artboard ---- */
+.top{display:flex;align-items:flex-end;gap:32px;height:54px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.top h1{font:700 24px/1.1 var(--display);letter-spacing:-.02em;white-space:nowrap}
+.top h1 small{display:block;font:500 12px/1.4 var(--mono);color:var(--mute);letter-spacing:0;margin-bottom:4px}
+.top .tr{font-size:13px;line-height:1.45;color:var(--soft);max-width:900px}
+.top .tr b{color:var(--brass);font-weight:600}
+.rowk{display:flex;justify-content:space-between;align-items:flex-start}
+.rowk + .rowk{margin-top:14px}
+.cap{font:500 11px/1.35 var(--mono);color:var(--mute);margin-bottom:6px;height:30px;overflow:hidden}
+.cap b{color:var(--brass);font-weight:600}
+/* ---- escalado de marcos ---- */
+.slot{width:calc(var(--w) * var(--s));height:calc(var(--h) * var(--s));overflow:hidden}
+.scr{width:calc(var(--w) * 1px);height:calc(var(--h) * 1px);transform:scale(var(--s));transform-origin:0 0}
+.phone-slot{--w:390;--h:814;--s:.56;width:calc(390px * .56);height:calc(814px * .56)}
+.phone-slot .scr{width:390px;height:814px}
+.desk-slot{width:calc(1440px * .45);height:calc(760px * .45)}
+.desk-slot .scr{width:1440px;height:760px;transform:scale(.45)}
+.scr{background:var(--void);border:1px solid var(--line-strong);overflow:hidden;position:relative;display:flex;flex-direction:column}
+/* ---- encabezado del sitio ---- */
+.sh{border-bottom:1px solid var(--line);background:var(--void);position:relative;z-index:3}
+.sh1{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 16px}
+.logo{display:flex;align-items:center;gap:8px;font:600 16px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ivory)}
+.logo::before{content:"";width:9px;height:9px;transform:rotate(45deg);background:var(--brass)}
+.grow{flex:1}
+.ib{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);background:transparent;color:var(--soft);border-radius:2px}
+.ib svg{width:18px;height:18px}
+.acc{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:2px;font:600 14px/1 var(--body);color:var(--ivory);text-decoration:none;background:transparent}
+.acc[aria-current]{border-color:var(--brass);color:var(--brass)}
+.usr{min-height:44px;padding:0 10px 0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:2px;background:transparent;font:600 14px/1 var(--body)}
+.usr::before{content:"";width:7px;height:7px;transform:rotate(45deg);background:var(--brass)}
+.usr svg{width:12px;height:12px;color:var(--mute)}
+.sh2{display:flex;gap:20px;height:52px;align-items:center;padding:0 16px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;border-top:1px solid var(--line)}
+.sh2 a{text-decoration:none}
+.dsh{display:flex;align-items:center;gap:28px;min-height:72px;padding:0 32px;border-bottom:1px solid var(--line)}
+.dsh .logo{font-size:18px}
+.dsh nav{display:flex;gap:26px;font-size:15px;color:var(--mute)}
+.srch{display:flex;align-items:center;gap:10px;min-height:44px;width:260px;padding:0 12px;border:1px solid var(--line);border-radius:2px;color:var(--mute);font-size:14px;background:transparent}
+.srch svg{width:16px;height:16px}
+.srch kbd{margin-left:auto;font:500 12px/1 var(--mono);border:1px solid var(--line);padding:4px 6px;color:var(--mute)}
+/* ---- fondo de órbitas ---- */
+.orb{position:relative;isolation:isolate;overflow:hidden}
+.orb::before{content:"";position:absolute;inset:0 0 auto 0;height:560px;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 80% at 88% 0%,rgba(110,84,230,.36),transparent 70%),radial-gradient(50% 60% at 0% 24%,rgba(52,86,170,.26),transparent 70%);
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.orb::after{content:"";position:absolute;right:-300px;top:-340px;width:760px;height:760px;border-radius:50%;z-index:-1;pointer-events:none;
+  background:repeating-radial-gradient(circle,transparent 0 64px,rgba(226,208,160,.1) 64px 65px);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%)}
+/* ---- lenguaje visual ---- */
+.chamfer{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
+.slant{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);display:inline-block;background:var(--brass);color:var(--void);font:600 12px/1 var(--body);padding:6px 14px}
+.ph{position:relative;padding-bottom:18px}
+.ph::before{content:"";position:absolute;bottom:-4px;left:0;width:9px;height:9px;transform:rotate(45deg);background:var(--brass)}
+.ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(to right,var(--brass),var(--line) 35%,transparent)}
+.ph h1,.h1{font:700 27px/1.1 var(--display);letter-spacing:-.02em}
+.ph p{margin-top:8px;color:var(--soft);font-size:15px;line-height:1.5}
+.h2{font:600 20px/1.25 var(--display)}
+.h3{font:600 17px/1.3 var(--body)}
+/* ---- formularios ---- */
+.fl{display:flex;flex-direction:column;gap:16px}
+.f{display:flex;flex-direction:column;gap:6px;font:600 14px/1.3 var(--body);color:var(--soft)}
+.in{min-height:44px;width:100%;min-width:0;border:1px solid var(--line-strong);background:var(--void);color:var(--ivory);padding:0 12px;border-radius:2px;font:400 16px/1 var(--body)}
+.in:hover{border-color:var(--brass)}
+.in.bad{border:2px solid var(--ivory)}
+.inw{position:relative;display:flex}
+.inw .in{padding-right:96px}
+.inw .tg{position:absolute;right:4px;top:4px;bottom:4px;min-width:72px;padding:0 10px;border:0;background:transparent;color:var(--brass);font:600 13px/1 var(--body);text-decoration:underline;text-underline-offset:3px}
+.inw .st{position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;gap:6px;font:500 13px/1 var(--body);color:var(--soft)}
+.hint{font:400 13px/1.45 var(--body);color:var(--mute)}
+.msg{display:flex;gap:6px;align-items:flex-start;font:500 13px/1.45 var(--body);color:var(--ivory)}
+.msg svg{flex:none;width:14px;height:14px;margin-top:2px}
+.msg.ok{color:var(--soft)}
+.msg.ok svg{color:var(--brass)}
+.btn{display:inline-flex;gap:10px;min-height:44px;width:100%;align-items:center;justify-content:center;padding:0 16px;border-radius:2px;font:600 14px/1.2 var(--body);border:1px solid var(--brass);background:var(--brass);color:var(--void);text-decoration:none}
+.btn:hover{background:var(--ivory);border-color:var(--ivory)}
+.btn.sec{background:transparent;border-color:var(--line-strong);color:var(--ivory)}
+.btn.sec:hover{border-color:var(--brass);color:var(--brass);background:transparent}
+.btn.dng{background:transparent;border:2px solid var(--ivory);color:var(--ivory)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.6;cursor:not-allowed}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.auto{width:auto}
+.lnk{color:var(--brass);text-decoration:underline;text-underline-offset:3px;font-weight:600;background:none;border:0;padding:0;font-size:inherit}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font:500 14px/1.3 var(--body);color:var(--soft)}
+.chk i{width:20px;height:20px;border:1px solid var(--line-strong);border-radius:2px;display:grid;place-items:center;background:var(--void)}
+.chk i.on{background:var(--brass);border-color:var(--brass);color:var(--void)}
+.chk i svg{width:14px;height:14px}
+.or{display:flex;align-items:center;gap:12px;font:500 13px/1 var(--body);color:var(--mute)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.comodo{gap:20px!important}
+.comodo .btn{min-height:48px}
+.comodo .inw .tg{min-width:80px}
+.comodo .lnk-tap{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.comodo .sep{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.alert{border-left:2px solid var(--brass);background:var(--hull-2);padding:10px 12px;font-size:14px;line-height:1.5;color:var(--ivory);display:flex;gap:10px;align-items:flex-start}
+.alert.err{border-left:2px solid var(--ivory)}
+.alert svg{flex:none;width:16px;height:16px;margin-top:3px}
+.alert.err svg{color:var(--ivory)}
+.alert:not(.err) svg{color:var(--brass)}
+.alert b{font-weight:600}
+.mono{font:500 14px/1.4 var(--mono)}
+.code{font:500 26px/1 var(--mono);letter-spacing:.42em;text-align:center;padding-left:.42em}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;flex:none}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .8s linear infinite}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.legend{width:200px;font-size:12px;line-height:1.5;color:var(--soft)}
+.legend h2{font:600 14px/1.3 var(--display);color:var(--ivory);margin-bottom:6px}
+.legend li{padding-left:12px;position:relative;margin-bottom:5px}
+.legend li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;transform:rotate(45deg);background:var(--brass)}
+.legend .k{font-family:var(--mono);color:var(--mute)}
+/* ---- encabezado: estados ---- */
+.hcol{width:230px}
+.hsw{width:230px;height:456px;overflow:hidden}
+.hscale{width:370px;transform:scale(.62);transform-origin:0 0}
+.hscale .hint{font-size:15px!important;margin-bottom:4px}
+.hscale .menu{width:240px}
+.hcol .hs{border:1px solid var(--line);background:var(--void);padding:8px;display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}
+.menu{background:var(--hull-2);border:1px solid var(--line-strong);padding:6px;margin:-4px 0 8px auto;width:190px}
+.menu a{display:flex;align-items:center;min-height:40px;padding:0 10px;font-size:14px;text-decoration:none;color:var(--ivory)}
+.menu a[aria-current]{color:var(--brass)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .who{padding:6px 10px 8px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);margin-bottom:4px}
+.grace{background:var(--hull-2);border:1px solid var(--line-strong);border-left:2px solid var(--ivory);padding:10px;font-size:13px;line-height:1.45}
+.grace .btn{margin-top:8px;min-height:40px}
+.errtab{font-size:11.5px;line-height:1.4;color:var(--soft);display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:8px}
+.errtab dt{font-family:var(--mono);color:var(--brass)}
+.errtab div{display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-g" viewBox="0 0 24 24"><path fill="currentColor" d="M21 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.1a4.4 4.4 0 0 1-1.9 2.9v2.4h3.1c1.8-1.7 2.7-4.1 2.7-7zM12 21c2.6 0 4.7-.9 6.3-2.3l-3.1-2.4c-.9.6-2 .9-3.2.9-2.5 0-4.6-1.7-5.3-3.9H3.5v2.5A9.5 9.5 0 0 0 12 21zM6.7 13.3a5.7 5.7 0 0 1 0-3.6V7.2H3.5a9.5 9.5 0 0 0 0 8.6l3.2-2.5zM12 5.8c1.4 0 2.6.5 3.6 1.4l2.7-2.7A9.5 9.5 0 0 0 3.5 7.2l3.2 2.5C7.4 7.5 9.5 5.8 12 5.8z"/></symbol>
+  <symbol id="i-d" viewBox="0 0 24 24"><path fill="currentColor" d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5.1 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a16.6 16.6 0 0 0 5.1-2.6c.4-4.3-.7-8-2.6-11.4zM8.5 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm7 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2l10 10-10 10L2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+<header class="top">
+  <h1><small>cuentas-jugador · dirección 01</small>Panel cortado</h1>
+  <p class="tr"><b>Tradeoff:</b> cada pantalla es el panel <span class="mono" style="font-size:12px">AuthCard</span> que ya existe (órbitas, esquinas cortadas, línea de latón): la más barata y coherente con el login admin. Pierde: en escritorio el panel centrado deja mucho vacío, Google y Discord quedan debajo del email y <span class="mono" style="font-size:12px">/cuenta</span> es un panel largo de secciones apiladas.</p>
+</header>
+<main>
+<div class="rowk">
+  <figure style="width:648px">
+    <figcaption class="cap"><b>/ingresar</b> · escritorio · ?error=email_existente · foco en email</figcaption>
+    <div class="desk-slot"><div class="scr" role="img" aria-label="Escritorio: /ingresar con el aviso de email existente">
+      <div class="dsh"><a class="logo" href="#">AstralMeta</a><nav aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a><a>Calculadora</a></nav><span class="grow"></span><span class="srch"><svg><use href="#i-search"/></svg>Buscar…<kbd>Ctrl K</kbd></span><a class="acc" aria-current="page" href="#">Ingresar</a></div>
+      <div class="orb" style="flex:1;display:flex;justify-content:center;padding-top:22px">
+        <div class="chamfer" style="width:452px;background:var(--hull);padding:24px 28px;align-self:flex-start">
+          <div class="ph"><h1>Ingresar</h1></div>
+          <div class="fl" style="margin-top:18px;gap:14px">
+            <p class="alert err" role="alert"><svg><use href="#i-warn"/></svg><span>Ya existe una cuenta con ese email. Ingresá y vinculá Google desde tu cuenta.</span></p>
+            <label class="f">Email<input class="in is-focus" value="zyper@correo.com" autocomplete="username"></label>
+            <label class="f">Contraseña<span class="inw"><input class="in" type="password" value="contraseña-larga" autocomplete="current-password"><button class="tg" type="button">Mostrar</button></span></label>
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="chk"><i class="on"><svg><use href="#i-ok"/></svg></i>Recordarme (30 días)</span><a class="lnk" style="font-size:14px" href="#">Olvidé mi contraseña</a></div>
+            <button class="btn">Ingresar</button>
+            <p class="or">o</p>
+            <div style="display:flex;gap:12px"><button class="btn sec"><svg><use href="#i-g"/></svg>Google</button><button class="btn sec"><svg><use href="#i-d"/></svg>Discord</button></div>
+            <p class="hint" style="text-align:center;font-size:14px">¿No tenés cuenta? <a class="lnk" href="#">Creá una</a></p>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <dl class="errtab" aria-label="Mensajes de ?error= en /ingresar">
+      <div><dt>email_existente</dt><dd>Ya existe una cuenta con ese email. Ingresá y vinculá Google desde tu cuenta.</dd></div>
+      <div><dt>email_no_verificado_proveedor</dt><dd>Tu email no está verificado en Discord. Verificalo ahí y probá de nuevo.</dd></div>
+      <div><dt>admin_sin_oauth</dt><dd>Las cuentas de administrador ingresan solo con email y contraseña.</dd></div>
+      <div><dt>cancelado · oauth_invalido</dt><dd>Cancelaste el ingreso con el proveedor. · El ingreso con el proveedor venció o no es válido. Probá de nuevo.</dd></div>
+    </dl>
+  </figure>
+
+  <figure>
+    <figcaption class="cap"><b>/registro</b> · paso 1 · nombre tomado + foco</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: registro paso 1">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><a class="acc" href="#">Ingresar</a></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div class="orb" style="flex:1;padding:18px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:20px 18px">
+          <div class="ph"><h1>Crear cuenta</h1><p>Paso 1 de 2 · Tus datos</p></div>
+          <div aria-hidden="true" style="display:flex;gap:6px;margin-top:14px"><i style="flex:1;height:4px;background:var(--brass)"></i><i style="flex:1;height:4px;background:var(--line-strong)"></i></div>
+          <div class="fl" style="margin-top:16px;gap:14px">
+            <label class="f">Email<input class="in" value="zyper@correo.com"></label>
+            <div class="f"><label for="u1">Nombre de usuario</label><input id="u1" class="in bad is-focus" value="zyper" aria-invalid="true" aria-describedby="u1e">
+              <p id="u1e" class="msg" aria-live="polite"><svg><use href="#i-warn"/></svg>Ese nombre de usuario ya está en uso</p>
+              <p class="hint">3 a 20 caracteres: minúsculas, números, _ y -.</p></div>
+            <label class="f">Contraseña<span class="inw"><input class="in" type="password" value="unacontrasenalarga"><button class="tg" type="button">Mostrar</button></span><span class="hint">Mínimo 12 caracteres.</span></label>
+            <button class="btn" aria-disabled="true">Continuar</button>
+            <p class="or">o creá tu cuenta con</p>
+            <div style="display:flex;gap:10px"><button class="btn sec"><svg><use href="#i-g"/></svg>Google</button><button class="btn sec"><svg><use href="#i-d"/></svg>Discord</button></div>
+            <p class="hint" style="text-align:center">¿Ya tenés cuenta? <a class="lnk" href="#">Ingresá</a></p>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap"><b>/registro</b> · paso 2 · verificando</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: registro paso 2 con el código">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><a class="acc" href="#">Ingresar</a></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div class="orb" style="flex:1;padding:18px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:20px 18px">
+          <div class="ph"><h1>Crear cuenta</h1><p>Paso 2 de 2 · Verificá tu email</p></div>
+          <div aria-hidden="true" style="display:flex;gap:6px;margin-top:14px"><i style="flex:1;height:4px;background:var(--brass)"></i><i style="flex:1;height:4px;background:var(--brass)"></i></div>
+          <div class="fl" style="margin-top:16px;gap:14px">
+            <p class="alert" role="status"><svg><use href="#i-mail"/></svg><span>Te enviamos un código a <b>zyper@correo.com</b>. Vence en 15 minutos.</span></p>
+            <p class="hint">¿No es tu email? <a class="lnk" href="#">Volver al paso 1</a> (tus datos quedan cargados).</p>
+            <label class="f">Código de 6 dígitos<input class="in code" value="482917" inputmode="numeric" autocomplete="one-time-code" maxlength="6" readonly></label>
+            <button class="btn" disabled aria-busy="true"><span class="spin" aria-hidden="true"></span>Verificando…</button>
+            <button class="btn sec" disabled>Reenviar código</button>
+            <p class="hint">Podés pedir otro en <span class="mono" style="font-size:13px;color:var(--soft)">0:42</span>. Revisá también la carpeta de spam.</p>
+            <p class="hint" style="border-top:1px solid var(--line);padding-top:12px">Si cerrás esta página, ingresá con tu email y contraseña para terminar la verificación.</p>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <figure class="hcol">
+    <figcaption class="cap"><b>Encabezado</b> · estados · aviso de gracia</figcaption><div class="hsw"><div class="hscale">
+    <p class="hint" style="font-size:12px">Visitante</p>
+    <div class="hs"><span class="ib"><svg><use href="#i-search"/></svg></span><a class="acc" href="#">Ingresar</a></div>
+    <p class="hint" style="font-size:12px">Jugador · menú abierto</p>
+    <div class="hs"><span class="ib"><svg><use href="#i-search"/></svg></span><button class="usr" aria-expanded="true" aria-haspopup="menu">zyper<svg><use href="#i-down"/></svg></button></div>
+    <div class="menu" role="menu" aria-label="Cuenta de zyper"><p class="who">zyper@correo.com</p><a role="menuitem" href="#" class="is-focus">Mi cuenta</a><a role="menuitem" href="#">Cerrar sesión</a></div>
+    <p class="hint" style="font-size:12px">Admin · ve “Panel”</p>
+    <div class="hs"><span class="ib"><svg><use href="#i-search"/></svg></span><button class="usr" aria-expanded="true" aria-haspopup="menu">maxi<svg><use href="#i-down"/></svg></button></div>
+    <div class="menu" role="menu" aria-label="Cuenta de maxi"><a role="menuitem" href="#">Panel</a><a role="menuitem" href="#">Mi cuenta</a><a role="menuitem" href="#">Cerrar sesión</a></div>
+    <div class="grace" role="status"><b>Tu cuenta se borra el <span class="mono" style="font-size:13px">12/01/2027</span>.</b> Hasta esa fecha podés cancelarlo.<button class="btn">Cancelar borrado</button></div></div></div>
+  </figure>
+</div>
+
+<div class="rowk">
+  <figure>
+    <figcaption class="cap"><b>/ingresar</b> · cuenta sin verificar (R5)</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: ingresar con cuenta sin verificar">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><a class="acc" aria-current="page" href="#">Ingresar</a></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div class="orb" style="flex:1;padding:18px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:20px 18px">
+          <div class="ph"><h1>Ingresar</h1></div>
+          <div class="fl" style="margin-top:16px;gap:14px">
+            <p class="alert err" role="alert"><svg><use href="#i-warn"/></svg><span>Tenés que verificar tu email antes de ingresar.</span></p>
+            <p class="hint">Ingresá el código que te mandamos a <b style="color:var(--soft)">nadia.r@correo.com</b> o pedí uno nuevo.</p>
+            <label class="f">Código de 6 dígitos<input class="in code is-focus" value="" placeholder="······" inputmode="numeric" autocomplete="one-time-code"></label>
+            <button class="btn">Verificar e ingresar</button>
+            <button class="btn sec">Pedir un código nuevo</button>
+            <p class="hint" style="border-top:1px solid var(--line);padding-top:12px">Tu contraseña queda en este formulario: no hace falta escribirla de nuevo. <a class="lnk" href="#">Usar otra cuenta</a></p>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap"><b>/registro/usuario</b> · tras Discord · disponible</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: elegir nombre de usuario">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><a class="acc" href="#">Ingresar</a></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div class="orb" style="flex:1;padding:18px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:20px 18px">
+          <div class="ph"><h1>Elegí tu nombre de usuario</h1><p>Entraste con Discord. Solo falta tu nombre público en AstralMeta.</p></div>
+          <div class="fl" style="margin-top:16px;gap:14px">
+            <p class="alert" role="status"><svg><use href="#i-d"/></svg><span>Discord conectado. No guardamos tu nombre ni tu foto de Discord.</span></p>
+            <div class="f"><label for="u3">Nombre de usuario</label><span class="inw"><input id="u3" class="in" value="zyper_hsr" aria-describedby="u3m"><span class="st"><svg style="width:16px;height:16px;color:var(--brass)"><use href="#i-ok"/></svg></span></span>
+              <p id="u3m" class="msg ok" aria-live="polite"><svg><use href="#i-ok"/></svg>zyper_hsr está disponible</p>
+              <p class="hint">3 a 20 caracteres: minúsculas, números, _ y -. Lo podés cambiar cada 30 días.</p></div>
+            <button class="btn">Crear cuenta</button>
+            <p class="hint">Tenés 15 minutos para terminar. Si se vence, volvé a ingresar con Discord.</p>
+            <a class="lnk" href="#" style="font-size:14px">Cancelar y volver a Ingresar</a>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap"><b>/recuperar</b> · paso 2 · código incorrecto</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: recuperar contraseña con error de código">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><a class="acc" href="#">Ingresar</a></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div class="orb" style="flex:1;padding:18px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:20px 18px">
+          <div class="ph"><h1>Recuperar contraseña</h1><p>Paso 2 de 2 · Código y contraseña nueva</p></div>
+          <div class="fl comodo" style="margin-top:16px">
+            <p class="alert" role="status"><svg><use href="#i-mail"/></svg><span>Si el email tiene una cuenta, te enviamos un código.</span></p>
+            <p class="hint">Para <b style="color:var(--soft)">zyper@correo.com</b><br><a class="lnk lnk-tap" href="#">Cambiar email</a></p>
+            <div class="f"><label for="c4">Código de 6 dígitos</label><input id="c4" class="in code bad" value="381220" aria-invalid="true" aria-describedby="c4e">
+              <p id="c4e" class="msg" role="alert"><svg><use href="#i-warn"/></svg>El código es incorrecto o venció. Pedí uno nuevo.</p></div>
+            <label class="f">Contraseña nueva<span class="inw"><input class="in" type="password" value="otracontrasenalarga"><button class="tg" type="button">Mostrar</button></span><span class="hint">Mínimo 12 caracteres. Al guardarla se cierran todas tus sesiones.</span></label>
+            <button class="btn">Guardar contraseña</button>
+            <div class="sep"><span class="hint">¿No te llegó el código?</span><button class="btn sec">Reenviar código</button></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap"><b>/cuenta</b> · solo Google · quitar el único método</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: cuenta con error de único método">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><button class="usr" aria-haspopup="menu" aria-expanded="false">zyper<svg><use href="#i-down"/></svg></button></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div class="orb" style="flex:1;padding:18px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:20px 18px">
+          <div class="ph"><h1>Tu cuenta</h1></div>
+          <section style="margin-top:16px;padding-bottom:14px;border-bottom:1px solid var(--line)" aria-label="Email"><h2 class="h3">Email</h2><p style="font-size:15px">zyper@correo.com</p><p class="hint">El email no se puede cambiar.</p></section>
+          <section style="padding:14px 0;border-bottom:1px solid var(--line)" aria-label="Nombre de usuario"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2 class="h3">Nombre de usuario</h2><p style="font-size:15px">zyper</p></div><button class="btn sec auto" aria-disabled="true" aria-describedby="n5">Cambiar</button></div><p id="n5" class="hint" style="margin-top:6px">Podés volver a cambiar el nombre de usuario a partir del <span class="mono" style="font-size:13px">19/01/2027</span>.</p></section>
+          <section style="padding-top:14px" aria-label="Métodos de acceso"><h2 class="h3">Métodos de acceso</h2>
+            <ul style="margin-top:6px">
+              <li style="display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)"><svg style="width:20px;height:20px;color:var(--mute)"><use href="#i-key"/></svg><span style="flex:1"><b style="font-weight:600;font-size:15px">Contraseña</b><br><span class="hint" style="color:var(--faint)">Sin contraseña</span></span><a class="lnk" href="#" style="font-size:14px">Crear</a></li>
+              <li style="display:flex;align-items:center;gap:10px;min-height:52px"><svg style="width:20px;height:20px"><use href="#i-g"/></svg><span style="flex:1"><b style="font-weight:600;font-size:15px">Google</b><br><span class="hint">Vinculado</span></span><button class="btn sec auto is-focus" style="min-height:40px">Quitar</button></li>
+              <li><p class="alert err" role="alert" style="margin:4px 0 8px"><svg><use href="#i-warn"/></svg><span>No podés quitar tu único método de acceso. Vinculá Discord o creá una contraseña primero.</span></p></li>
+              <li style="display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--line)"><svg style="width:20px;height:20px;color:var(--mute)"><use href="#i-d"/></svg><span style="flex:1"><b style="font-weight:600;font-size:15px">Discord</b><br><span class="hint" style="color:var(--faint)">Sin vincular</span></span><button class="btn sec auto" style="min-height:40px">Vincular</button></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <figure>
+    <figcaption class="cap"><b>/cuenta</b> · contraseña y borrar cuenta</figcaption>
+    <div class="phone-slot"><div class="scr" role="img" aria-label="Móvil: cuenta, cambiar contraseña y borrar">
+      <header class="sh"><div class="sh1"><a class="logo" href="#">AstralMeta</a><span class="grow"></span><button class="ib" aria-label="Buscar"><svg><use href="#i-search"/></svg></button><button class="usr" aria-haspopup="menu" aria-expanded="false">zyper<svg><use href="#i-down"/></svg></button></div><nav class="sh2" aria-label="Principal"><a>Personajes</a><a>Tier list</a><a>Conos de luz</a><a>Materiales</a></nav></header>
+      <div style="flex:1;padding:14px 14px">
+        <div class="chamfer" style="background:var(--hull);padding:18px">
+          <section aria-label="Cambiar contraseña" style="padding-bottom:16px;border-bottom:1px solid var(--line)"><h2 class="h3">Cambiar contraseña</h2>
+            <div class="fl" style="margin-top:10px;gap:12px">
+              <label class="f">Contraseña actual<input class="in" type="password" value=""></label>
+              <label class="f">Contraseña nueva<input class="in" type="password" value=""><span class="hint">Mínimo 12 caracteres. Se cierran tus otras sesiones.</span></label>
+              <button class="btn sec">Cambiar contraseña</button>
+            </div></section>
+          <section aria-label="Borrar cuenta" style="padding-top:16px"><h2 class="h3" style="display:flex;gap:8px;align-items:center"><svg style="width:16px;height:16px"><use href="#i-warn"/></svg>Borrar cuenta</h2>
+            <p class="hint" style="color:var(--soft);margin-top:6px">Tu cuenta se borra 14 días después de confirmar y se cierran todas tus sesiones. Si ingresás antes, podés cancelarlo.</p>
+            <div class="fl" style="margin-top:12px;gap:12px">
+              <label class="f">Contraseña actual<input class="in" type="password" value="contraseñalarga"></label>
+              <div class="f"><label for="d6">Escribí <span class="mono" style="color:var(--brass)">zyper</span> para confirmar</label><input id="d6" class="in is-focus" value="zype" aria-describedby="d6h"><p id="d6h" class="hint">El botón se activa cuando el nombre coincide.</p></div>
+              <button class="btn dng" aria-disabled="true" style="opacity:.6"><svg><use href="#i-warn"/></svg>Borrar mi cuenta</button>
+            </div></section>
+        </div>
+      </div>
+    </div></div>
+  </figure>
+
+  <aside class="legend" aria-label="Estados de este artboard">
+    <h2>Estados que muestra</h2>
+    <ul>
+      <li>Foco: email (escritorio), usuario tomado, “Quitar”, confirmación de borrado, ítem del menú.</li>
+      <li>Error: <span class="k">?error=</span>, usuario tomado, código incorrecto, único método.</li>
+      <li>Carga: “Verificando…” con el botón deshabilitado y <span class="k">aria-busy</span>.</li>
+      <li>Vacío: métodos “Sin contraseña” y “Sin vincular” en <span class="k">faint</span> con acción.</li>
+      <li>Espera: reenvío con cuenta regresiva en mono.</li>
+    </ul>
+    <h2 style="margin-top:12px">Notas</h2>
+    <ul>
+      <li>Registro en una sola página: el paso 2 reemplaza al 1 y la contraseña sigue en el estado (verify la pide).</li>
+      <li>Admin: sin Google/Discord ni “Borrar cuenta” en /cuenta.</li>
+      <li>Movimiento: solo el spinner, quieto con reduced motion.</li>
+    </ul>
+  </aside>
+</div>
+</main>
+</body>
+</html>

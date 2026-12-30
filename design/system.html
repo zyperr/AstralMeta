@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Sistema de diseño · AstralMeta</title>
+<style>
+:root{
+  --void:#0a0c1a;--hull:#11152b;--hull-2:#181d3b;--ivory:#f3eddc;--soft:#d9d6e6;--mute:#9ca2c0;--faint:#858ba8;
+  --brass:#e8d2a0;--gold:#f6c453;--amethyst:#ab86f2;--azure:#6fa9f4;
+  --line:rgb(226 208 160 / .2);--line-strong:rgb(226 208 160 / .46);
+  --el-physical:#c9ced8;--el-fire:#f26b4f;--el-ice:#5ec8f2;--el-thunder:#a855f7;--el-wind:#3fd69a;--el-quantum:#8b7ff5;--el-imaginary:#f3d35c;
+  --admin-error:#ff9d8a;
+  --cut:14px;
+  --display:"Segoe UI",system-ui,sans-serif;
+  --body:"Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;width:1440px;background:var(--void);color:var(--ivory);font:16px/1.6 var(--body)}
+.sky{position:relative;isolation:isolate;overflow:hidden}
+.sky::before{content:"";position:absolute;inset:0 0 auto 0;height:520px;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 80% at 88% 0%,rgba(110,84,230,.36),transparent 70%),radial-gradient(50% 60% at 0% 24%,rgba(52,86,170,.26),transparent 70%);
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.sky::after{content:"";position:absolute;right:-280px;top:-320px;width:960px;height:960px;border-radius:50%;z-index:-1;
+  background:repeating-radial-gradient(circle,transparent 0 64px,rgba(226,208,160,.1) 64px 65px);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%)}
+main{padding:48px 64px 72px}
+.chamfer{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
+.slant{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.ph{position:relative;padding-bottom:22px;margin-bottom:28px}
+.ph::before{content:"";position:absolute;bottom:-4px;left:0;width:9px;height:9px;transform:rotate(45deg);background:var(--brass)}
+.ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(to right,var(--brass),var(--line) 35%,transparent)}
+h1{font:700 44px/1.1 var(--display);letter-spacing:-.02em;margin:0}
+h2{font:600 26px/1.2 var(--display);margin:0 0 18px}
+h3{font:600 18px/1.3 var(--body);margin:0 0 10px}
+p{margin:0}
+.lead{color:var(--soft);max-width:70ch;margin-top:12px}
+.src{font:500 12px/1.4 var(--mono);color:var(--mute)}
+section{margin-top:44px}
+.grid{display:grid;gap:14px}
+.sw{background:var(--hull);border:1px solid var(--line);padding:0 0 12px}
+.sw i{display:block;height:64px;border-bottom:1px solid var(--line)}
+.sw b{display:block;font:600 14px/1.3 var(--body);padding:10px 12px 2px}
+.sw code{display:block;font:500 12px/1.4 var(--mono);color:var(--soft);padding:0 12px}
+.sw span{display:block;font-size:12px;color:var(--mute);padding:2px 12px 0;line-height:1.4}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.type div{display:flex;gap:24px;align-items:baseline;border-bottom:1px solid var(--line);padding:12px 0}
+.type .k{width:220px;flex:none}
+.box{background:var(--hull);padding:20px;border:1px solid var(--line)}
+.btn{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:0 16px;border-radius:2px;font:600 14px/1 var(--body);border:1px solid var(--brass);background:var(--brass);color:var(--void);width:100%}
+.btn.sec{background:transparent;border-color:var(--line-strong);color:var(--ivory)}
+.btn:hover{background:var(--ivory);border-color:var(--ivory)}
+.btn.sec:hover{background:transparent;border-color:var(--brass);color:var(--brass)}
+.btn[disabled]{opacity:.6}
+:focus-visible,.is-focus{outline:2px solid var(--brass);outline-offset:3px}
+label.f{display:flex;flex-direction:column;gap:6px;font:600 14px/1.3 var(--body);color:var(--soft)}
+.in{min-height:44px;width:100%;border:1px solid var(--line-strong);background:var(--void);color:var(--ivory);padding:0 12px;border-radius:2px;font:400 16px/1 var(--body)}
+.in:hover{border-color:var(--brass)}
+.alert{border-left:2px solid var(--brass);background:var(--hull-2);padding:10px 12px;font-size:14px;line-height:1.5}
+.alert.err{border-left-color:var(--ivory)}
+.alert.err::before{content:"▲ ";font-size:11px}
+.badge{display:inline-block;background:var(--brass);color:var(--void);font:600 12px/1 var(--body);padding:6px 14px}
+.glow{font:600 28px/1 var(--display);color:var(--brass);text-shadow:0 0 12px rgba(255,238,190,.95)}
+.skel{position:relative;overflow:hidden;height:14px;background:var(--hull-2);margin-top:8px}
+.skel::before{content:"";position:absolute;inset:0;background-image:linear-gradient(100deg,transparent 30%,rgb(255 255 255/.07) 50%,transparent 70%);background-size:200% 100%;background-position:150% 0}
+.pop{width:56px;height:56px;background:var(--hull-2);border:1px solid var(--line-strong)}
+@media (prefers-reduced-motion:no-preference){
+  .skel::before{animation:shim 1.4s linear infinite}
+  .pop{animation:pop .28s cubic-bezier(.2,.8,.2,1) infinite alternate}
+}
+@keyframes shim{from{background-position:150% 0}to{background-position:-50% 0}}
+@keyframes pop{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+.site{display:flex;align-items:center;gap:24px;min-height:60px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--void)}
+.logo{display:flex;align-items:center;gap:8px;font:600 18px/1 var(--display);letter-spacing:-.01em}
+.logo::before{content:"";width:9px;height:9px;transform:rotate(45deg);background:var(--brass)}
+.site nav{display:flex;gap:20px;font-size:14px;color:var(--mute)}
+.mono{font:500 14px/1.4 var(--mono)}
+</style>
+</head>
+<body>
+<div class="sky">
+<main>
+  <header class="ph">
+    <p class="src">design/system.md · sincronizado desde web/app/globals.css, panel.css y layout.tsx</p>
+    <h1>Sistema de diseño de AstralMeta</h1>
+    <p class="lead">Paleta void/hull/ivory/brass, Sora para títulos e Instrument Sans para texto. En este artboard ambas se muestran con el respaldo que declaran los tokens (<span class="mono">"Segoe UI", system-ui, sans-serif</span>), porque los artboards no cargan fuentes remotas.</p>
+  </header>
+
+  <section aria-labelledby="c1">
+    <h2 id="c1">Colores · paleta</h2>
+    <p class="src" style="margin:-10px 0 16px">web/app/globals.css · @theme static</p>
+    <div class="grid" style="grid-template-columns:repeat(7,1fr)">
+      <div class="sw"><i style="background:var(--void)"></i><b>void</b><code>#0a0c1a</code><span>Fondo base</span></div>
+      <div class="sw"><i style="background:var(--hull)"></i><b>hull</b><code>#11152b</code><span>Tarjetas, paneles</span></div>
+      <div class="sw"><i style="background:var(--hull-2)"></i><b>hull-2</b><code>#181d3b</code><span>Superficies elevadas</span></div>
+      <div class="sw"><i style="background:var(--ivory)"></i><b>ivory</b><code>#f3eddc</code><span>Texto principal</span></div>
+      <div class="sw"><i style="background:var(--soft)"></i><b>soft</b><code>#d9d6e6</code><span>Cuerpo y etiquetas</span></div>
+      <div class="sw"><i style="background:var(--mute)"></i><b>mute</b><code>#9ca2c0</code><span>Texto secundario</span></div>
+      <div class="sw"><i style="background:var(--faint)"></i><b>faint</b><code>#858ba8</code><span>Atenuado (AA)</span></div>
+      <div class="sw"><i style="background:var(--brass)"></i><b>brass</b><code>#e8d2a0</code><span>Acento, foco, enlaces</span></div>
+      <div class="sw"><i style="background:var(--gold)"></i><b>gold</b><code>#f6c453</code><span>Rareza 5★</span></div>
+      <div class="sw"><i style="background:var(--amethyst)"></i><b>amethyst</b><code>#ab86f2</code><span>Rareza 4★</span></div>
+      <div class="sw"><i style="background:var(--azure)"></i><b>azure</b><code>#6fa9f4</code><span>Rareza 3★</span></div>
+      <div class="sw"><i style="background:var(--line)"></i><b>line</b><code>rgb(226 208 160 / .2)</code><span>Bordes</span></div>
+      <div class="sw"><i style="background:var(--line-strong)"></i><b>line-strong</b><code>rgb(226 208 160 / .46)</code><span>Bordes de campos</span></div>
+      <div class="sw"><i style="background:var(--admin-error)"></i><b>--admin-error</b><code>#ff9d8a</code><span>Solo panel admin · panel.css</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="c2">
+    <h2 id="c2">Colores · elementos del juego</h2>
+    <p class="src" style="margin:-10px 0 16px">web/app/globals.css · @theme static (US-10)</p>
+    <div class="grid" style="grid-template-columns:repeat(7,1fr)">
+      <div class="sw"><i style="background:var(--el-physical)"></i><b>Físico</b><code>#c9ced8</code></div>
+      <div class="sw"><i style="background:var(--el-fire)"></i><b>Fuego</b><code>#f26b4f</code></div>
+      <div class="sw"><i style="background:var(--el-ice)"></i><b>Hielo</b><code>#5ec8f2</code></div>
+      <div class="sw"><i style="background:var(--el-thunder)"></i><b>Rayo</b><code>#a855f7</code></div>
+      <div class="sw"><i style="background:var(--el-wind)"></i><b>Viento</b><code>#3fd69a</code></div>
+      <div class="sw"><i style="background:var(--el-quantum)"></i><b>Cuántico</b><code>#8b7ff5</code></div>
+      <div class="sw"><i style="background:var(--el-imaginary)"></i><b>Imaginario</b><code>#f3d35c</code></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t">
+    <h2 id="t">Tipografía</h2>
+    <p class="src" style="margin:-10px 0 8px">--font-display · --font-body (globals.css @theme inline) · --font-sora / --font-instrument (layout.tsx)</p>
+    <div class="type">
+      <div><span class="k src">H1 · Sora Bold 36–48</span><span style="font:700 44px/1.1 var(--display);letter-spacing:-.02em">Ingresar a AstralMeta</span></div>
+      <div><span class="k src">H2 · Sora SemiBold 24–30</span><span style="font:600 26px/1.2 var(--display)">Métodos de acceso</span></div>
+      <div><span class="k src">H3 · Instrument SemiBold 18–20</span><span style="font:600 18px/1.3 var(--body)">Cambiar contraseña</span></div>
+      <div><span class="k src">Cuerpo · Instrument 16/1.6</span><span style="color:var(--soft)">Te enviamos un código de 6 dígitos a tu email. Vence en 15 minutos.</span></div>
+      <div><span class="k src">Mono Medium 14 (Tailwind)</span><span class="mono">4 8 2 9 1 7 · 00:47 · 19/01/2027</span></div>
+    </div>
+  </section>
+
+  <div class="row" style="margin-top:44px;gap:48px">
+    <section style="margin:0;flex:1" aria-labelledby="sp">
+      <h2 id="sp">Espaciado y layout</h2>
+      <p style="color:var(--soft);font-size:14px">Sin tokens propios: escala por defecto de Tailwind.</p>
+      <ul style="color:var(--soft);font-size:14px;padding-left:18px">
+        <li><span class="mono">min-h-11</span> · campos y botones (auth.utils.ts)</li>
+        <li><span class="mono">p-5 / sm:p-7</span>, <span class="mono">max-w-md</span> · panel de auth</li>
+        <li><span class="mono">gap-4</span> formulario · <span class="mono">gap-5</span> panel</li>
+        <li><span class="mono">--breakpoint-menu: 75rem</span> · escritorio</li>
+      </ul>
+    </section>
+    <section style="margin:0;flex:1" aria-labelledby="ra">
+      <h2 id="ra">Forma</h2>
+      <div class="row">
+        <div class="chamfer" style="width:120px;height:80px;background:var(--hull-2)"></div>
+        <div><p class="mono">.chamfer · --cut: 14px</p><span class="slant badge">Parche 3.8</span><p class="src" style="margin-top:8px">.slant · rounded-xs en campos</p></div>
+      </div>
+    </section>
+    <section style="margin:0;flex:1" aria-labelledby="sh">
+      <h2 id="sh">Sombras</h2>
+      <p class="glow">+38,4 %</p>
+      <p class="src" style="margin-top:12px">Solo text-shadow del destello .flash-value: 0 0 12px rgba(255,238,190,.95). Sin box-shadow.</p>
+    </section>
+    <section style="margin:0;flex:1" aria-labelledby="mo">
+      <h2 id="mo">Movimiento</h2>
+      <div class="row"><div class="pop" aria-hidden="true"></div><p class="src">pop-in · .28s cubic-bezier(.2,.8,.2,1)<br>flash-value · .5s ease-out<br>skeleton-shimmer · 1.4s linear ∞</p></div>
+      <div class="skel" aria-hidden="true"></div>
+      <p class="src" style="margin-top:8px">Con reduced motion: sin animación, estado final.</p>
+    </section>
+  </div>
+
+  <section aria-labelledby="co">
+    <h2 id="co">Componentes</h2>
+    <div class="site" style="margin-bottom:24px"><span class="logo">AstralMeta</span><nav aria-label="Ejemplo"><span>Personajes</span><span>Tier list</span><span>Conos de luz</span><span>Materiales</span><span>Calculadora</span></nav></div>
+    <div class="row" style="gap:32px">
+      <div class="chamfer box" style="width:420px">
+        <div class="ph" style="margin-bottom:20px"><h2 style="margin:0;font-size:30px">Ingresar</h2></div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <p class="alert">Te enviamos un código.</p>
+          <p class="alert err">Email o contraseña incorrectos</p>
+          <label class="f">Email<input class="in is-focus" value="zyper@correo.com" aria-label="Email (con foco)"></label>
+          <button class="btn">Ingresar</button>
+          <button class="btn sec">Seguir con Discord</button>
+          <button class="btn" disabled>Ingresando…</button>
+        </div>
+      </div>
+      <ul style="flex:1;color:var(--soft);font-size:14px;padding-left:18px;margin:0">
+        <li>Foco: outline 2 px brass, offset 3 px (FOCUS_RING, ui.ts).</li>
+        <li>Primario: brass sobre void; hover ivory; deshabilitado opacity .6.</li>
+        <li>Secundario: borde line-strong; hover brass.</li>
+        <li>Campo: fondo void, borde line-strong, 16 px; etiqueta arriba en soft.</li>
+        <li>Aviso: borde izquierdo brass sobre hull-2. Error en artboards: borde ivory + glifo ▲ + texto.</li>
+        <li>Panel: .chamfer sobre hull, órbitas detrás, encabezado con línea de latón y rombo.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</div>
+</body>
+</html>

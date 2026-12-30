@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "5o53kx9d",
+      "file": "01-panel-cortado.html",
+      "selector": "body > main > div:nth-of-type(2) > figure:nth-of-type(3) > div > div > div > div > div:nth-of-type(2)",
+      "excerpt": "Si el email tiene una cuenta, te enviamos un código. Para zyper@correo.com · Cambiar email Código de 6 dígitos El código es incorrecto o venció. Pedí uno nuevo. Contraseña nueva Mostrar Mínimo 12 caracteres. Al guardarla se cierran todas tus sesiones. Guardar contraseña Reenviar código",
+      "comment": "Los elementos estan muy juntos alguien con dedos grandes podria, pulsar coas que no queria pulsar",
+      "createdAt": "2026-12-29T05:48:38.500Z",
+      "status": "resolved",
+      "sentAt": "2026-12-29T05:48:38.507Z",
+      "resolvedAt": "2026-12-29T05:48:56.165Z",
+      "resolution": "Más aire en /recuperar: 20px entre elementos, botones de 48px, \"Cambiar email\" en su propia línea con área de 44px y \"Reenviar código\" separado por una línea y \"¿No te llegó el código?\"."
+    },
+    {
+      "id": "h30f28ur",
+      "file": "02-proveedores-primero.html",
+      "selector": "body",
+      "excerpt": "cuentas-jugador · dirección 02 Proveedores primero Tradeoff: Google y Discord arriba y grandes; cada flujo es una pantalla completa con la acción fija al alcance del pulgar y /cuenta va en pestañas. La más rápida con proveedor y a una mano. Pierde: el email baja en la pantalla, la barra fija compite",
+      "comment": "Este Se ve muchos mejor aca se nota la segunda iteracion o propuesta hasta ahora este es el que mas me convence",
+      "createdAt": "2026-12-29T05:49:59.958Z",
+      "status": "resolved",
+      "sentAt": "2026-12-29T05:49:59.962Z",
+      "resolvedAt": "2026-12-29T05:50:05.493Z",
+      "resolution": "Sin cambios en el tablero: queda registrada la preferencia por la 02 como dirección elegida."
+    }
+  ]
+}
