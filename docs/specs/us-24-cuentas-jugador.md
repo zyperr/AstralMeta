@@ -101,14 +101,14 @@
 |---|---|
 | R25 | Muestra email, nombre de usuario y métodos de acceso vinculados. |
 | R26 | Vincular Google o Discord con la sesión iniciada. Si ese método ya está en otra cuenta, se rechaza. |
-| R27 | Quitar un método o la contraseña, salvo que sea el último. |
+| R27 | Quitar un método o la contraseña, salvo que sea el último. Exige una confirmación reciente de identidad de esa sesión (10 minutos, ver R29) y avisa por email, en segundo plano, de qué cambió y qué hacer si no fue la persona. Vincular un método (R26) pide lo mismo. Un admin recibe su propio error (R37) antes que el de la confirmación. |
 | R28 | Cambiar la contraseña pide la actual (o un código si no tenía) y cierra las demás sesiones. |
 
 **Borrado de cuenta**
 
 | ID | Requisito |
 |---|---|
-| R29 | Borrar pide confirmar la identidad (contraseña, o volver a ingresar con el proveedor en los últimos 10 minutos) y escribir el nombre de usuario. |
+| R29 | Borrar pide confirmar la identidad (contraseña, o volver a ingresar con el proveedor en los últimos 10 minutos) y escribir el nombre de usuario. La confirmación es por usuario **y sesión** (`jti`) y dura 10 minutos: la del dueño no le sirve a otra sesión abierta de la misma cuenta. `POST /account/confirm` con la contraseña (mismo límite de 10 comprobaciones por hora que cambiar la contraseña y borrar) o el modo `confirmar` de OAuth la dejan; vincular y quitar métodos la comprueban sin gastarla; borrar una cuenta sin contraseña la gasta. `GET /account` informa `identidadConfirmada`. El `state` de `vincular` y `confirmar` guarda la `token_version` y el `jti` de la sesión que lo inició: si cambió la versión o el `jti` está revocado, el callback responde 400 `oauth_invalido` sin vincular ni confirmar. El modo `confirmar` pide `prompt=select_account` a Google y `prompt=consent` a Discord; no garantiza que pidan la contraseña (Google no lo ofrece). |
 | R30 | La cuenta queda programada para borrarse en 14 días, se cierran todas las sesiones y llega un email con la fecha. Durante la gracia, el nombre de usuario sigue tomado y lo que publique la cuenta no se muestra. |
 | R31 | Iniciar sesión durante la gracia ofrece cancelar el borrado. |
 | R32 | Una tarea diaria borra definitivamente las cuentas vencidas: usuario, métodos vinculados, códigos y todo lo que dependa de la cuenta. |
@@ -128,7 +128,7 @@
 |---|---|
 | R34 | Emails en español, en texto y HTML simple: código de verificación, "ya tenés una cuenta", código de contraseña, aviso de contraseña cambiada, aviso de borrado programado. |
 | R35 | En desarrollo, sin `RESEND_API_KEY`, el email se escribe en el log del backend en lugar de enviarse. |
-| R36 | Registro, reenvío y "olvidé mi contraseña" responden enseguida con su 202 y envían el email en segundo plano; si Resend falla, se registra en el log (sin el email ni el código) y se devuelve el cupo del límite de envío. Así la respuesta no delata qué emails tienen cuenta (R6, R22). Decisión del usuario tras Judgment Day; reemplaza el 503. |
+| R36 | Registro, reenvío y "olvidé mi contraseña" responden enseguida con su 202 y envían el email en segundo plano; si Resend falla, se registra en el log (sin el email ni el código) y **el cupo del límite de envío no se devuelve**: hay que esperar el minuto. Solo se devuelve si falla el trabajo previo al envío (base caída, 409). Así la respuesta (y el 429 siguiente) no delata qué emails tienen cuenta (R6, R22). Decisión del usuario tras Judgment Day; reemplaza el 503. |
 
 ## 3. Diseño
 
@@ -158,10 +158,12 @@
 | `GET /auth/username-available?u=` | R11 |
 | `POST /auth/login` | agrega `remember`; rechaza cuentas sin verificar con un código propio |
 | `POST /auth/password/forgot` y `POST /auth/password/reset` | R22-R24 |
-| `GET /auth/oauth/:provider/start` y `GET /auth/oauth/:provider/callback` | R12-R18; `?link=1` con sesión para vincular |
-| `POST /auth/oauth/complete` | elige el nombre de usuario tras el primer ingreso con proveedor |
-| `GET /account` (sesión) | R25 |
-| `PATCH /account/username`, `PUT /account/password`, `DELETE /account/identities/:provider` (sesión) | R10, R27, R28 |
+| `GET /auth/oauth/:provider/start` y `GET /auth/oauth/:provider/callback` | R12-R18; `?modo=vincular` (R26, pide confirmación reciente, R27) y `?modo=confirmar` (R29) con sesión |
+| `POST /auth/oauth/complete` | elige el nombre de usuario tras el primer ingreso con proveedor; si falla por una dependencia (503), el pendiente vuelve a Redis con el tiempo que le quedaba |
+| `GET /account` (sesión) | R25; `identidadConfirmada` (R29) |
+| `POST /account/confirm` (sesión) | R29: confirma con la contraseña; 204, 401, 429; sin contraseña, 400 |
+| `PATCH /account/username`, `PUT /account/password` (sesión) | R10, R28 |
+| `DELETE /account/identities/:provider` y `DELETE /account/password` (sesión) | R27: 403 `reautenticacion_requerida` sin confirmación reciente de esta sesión |
 | `POST /account/delete` y `POST /account/delete/cancel` (sesión) | R29-R31 |
 
 **Proveedores sin librería de OAuth:** el flujo se arma con `fetch`, igual que el JWT propio de la US-08. Tras el intercambio de código, la identidad se lee de `https://openidconnect.googleapis.com/v1/userinfo` y de `https://discord.com/api/users/@me`, así no hace falta validar el ID token de Google. El `state`, el `code_verifier` y el registro pendiente de nombre de usuario se guardan en Redis con vencimiento.

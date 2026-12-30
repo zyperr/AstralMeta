@@ -10,6 +10,7 @@ Rama `feat/us-24-cuentas-jugador` desde `desarrollo`. La especificación complet
 - S3: OAuth: "Para los Oauth estaria bueno poder utilizar tanto google como discord. en cualquiera de los 2 casos habria que investigar bien que datos devuelven para utilizar la menor informacion posible para no comprometer la cuenta en caso de algun leak." Decisiones: "vamos con resend", "vamos con identify email unicamente".
 - S4: Admins: "toma en cuenta la recomendacion tuya y es que no pueda ingresar por google o discord." y "se lo asignamos con pnpm admin:usuarios".
 - S5: Dominio: "No aun no tengo un dominio para Resend debo hacerlo." (desarrollo con modo log, R35).
+- S6: Advertencias elegidas por el usuario (L30): "Protección ante sesión robada, No devolver el cupo si falla el email, Forzar confirmación de Google/Discord al borrar, Errores de uso".
 
 ## Tasks
 
@@ -22,7 +23,8 @@ Rama `feat/us-24-cuentas-jugador` desde `desarrollo`. La especificación complet
 | T5 | Google y Discord: ingresar, registrarse, vincular | S1, S3 | gentle-ai-worker | hecha (falta prueba manual en navegador) | `backend/src/oauth/`, `web/app/api/auth/oauth/`; backend 1188 y web 1092 tests OK, tsc 0 en ambos, lint y build OK (verificado por el orquestador); sin commit |
 | T6 | Cuenta, borrado, tarea diaria, reglas admin y comando | S1, S4 | gentle-ai-worker | hecha | `backend/src/cuenta/`, CLI, migración A-006; backend 1327 y web 1096 tests, tsc 0, lint, build, migration:check; purga probada contra Postgres real (borra solo `user` vencidas, cascada OK); sin commit |
 | T7 | Web: páginas, encabezado, redirección de `/admin/login` | S1 | gentle-ai-worker | hecha | Ver L25-L28; commits 15e9f60, 669f29e |
-| T8 | Revisión de seguridad independiente antes del merge | S1 | Judgment Day | aprobada; faltan las advertencias (L30) | Ver L29-L31; sin commit |
+| T8 | Revisión de seguridad independiente antes del merge | S1 | Judgment Day | aprobada; faltan las advertencias (L30) | Ver L29-L31 |
+| T9 | Advertencias de los jueces sobre T6 y T7 | S1, S6 | gentle-ai-worker | hecha (falta prueba manual) | Ver L33; sin commit |
 
 Risk: items 1 (cambio de esquema de `users`), 2 (autenticación), 5 (dependencias `resend`, `@nestjs/schedule`).
 
@@ -241,6 +243,41 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
 - Detalle de W3: en `POST /auth/oauth/complete`, elegir el mismo nombre que tenía la cuenta pendiente del mismo email no
   da 409 (se libera en la misma transacción).
 
+## Diseño T9 (decidido por el orquestador)
+
+- **A. Cupo de envío (B-002, cambia R36).** Un envío fallido de Resend ya no devuelve el cupo, en ningún flujo: se
+  registra en el log como hoy y hay que esperar el minuto. `conCupo` sigue devolviéndolo solo si falla el trabajo previo
+  (base caída, 409). Test: con Resend fallando, dos pedidos seguidos de `password/forgot` y de `verify-email/resend`
+  responden igual con cuenta, con cuenta pendiente y sin cuenta (202 y 429).
+- **B. Límite de contraseña atómico (A-003/B-003).** `comprobarContrasena` reserva el intento con `reservar` antes de
+  bcrypt y lo devuelve con `liberar` solo si la contraseña es correcta. Un fallo de la base o de bcrypt no cuenta como
+  acierto. Test: 30 pedidos en paralelo comprueban como mucho 10 contraseñas.
+- **C. Confirmación reciente de identidad (B-004).** La marca `auth:reauth` pasa a ser por usuario **y sesión** (`jti`)
+  y dura 10 minutos: la confirmación del dueño no le sirve a otra sesión abierta de la misma cuenta.
+  - `POST /account/confirm {password}` → 204 y pone la marca; usa el límite de B. Cuenta sin contraseña → 400: confirma
+    con el proveedor (`modo: 'confirmar'`, que ya existe y pone la misma marca para el `jti` que inició el flujo).
+  - Exigen la marca: `start` con `modo: 'vincular'`, `DELETE /account/identities/:provider` y `DELETE /account/password`.
+    Sin marca → 403 `codigo: 'reautenticacion_requerida'`, sin cambiar nada. No la gastan.
+  - `POST /account/delete` sigue pidiendo la contraseña si la cuenta tiene, o la marca si no.
+  - `GET /account` suma `identidadConfirmada: boolean`.
+  - Emails nuevos en segundo plano, en texto y HTML como los demás y en voseo: método vinculado, método quitado y
+    contraseña quitada; dicen qué cambió y qué hacer si no fuiste vos (cambiar o recuperar la contraseña y revisar los
+    métodos en `/cuenta`). Sin ids del proveedor.
+  - Web, pestaña "Seguridad": si `identidadConfirmada` es falso, vincular o quitar abre un paso de confirmación (campo de
+    contraseña, o botón "Confirmar con Google/Discord" si no tiene). Con contraseña, al confirmar sigue sola la acción
+    pedida; con proveedor vuelve a `/cuenta?confirmado=<provider>` y se avisa que ya puede hacer el cambio. Si la API
+    responde `reautenticacion_requerida` (venció la marca), vuelve a mostrar el paso.
+- **D. Vínculo atado a la sesión (A-002/B-005).** El `state` de `vincular` y `confirmar` guarda `token_version` y `jti`.
+  El callback exige que `token_version` siga igual y que el `jti` no esté revocado (lista de `logout`); si no → 400
+  `oauth_invalido` sin vincular ni marcar nada.
+- **E. Confirmación visible del proveedor (A-004/B-006).** Solo con `modo: 'confirmar'`: Google con
+  `prompt=select_account` y Discord con `prompt=consent`. Ingresar y vincular no cambian. No garantiza que el proveedor
+  pida la contraseña: Google no lo ofrece.
+- **F. Encabezado (B-007).** Al cerrar sesión, también desde `/`, y al cancelar el borrado, el encabezado se actualiza
+  enseguida (`SESSION_CHANGED_EVENT`). El logout del panel admin sigue funcionando.
+- **G. Registro con proveedor (A-006).** Si `POST /auth/oauth/complete` falla por una dependencia (503), el pendiente
+  vuelve a Redis con el tiempo que le quedaba, nunca más, y se puede reintentar.
+
 ## Log
 
 - L1 (2026-12-28, pedido original): "Empezemos a planear la historias de usuario, yo diria de empezar por la US-16 asi ya tenemos armado la sesion de los usuarios. vamos a planearla bien antes de comenzar. decime que hay anotado en la US-16"
@@ -274,3 +311,5 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
 - L29: T8, Judgment Day sobre ee9c3c8..55d8f48 (incluye 3db9437: L24 decía que ya estaba juzgado, pero es posterior al juicio de L12-L13). Graves: JD-A-001 (contraseña en la URL si el formulario se envía antes de hidratar) y JD-B-001 (el nombre reservado por el registro delata si un email tiene cuenta). Advertencias: vincular con la sesión ya revocada (A-002/B-005), límite de contraseña no atómico (A-003/B-003), reautenticación de Google sin interacción (A-004/B-006), re-registro con el mismo nombre bloqueado (A-005), `complete` pierde el pendiente si falla la base (A-006), cupo devuelto que delata cuentas (B-002), vincular o quitar métodos sin confirmar (B-004), encabezado desactualizado (B-007).
 - L30: decisiones del usuario: corregir los dos graves (formularios por POST; el nombre se reserva recién al verificar el código, lo que también resuelve A-005) y después todas las advertencias en una tanda aparte: "Protección ante sesión robada, No devolver el cupo si falla el email, Forzar confirmación de Google/Discord al borrar, Errores de uso".
 - L31 (2026-12-29): ronda 1 de Judgment Day: jd-fix-agent corrigió JD-A-001 y JD-B-001 (árbol ee24ab0 de `backend` y `web`); re-juicio de A y B: ambos `verified`, sin regresiones. Verificación final del orquestador: backend 1350 y web 1299 tests, tsc 0, lint OK. JUDGMENT: APPROVED. R6 y R7 actualizados; A-005 resuelta de paso. Falta: commit del usuario y la tanda de advertencias (L30).
+- L32 (2026-12-29): el usuario: "ya esta todo comiteado." Arranca T9.
+- L33 (2026-12-29): T9 implementada (gentle-ai-worker) y verificada por gentle-ai-verify: A-E y G `pass`, F `partial` (el refresco del encabezado al cerrar sesión desde `/` solo se puede ver en el navegador), sin defectos que bloqueen. El orquestador corrigió que borrar una cuenta sin contraseña volviera a pedir confirmación si la sesión ya la tenía. Desvío aceptado: "Borrar cuenta" no se abre sola al volver de `?confirmado=`. Aceptado sin cambio: `liberar` puede borrar una ventana recién creada (ganancia de un intento, necesita la contraseña correcta) y el pendiente de G se redondea hasta 1 s.
