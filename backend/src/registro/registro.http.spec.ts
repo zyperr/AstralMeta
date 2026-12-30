@@ -567,7 +567,7 @@ describe('GET /auth/username-available', () => {
     expect(respuesta.status).toBe(429);
     expect(respuesta.body).toEqual({
       statusCode: 429,
-      message: 'Demasiados intentos. Inténtalo de nuevo en unos segundos.',
+      message: 'Demasiados intentos. Probá de nuevo en unos segundos.',
     });
     expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
   });

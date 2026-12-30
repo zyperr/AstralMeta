@@ -10,4 +10,4 @@ export const DEMASIADOS_INTENTOS =
   'Demasiados intentos. Esperá unos minutos antes de probar otro código.';
 /** Mismo texto que el límite de login: la consulta de nombres no pide códigos. */
 export const DEMASIADAS_CONSULTAS =
-  'Demasiados intentos. Inténtalo de nuevo en unos segundos.';
+  'Demasiados intentos. Probá de nuevo en unos segundos.';

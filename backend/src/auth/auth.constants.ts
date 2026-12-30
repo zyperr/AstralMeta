@@ -11,4 +11,4 @@ export const EMAIL_NO_VERIFICADO =
   'Tenés que verificar tu email antes de ingresar.';
 export const CODIGO_EMAIL_NO_VERIFICADO = 'email_no_verificado';
 export const SERVICIO_NO_DISPONIBLE =
-  'El servicio no está disponible. Inténtalo de nuevo en unos minutos.';
+  'El servicio no está disponible. Probá de nuevo en unos minutos.';

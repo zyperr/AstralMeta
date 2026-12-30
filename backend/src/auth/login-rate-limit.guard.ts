@@ -40,7 +40,7 @@ export class LoginRateLimitGuard implements CanActivate {
       .getResponse<RespuestaConHeaders>()
       .setHeader('Retry-After', String(esperaSegundos));
     throw new HttpException(
-      'Demasiados intentos. Inténtalo de nuevo en unos segundos.',
+      'Demasiados intentos. Probá de nuevo en unos segundos.',
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }

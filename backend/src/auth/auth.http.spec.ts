@@ -389,6 +389,9 @@ describe('POST /auth/login', () => {
     const respuesta = await entrar(servidor);
 
     expect(respuesta.status).toBe(503);
+    expect(respuesta.body.message).toBe(
+      'El servicio no está disponible. Probá de nuevo en unos minutos.',
+    );
     expect(respuesta.headers['set-cookie']).toBeUndefined();
     expect(JSON.stringify(respuesta.body)).not.toMatch(/postgres|redis|base/i);
   });
