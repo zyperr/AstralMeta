@@ -1,0 +1,173 @@
+# US-16 Personajes del jugador — seguimiento ODD
+
+Rama `feat/us-16-uid-enka` desde `desarrollo`. La especificación completa (R1-R42) es `docs/specs/us-16-uid-enka.md`:
+leela entera antes de cualquier tarea. El usuario hace todos los commits.
+
+## Specs
+
+- S1: Especificación aprobada: `docs/specs/us-16-uid-enka.md`, requisitos R1-R42.
+- S2: Trazacaminos: "ambos trailbraizer son iguales lo unico que cambia es su imagen y la tenemos, podemos detectar si es el masculino o femenino y simplemente mostrar su imagen."
+- S3: Carga manual: "ami me gustaria que se puedieran agregar, editar, eliminar nuevos personajes mostrados".
+- S4: Editor: "crear una manera dinamica de agregar los personajes y que no sea tedioso, escribiendo en formularios, que sea sencillo pero que ofrezca un menu similar al juego para que el usuario se sienta comodo al momento de personalizar o agregar un personaje nuevo".
+
+## Tasks
+
+| ID | Tarea | Specs | Ruta | Estado | Evidencia |
+|---|---|---|---|---|---|
+| T1 | Demora y formato de la firma; respuesta de ejemplo sin datos personales | S1 | inline | hecha | `backend/test/fixtures/enka-showcase.json`; L3 |
+| T2 | Catálogo `relic_sub_affixes` en la sincronización de reliquias | S1 | gentle-ai-worker | hecha | L4; commit aa4c4e2 |
+| T3 | Migración, entidades y cliente de Enka con validación | S1, S2 | gentle-ai-worker | hecha | L4; migración 1798610900000; commits aa4c4e2, 139a5f8 |
+| T4 | Vincular, verificar y desvincular | S1 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
+| T5 | Sincronizar, conflictos y quitar personajes | S1, S2 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
+| T6 | Diseño en el canvas: "Mis personajes", pestaña "Juego" y editor | S1, S3, S4 | gentle-ai-worker | hecha | Dirección 01 elegida; L7-L20; sin commit |
+| T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | hecha (falta prueba manual) | Ver L21-L22; sin commit |
+| T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | gentle-ai-verify | seguridad sin bloqueos; falta la prueba manual | Ver L22 |
+| T9 | API de carga manual con sus reglas de validación | S1, S3 | — | pendiente | — |
+| T10 | Web: editor visual y resolver conflictos | S1, S3, S4 | — | pendiente | — |
+| T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
+
+Risk: items 1 (escritura y borrado de datos del jugador), 2 (rutas con sesión, prueba de propiedad del UID).
+
+## Diseño T2 (decidido por el orquestador)
+
+- Entidad `RelicSubAffix` (`relic_sub_affixes`), igual que `RelicMainAffix` más `step_num int`; clave `(group_id, affix_id)`.
+  El grupo es `Relic.subAffixId`. Fuente: `index_new/es/relic_sub_affixes.json` de StarRailRes.
+- `property` se guarda **sin** el sufijo `Base` (`CriticalChanceBase` → `CriticalChance`), que es como la nombra Enka;
+  el nombre en español sale de `properties.json`. Es opcional en el sync, como `fetchMainAffixes`: si falla, deja un warn
+  y conserva lo guardado.
+- Valor de un substat = `base × count + step × steps`; cada mejora suma de 0 a `step_num` pasos.
+
+## Diseño T3 (decidido por el orquestador)
+
+Una sola migración con las cuatro tablas. Solo crea tablas: no toca ninguna existente.
+
+- `game_accounts`: `id uuid`; `user_id uuid` único, FK a `users` con borrado en cascada; `uid text` único, `^[1-9][0-9]{8}$`;
+  `nickname text`; `level int`; `verified_at`, `synced_at`, `next_sync_at timestamptz`.
+- `player_characters`: `id uuid`; `user_id uuid` FK en cascada; `character_id int` (el id que existe en `characters`: para el
+  Trazacaminos, el impar); `variant_id int` (el `avatarId` original, para elegir la imagen); `source` (`enka` | `manual`);
+  `level` 1-80; `promotion` 0-6; `eidolon` 0-6; `enhanced_id int` o null; `traces jsonb` (`[{ point_id, level }]`, con los
+  ids del catálogo); `light_cone_id`, `light_cone_level`, `light_cone_promotion`, `light_cone_superimposition` (1-5), todos
+  null o todos con valor; `created_at`, `updated_at`. Único `(user_id, character_id)`.
+- `player_relics`: `id uuid`; `player_character_id uuid` FK en cascada; `slot` (`HEAD`, `HAND`, `BODY`, `FOOT`, `NECK`,
+  `OBJECT`); `relic_id int`; `level` 0-15; `main_affix_id int`; `sub_affixes jsonb` (`[{ affix_id, count, steps }]`, hasta 4);
+  `source` (`enka` | `manual`). Único `(player_character_id, slot)`.
+- Los valores de los stats no se guardan: se calculan con el catálogo al leer. Sin FK a los catálogos (R18).
+- Cliente en `backend/src/enka/`: `EnkaClient.showcase(uid)` hace GET a `https://enka.network/api/hsr/uid/<uid>` (host
+  constante), con `User-Agent` `AstralMeta/<versión> (+NEXT_PUBLIC_SITE_URL o el repositorio)`, `redirect: 'error'`, 10 s de
+  límite que cubren también el cuerpo, y como mucho 1 MB leído por partes. Un `uid` inválido se rechaza sin consultar.
+- Devuelve el modelo propio: `{ uid, apodo, nivel, firma: string | null, ttlSegundos, mostrados: boolean, personajes }`, ya
+  traducido a las columnas de arriba. Enka omite los campos en 0 (nivel, ascensión, Eidolón, `step`, nivel de reliquia): se
+  completan con 0. La ranura sale de `type` (1 HEAD, 2 HAND, 3 BODY, 4 FOOT, 5 NECK, 6 OBJECT). Un personaje repetido
+  (apoyo y perfil) cuenta una vez. Trazacaminos: `character_id` = `variant_id` impar y trazas con prefijo impar.
+- Se valida todo antes de devolver; cualquier forma, rango o tipo inesperado rechaza la respuesta entera (R17).
+  `ttl` se acota entre 60 y 3600 segundos.
+- Errores tipados `EnkaError` con `motivo`: `uid_invalido` (400), `no_encontrado` (404), `mantenimiento` (424), `limite` (429,
+  con `esperaSegundos` de `Retry-After` acotado a 60-3600, 60 si falta) y `no_disponible` (resto, tiempo agotado, red, cuerpo
+  inválido). El log lleva el motivo y el estado, nunca el UID, el apodo ni la firma.
+
+## Diseño T4 y T5 (decidido por el orquestador)
+
+Todo en `backend/src/playerCharacters/`. Todas las rutas exigen sesión y trabajan solo sobre `request.user!.id`.
+
+- **Consulta a Enka (`ShowcaseService.obtener(uid)`).** Si hay una respuesta guardada en Redis (`enka:showcase:<uid>`, dura su
+  `ttl`), la usa sin consultar. Si no, reserva de forma atómica 1 consulta por minuto por UID y llama al cliente. Si otra ya
+  está en curso → 429 con `Retry-After`. Un 429 de Enka deja `enka:pausa` con su espera: mientras exista, ninguna cuenta
+  consulta (R15). Así nadie bloquea el UID de otro: a lo sumo comparte una respuesta de hace menos de un minuto.
+- Errores al usuario: sin personajes públicos o UID inexistente → 404 `codigo: 'uid_no_encontrado'`; mantenimiento, límite o
+  falla → 503 `codigo: 'enka_no_disponible'` (con `Retry-After` si se sabe). Nunca cambian datos (R14).
+- `POST /game-account/link {uid}` → `{ uid, codigo, venceEn }`. Código `AM-` y 6 caracteres de `23456789ABCDEFGHJKMNPQRSTUVWXYZ`
+  con `crypto.randomInt`. Redis `enka:vinculo:<userId>`, 24 h; pedir otro lo reemplaza. Con un UID ya vinculado → 409.
+  Límite de 10 por hora por usuario: acota cuántos UID ajenos se pueden consultar. Nunca dice si el UID es de otra cuenta.
+- `POST /game-account/verify` → usa el UID pendiente, no uno del cuerpo. Compara la firma sin etiquetas `<...>`, sin espacios y
+  en mayúsculas. Si no está → 409 `codigo: 'codigo_no_visible'` con `Retry-After` (lo que le queda a la respuesta guardada).
+  Sin pendiente o vencido → 409 `codigo: 'sin_codigo'`.
+- Al verificar, en una transacción: borra el `game_accounts` de otra cuenta con ese UID y sus personajes `enka` (R8), crea el
+  propio y guarda los personajes de esa misma respuesta. Después borra el pendiente y, si hubo traspaso, avisa por email en
+  segundo plano a la cuenta anterior (sin UID completo: solo los últimos 3 dígitos).
+- `POST /game-account/sync` → `{ guardados, conflictos, sincronizadoEn, proximaEn }`. En una transacción que bloquea la fila de
+  `game_accounts` (`FOR UPDATE`) y comprueba que el UID siga siendo el consultado: los personajes nuevos o `enka` se reemplazan
+  enteros con sus reliquias; los `manual` no se tocan y salen como conflicto, salvo que sean iguales. Sin personajes visibles
+  → 200 con `mostrados: false`, sin cambios (R16).
+- Conflictos: la versión de Enka se guarda en Redis por usuario 30 minutos (R34). `POST /game-account/conflicts/:characterId`
+  la aplica y el personaje vuelve a ser `enka`; vencida o de otro UID → 409 `codigo: 'conflicto_vencido'`.
+- `DELETE /game-account` → 204; borra el vínculo, los personajes `enka`, el pendiente y los conflictos. Los `manual` quedan.
+- `GET /game-account` → `{ cuenta, pendiente }` (cada uno o null). `GET /player-characters` → personajes con nombre, imágenes,
+  cono y stats ya calculados con el catálogo; lo que falte en el catálogo sale con su id y `sinDatos: true` (R18).
+  `DELETE /player-characters/:characterId` → 204 o 404. Todas las respuestas con `Cache-Control: no-store`.
+- El log no lleva UID, apodo ni firma.
+
+## Contrato de la API (T4 y T5, implementado)
+
+Fechas en ISO. Todas: 401 sin sesión, 503 si falla la base o Redis. Los errores con código responden `{ message, codigo }`.
+
+- `GET /game-account` → `{ cuenta: Cuenta | null, pendiente: { uid, codigo, venceEn } | null }`;
+  `Cuenta = { uid, apodo, nivel, verificadaEn, sincronizadaEn|null, proximaEn|null }`.
+- `POST /game-account/link {uid}` → `{ uid, codigo, venceEn }`. 400 UID inválido; 409 `cuenta_ya_vinculada`; 429 + `Retry-After`.
+- `POST /game-account/verify` → `{ cuenta, mostrados, guardados, conflictos }`. 409 `sin_codigo`, `codigo_no_visible`
+  (+ `Retry-After`), `cuenta_ya_vinculada`; 404 `uid_no_encontrado`; 503 `enka_no_disponible` (`Retry-After` si se sabe); 429.
+- `POST /game-account/sync` → `{ mostrados, guardados, conflictos, sincronizadoEn|null, proximaEn|null }`. 409
+  `cuenta_no_vinculada`, `cuenta_cambio`; 404, 503 y 429 como `verify`.
+- `POST /game-account/conflicts/:characterId` → `{ personaje: PersonajeVista }`; 409 `conflicto_vencido`.
+- `DELETE /game-account` → 204, también sin vínculo. `GET /player-characters` → `{ personajes: PersonajeVista[] }`.
+  `DELETE /player-characters/:characterId` → 204 o 404.
+- `Conflicto = { characterId, manual: PersonajeVista, enka: PersonajeVista }`.
+- `PersonajeVista = { characterId, varianteId, origen, creadoEn, actualizadoEn, sinDatos, nombre, rareza, via, elemento,
+  imagen: { icono, vista, retrato }|null, nivel, ascension, eidolon, mejoradoId, trazas: [{ pointId, nivel }],
+  conoDeLuz: { id, sinDatos, nombre, rareza, via, imagen|null, nivel, ascension, superposicion }|null,
+  reliquias: [{ ranura, id, sinDatos, nombre, rareza, icono, nivel, set: { id, nombre, icono, esPlanar }|null,
+  principal: Stat, substats: [Stat & { cantidad, mejoras }] }] }`;
+  `Stat = { afijoId, sinDatos, propiedad, nombre, valor|null, esPorcentaje|null }` (valor crudo: 0.0616 es 6,16 %).
+
+## Diseño T7 (decidido por el orquestador)
+
+Especificación visual: `design/personajes-jugador/01-menu-del-juego.html` (elegida). Las reglas de L8 a L19 mandan sobre la
+maqueta si difieren. Solo lo del primer PR: **sin** "Agregar personaje", editor ni pantalla de conflicto (T10).
+
+- Feature nueva `web/app/features/player-characters/` (interfaces de la API y del modelo, adaptadores, servicio
+  `server-only` con `privateFetch`, acciones, componentes), según la skill `frontend-feature-next`. Contrato: "Contrato de la API".
+- **`/cuenta`, pestaña "Juego"**: sin vincular (UID de 9 dígitos), código pendiente (código con botón copiar, pasos para ponerlo en
+  la firma, cuándo vence, "Verificar", pedir otro o cambiar el UID), todavía no visible (cuándo reintentar, sin perder el
+  código), vinculado (UID, apodo, nivel, última sincronización, "Sincronizar", enlace a Mis personajes, "Desvincular" con
+  confirmación que dice qué se borra). Al verificar se avisa cuántos personajes llegaron.
+- **`/mis-personajes`** (sesión obligatoria, si no `/ingresar?next=/mis-personajes`): encabezado con conteo y UID,
+  "Sincronizar" con cuenta regresiva hasta `proximaEn`, lista con la tarjeta de L19, menú "…" con "Quitar" y su confirmación
+  (R23), aviso "Ya no aparece en tu vitrina" si `actualizadoEn` es anterior a `sincronizadaEn` y el origen es Enka, "Sin datos
+  todavía", estados vacíos (sin UID, vitrina vacía) con la órbita animada de L10, y Enka caído mostrando la última copia (R14).
+- **`/mis-personajes/[characterId]`** (R21, solo lectura): escenario con el personaje al centro y sus 9 ranuras; tocar una abre
+  la hoja con el detalle (reliquia con set, nivel, stat principal y substats; cono; árbol de trazas; Eidolones). En móvil, hoja
+  modal de L14 y L17 (65 % del alto, fondo quieto) con flechas ‹ ›; en escritorio, panel lateral. Se arma para que T10 le sume
+  la edición sin rehacerla. Personaje ajeno o inexistente → `not-found`.
+- Enlace "Mis personajes" en el menú del usuario y en la navegación de escritorio, solo con sesión. Al vincular, sincronizar,
+  quitar o desvincular se actualizan las páginas.
+- Mapear cada `codigo` de error a un mensaje en voseo. `Retry-After` alimenta la espera. Los valores se muestran como el
+  juego: enteros para PV, ATQ y DEF, un decimal para VEL y porcentajes, sin redondear hacia arriba.
+- Reglas de L9 y L11 a L15: contraste AA, encabezados sin saltos, ningún aviso mueve los controles que se están tocando, y las cuentas
+  regresivas no van en regiones `aria-live`.
+- Crédito y enlace a Enka.Network en la lista (R26). `metadata` con `robots: noindex` en las páginas privadas.
+
+## Log
+
+- L1 (2026-12-29): pedido original: "ya esta todo en desarrollo vamos con la especificacion". Decisiones de la entrevista en "Decisiones del usuario" de la especificación.
+- L2: el usuario aprobó: "ya escribi en la bio el codigo y podes comenzar con las especificaciones". Dio su UID y permiso para consultarlo: no se guarda en el repositorio.
+- L3 (2026-12-29): firma `AM-7K4P2X` puesta por el usuario: ausente a los 68 s de empezar a consultar y visible a los 135 s, idéntica a lo escrito. T1 cerrada.
+- L4 (2026-12-29): T2 y T3 hechas y verificadas por el orquestador: 1507 tests de backend, tsc 0, lint OK, `migration:check` OK; las 4 tablas ya están en la base de desarrollo. Sin comprobar contra Enka real: cómo responde un perfil oculto. Los personajes vacíos se tratan igual que `mostrados: false`.
+- L5 (2026-12-29): T4 y T5 hechas (gentle-ai-worker) y verificadas por el orquestador: 1632 tests de backend (13 de PostgreSQL real se saltean sin `PG_TEST_URL`; el worker los corrió contra una base descartable, ya borrada), tsc 0, lint OK. Códigos de error agregados: `cuenta_ya_vinculada`, `cuenta_no_vinculada`, `cuenta_cambio`.
+- L6 (2026-12-30): T1-T5 commiteadas por el usuario (aa4c4e2, 139a5f8, d0963bb) y sync corrido: 48 substats (rarezas 2 a 5), ninguna reliquia sin grupo.
+- L7: T6, `design/personajes-jugador/`: `01-menu-del-juego.html` (ranuras alrededor del personaje y selector en hoja inferior), `02-paso-a-paso.html` (11 pasos guiados) y `03-hoja-de-build.html` (filas editables en el lugar). Editor interactivo solo con Seele y piezas de 5 estrellas. Tope de mejoras del diseño: 4 + ⌊nivel/3⌋ en 5 estrellas. Falta que elija el usuario.
+- L8 (2026-12-30): comentario del usuario sobre la 01 (i319tcjx): "en la base de datos tenemos guardado el icono de los personajes [...] capaz aca conviene usar este en lugar de la imagen banner". La lista pasa a filas con `icon` a 56 px más cono y reliquias. Regla para T7 y T10: en listas, selector y conflictos se usa `icon`; el retrato grande queda solo para el centro del editor.
+- L9 (2026-12-30): accesibilidad en las maquetas: conteos de filtros sin opacidad (01 y 03, 5,79:1) y encabezados sin saltos en la 03. Igual en la 01 (comentario 3f0s93p3). Regla para T7 y T10: comprobar contraste AA y orden de encabezados en las pantallas reales.
+- L10 (2026-12-30): comentario sobre la 01 (6ssmrapx): "haz que el circulo exterior con el punto tenga una animacion de rotacion". Aplicado en los estados vacíos: 16 s por vuelta, lineal, solo con `prefers-reduced-motion: no-preference`. Pasa a T7.
+- L11 (2026-12-30): comentario sobre la 01 (t7hi67wm): "este meno capaz conviene colocarlo debajo e los botones de + y -, ya que cuando estamos disminuyendo el nivel este hace que la interfaz salte y es incomodo". Aplicado en Nivel (debajo de los controles) y en Trazas (reemplaza a la ayuda con alto fijo). Regla para T10: un aviso nunca mueve los controles que se están tocando. Mejora para T10: el aviso de trazas bajadas se borra con el toque siguiente; tiene que quedar mientras sea cierto.
+- L12 (2026-12-30): comentario sobre la 01 (lanbxm8o): "aca estaria bueno que el numero 70, tambien se pueda escribir para no hacerlo tan tedioso". El nivel de personaje, cono y reliquia es un campo numérico entre - y +. Reglas para T10: se aplica con Enter o al salir, nunca a medio escribir (escribir "7" de "70" no baja trazas); fuera de rango se ajusta al límite; vacío vuelve al valor anterior; tocar + o Guardar justo después no pierde ni el número ni el toque; cada toque selecciona todo el número.
+- L13 (2026-12-30): comentario sobre la 01 (b7w6koyw): "Este meno en movil capaz es mejor hacer que ocupe un poco mas alto en pantalla dejando por detras al personaje con sus reliquias un poco visible". En móvil la hoja pasa de 390 a 507 px y tapa la parte baja del personaje; se ven el retrato y las dos primeras filas de ranuras. Agregado: flechas anterior y siguiente en la hoja para recorrer todas las piezas sin cerrarla. Lo tapado queda `inert`.
+- L14 (2026-12-30): comentario sobre la 01 (00a2qpl4): "este salto que ocurre cuando desplegamos el menu vertical al seleccionar una reliquia no deberia de hacerlo, lo mejor que podriamos hacer es que se comporte como un modal para que no afecte a la UI". Reemplaza el escenario compacto de L13: en móvil la hoja (489 px) es un modal superpuesto con velo; el fondo queda idéntico e `inert`. Cierra con la X, tocando afuera o Escape, y el foco vuelve a la ranura. "Guardar" sigue disponible. Escritorio sin cambios (panel lateral).
+- L15 (2026-12-30): comentario sobre la 01 (y2ivqwdz): "este mensaje pierde jerarquia al tener un tamaño de fuente chico. Capaz seria mejor hacer que sea de un tamaño mas grande pero no tanto". El plazo del conflicto va a 16 px con el tiempo a 18 px, y la explicación aparte a 14 px. La cuenta regresiva no va en una región `role="status"`: un lector de pantalla la anunciaría cada segundo.
+- L16 (2026-12-30): comentario sobre la 01 (7wolb01z): "el texto mis personajes deberia reflejar que es un enlace, para que si el jugador quiera ir a ver como quedo pueda clickear aca sin problemas". El aviso de guardado lleva el enlace "Ver en Mis personajes". Regla para T10: lleva a `/mis-personajes` con ese personaje a la vista.
+- L17 (2026-12-30): comentario sobre la 01 (me35hbnl): "Vuelvo a insistir que ocupe un poco mas de alto en la pantalla, alrededor de 60px mas". La hoja en móvil pasa de 489 a 549 px (65 % de un alto de 844 px); reemplaza la medida de L14. Para T10: proporcional al alto de la pantalla, no fija.
+- L18 (2026-12-30): comentario sobre la 01 (0wx3y79l): "si este mensaje no se puede ocultar la navegacion sobre la pagina es un poco molesta. lo mejor seria poder ocultarla pero sin perder que el error existe". El aviso se pliega a una línea con el conteo y "Ver"; se pliega solo al ir a un problema, el conteo baja al corregir y tocar "Guardar" lo vuelve a abrir. Nunca se cierra del todo mientras haya errores.
+- L19 (2026-12-30): comentario sobre la 01 (1cpvc7yl): "se ve bien pero es demasiada informacion sobre una carta [...] en el segundo prototipo de diseño que hiciste se ve bastante bien podemos usar ese". La lista usa la tarjeta de la 02 (ícono de 72 px, nombre, nivel, Eidolón, cono, estrellas y origen), sin las reliquias; reemplaza las filas de L8. Las reliquias se ven al abrir el personaje.
+- L20 (2026-12-30): handoff de `design/personajes-jugador/01-menu-del-juego.html` (elegida; la 02 y la 03 quedan como alternativas). Se implementa en dos partes: T7 (primer PR) y T9-T10 (segundo PR).
+- L21 (2026-12-30): T7 hecha (gentle-ai-worker) y verificada por el orquestador: web 1590 tests, tsc 0, lint OK, capturas a 390 y 1280 px con API simulada. Diferencias aceptadas con la maqueta: insignias `+15` en las ranuras (no hay estados de edición todavía), botones en línea en lugar de barra fija (ya existe la navegación inferior), "Torso" como en el resto del sitio. A corregir: el centro usa la ilustración completa en vez del retrato de la maqueta, y Trazas dice "rastros".
+- L22 (2026-12-30): T8, gentle-ai-verify: `pass` en todos los grupos, sin defectos que bloqueen; las 13 pruebas de PostgreSQL real pasan y la migración sube y baja bien. Corregido: una firma con `<3` u otros signos ocultaba el código, y también los caracteres invisibles al pegar. Corregido en T7: el centro usa `imagen.vista` y "trazas". Aceptado sin cambio: no hay tope global de consultas a Enka (frenan el límite por UID, los 10 códigos por hora y la pausa ante un 429); si Enka falla, ese UID espera hasta un minuto. Verificación: backend 1635 y web 1590 tests, tsc 0, lint OK.
+- L23 (2026-12-30): prueba manual del usuario con su UID real: vincular, verificar (algo más de 2 min), reliquias, cono, trazas, Trazacaminos masculino, sincronizar, "ya no aparece en tu vitrina", desvincular y las flechas en el celular funcionan. Correcciones pedidas y hechas: el Trazacaminos mostraba `{NICKNAME}` (ahora "Trazacaminos (Armonía)"); "en escritorio hay suficiente espacio como para tener 2 elementos por columna" (dos columnas desde `lg`); las mejoras de un substat contaban la aparición inicial (ahora `count - 1`, "Sin mejoras" si es 0); al quitar "la ui pega un salto al principio" (el aviso ocupa el lugar de la tarjeta y el foco no mueve la pantalla, medido a 390 y 1280 px). La ayuda de Sincronizar avisa que Enka tarda unos 3 minutos. Web: 1595 tests, tsc 0, lint OK.
+- L24: regla para T9 y T10 por L23: en el editor "Cantidad de mejoras" va de 0 a 5 y no de 1 a 6, y el tope a +15 es de 5 mejoras (4 si la pieza empezó con 3 substats), no "9". Sin probar todavía: cómo responde Enka con el perfil oculto.

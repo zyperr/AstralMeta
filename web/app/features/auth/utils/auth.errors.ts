@@ -1,4 +1,7 @@
+import type { NoticeTone } from "../../../core/components/Notice";
 import type { OAuthProvider } from "../interfaces/auth.interface";
+
+export type { NoticeTone };
 
 export const UNAVAILABLE = "El servicio no está disponible. Probá de nuevo en unos minutos.";
 
@@ -57,8 +60,6 @@ export function providerName(provider: string | null | undefined): string | null
     ? PROVIDER_NAMES[provider as OAuthProvider]
     : null;
 }
-
-export type NoticeTone = "info" | "ok" | "error";
 
 export interface Notice {
   tone: NoticeTone;

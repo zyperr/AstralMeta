@@ -7,11 +7,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Relic } from '../entities/relics.entity.js';
 import { RelicSet } from './relic-set.entity.js';
 import { RelicMainAffix } from './relic-main-affix.entity.js';
+import { RelicSubAffix } from './relic-sub-affix.entity.js';
 import { WebCacheModule } from '../webCache/web-cache.module.js';
 
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Relic, RelicSet, RelicMainAffix]), WebCacheModule],
+    imports: [TypeOrmModule.forFeature([Relic, RelicSet, RelicMainAffix, RelicSubAffix]), WebCacheModule],
     controllers: [RelicController],
     providers: [RelicService],
 })

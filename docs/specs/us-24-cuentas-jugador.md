@@ -1,6 +1,6 @@
 # US-24: Cuentas de jugador
 
-- **Estado:** aprobada el 2026-12-28; en implementación en `feat/us-24-cuentas-jugador`
+- **Estado:** implementada; en `desarrollo` desde el PR #30
 - **Fecha:** 2026-12-28
 - **Depende de:** US-08 (autenticación, roles y revocación), ya en `desarrollo`
 - **Habilita:** US-16 (vincular UID y sincronizar con Enka), US-25 (perfil público), US-15 (OCR de reliquias)

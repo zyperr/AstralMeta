@@ -98,3 +98,11 @@ export const emailContrasenaQuitada = (): ContenidoEmail =>
     'Se quitó la contraseña de tu cuenta: ya no podés ingresar con email y contraseña.',
     REVISAR,
   ]);
+
+/** Aviso a la cuenta que perdió el UID por un traspaso (US-16, R8). Solo los últimos 3 dígitos. */
+export const emailUidTraspasado = (ultimos3: string): ContenidoEmail =>
+  armar('Tu UID se vinculó a otra cuenta de AstralMeta', [
+    `El UID que termina en ${ultimos3} lo verificó otra cuenta de AstralMeta con el código de su firma del juego, así que dejó de estar vinculado a la tuya.`,
+    'Se borraron el vínculo y los personajes que habían venido de Enka. Los que cargaste a mano se conservan.',
+    'Si ese UID es tuyo, volvé a vincularlo desde /cuenta, en la pestaña "Juego".',
+  ]);

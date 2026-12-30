@@ -8,6 +8,7 @@ import {
   emailCuentaExistente,
   emailMetodoQuitado,
   emailMetodoVinculado,
+  emailUidTraspasado,
 } from './email.templates.js';
 
 describe('plantillas de email (R34)', () => {
@@ -80,5 +81,15 @@ describe('plantillas de email (R34)', () => {
 
   it('escapa el HTML de los valores', () => {
     expect(emailCodigoVerificacion('<b>1</b>').html).not.toContain('<b>1</b>');
+  });
+
+  it('UID traspasado: lleva solo los últimos 3 dígitos y explica qué se conserva', () => {
+    const email = emailUidTraspasado('123');
+
+    expect(email.subject).toBe('Tu UID se vinculó a otra cuenta de AstralMeta');
+    expect(email.text).toContain('termina en 123');
+    expect(email.text).toContain('Los que cargaste a mano se conservan');
+    expect(email.html).toContain('termina en 123');
+    expect(email.text).not.toMatch(/\d{4,}/);
   });
 });

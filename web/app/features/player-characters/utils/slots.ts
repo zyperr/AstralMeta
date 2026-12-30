@@ -1,0 +1,54 @@
+import { RELIC_SLOT_LABEL, type RelicSlot } from "../../../core/utils/game.meta";
+import type { PlayerCharacter } from "../interfaces/player-character.interface";
+
+export type SlotId = RelicSlot | "cone" | "traces" | "eidolons";
+
+/** Orden de lectura del escenario: las seis piezas, y después el cono, las trazas y los Eidolones. */
+export const SLOT_ORDER: readonly SlotId[] = ["HEAD", "HAND", "BODY", "FOOT", "NECK", "OBJECT", "cone", "traces", "eidolons"];
+
+export const SLOT_TITLE: Record<SlotId, string> = {
+  HEAD: "Cabeza",
+  HAND: "Manos",
+  BODY: "Torso",
+  FOOT: "Pies",
+  NECK: "Esfera planar",
+  OBJECT: "Cuerda de enlace",
+  cone: "Cono de luz",
+  traces: "Trazas",
+  eidolons: "Eidolones",
+};
+
+/** Rótulo corto bajo cada ranura. */
+export const SLOT_LABEL: Record<SlotId, string> = {
+  ...RELIC_SLOT_LABEL,
+  cone: "Cono",
+  traces: "Trazas",
+  eidolons: "Eidolones",
+};
+
+/** La ranura anterior (-1) o siguiente (+1); da la vuelta. */
+export function neighborSlot(slot: SlotId, delta: 1 | -1): SlotId {
+  const index = SLOT_ORDER.indexOf(slot);
+  return SLOT_ORDER[(index + delta + SLOT_ORDER.length) % SLOT_ORDER.length];
+}
+
+/** Lo que dice la ranura, para su nombre accesible. Nunca inventa un dato. */
+export function slotSummary(character: PlayerCharacter, slot: SlotId): string {
+  if (slot === "cone") {
+    const cone = character.lightCone;
+    if (!cone) return "sin cono";
+    const name = cone.name ?? `sin datos todavía (cono ${cone.id})`;
+    return `${name}, nivel ${cone.level}, S${cone.superimposition}`;
+  }
+  if (slot === "traces") {
+    const count = character.traces.length;
+    return count === 0 ? "sin trazas guardadas" : `${count} ${count === 1 ? "traza guardada" : "trazas guardadas"}`;
+  }
+  if (slot === "eidolons") {
+    return character.eidolon === 0 ? "sin Eidolones" : `Eidolón ${character.eidolon} de 6`;
+  }
+  const relic = character.relics.find((r) => r.slot === slot);
+  if (!relic) return "vacía";
+  const name = relic.name ?? `sin datos todavía (pieza ${relic.id})`;
+  return `${name}, +${relic.level}`;
+}

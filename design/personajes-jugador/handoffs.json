@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-menu-del-juego.html",
+  "handoffs": {
+    "01-menu-del-juego.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-30T07:19:00.916Z",
+      "startedAt": "2026-12-30T07:19:25.666Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/us-16-personajes-jugador.md",
+      "note": "Primer PR (T7): vincular el UID, sincronizar, lista y vista de cada personaje. El editor y los conflictos van en el segundo PR (T9 y T10)."
+    }
+  }
+}

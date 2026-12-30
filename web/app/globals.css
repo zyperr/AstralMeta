@@ -196,6 +196,38 @@
   }
 }
 
+/* Hoja modal que sale desde abajo (detalle de una ranura en móvil). Solo se anima si el usuario
+   no pidió reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-in[open] {
+    animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sheet-in[open]::backdrop {
+    animation: fade 0.22s ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Órbita exterior de los estados vacíos de Mis personajes: una vuelta cada 16 s (L10). */
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-spin {
+    transform-box: view-box;
+    transform-origin: 80px 80px;
+    animation: orbit-spin 16s linear infinite;
+  }
+}
+
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Bloquea el scroll de la página de fondo mientras haya un diálogo modal abierto. */
 html:has(dialog[open]:modal) {
   overflow: hidden;
