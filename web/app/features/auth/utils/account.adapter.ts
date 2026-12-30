@@ -1,3 +1,4 @@
+import { ROUTES } from "../../../core/utils/routes";
 import type {
   Account,
   AccountMenuItem,
@@ -72,6 +73,7 @@ export function toSessionUser(body: unknown): SessionUser | null {
 export function accountMenuItems(user: SessionUser): AccountMenuItem[] {
   return [
     ...(user.role === "admin" ? [{ kind: "link", href: "/admin", label: "Panel" } as const] : []),
+    { kind: "link", href: ROUTES.misPersonajes, label: "Mis personajes" },
     { kind: "link", href: "/cuenta", label: "Mi cuenta" },
     { kind: "logout", label: "Cerrar sesión" },
   ];

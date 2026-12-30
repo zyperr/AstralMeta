@@ -15,6 +15,10 @@ export const ROUTES = {
   registroUsuario: "/registro/usuario",
   recuperar: "/recuperar",
   cuenta: "/cuenta",
+  /** Pestaña "Juego" de /cuenta: vincular el UID. */
+  cuentaJuego: "/cuenta?pestana=juego",
+  misPersonajes: "/mis-personajes",
+  misPersonaje: (id: number | string) => `/mis-personajes/${id}`,
   admin: "/admin",
 } as const;
 

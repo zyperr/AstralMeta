@@ -100,8 +100,9 @@ describe("toSessionUser", () => {
 describe("accountMenuItems", () => {
   const user = { email: "a@b.co", role: "user", username: "zyper", borradoProgramadoPara: null } as const;
 
-  it("un jugador ve Mi cuenta y Cerrar sesión", () => {
+  it("un jugador ve Mis personajes, Mi cuenta y Cerrar sesión", () => {
     expect(accountMenuItems(user)).toEqual([
+      { kind: "link", href: "/mis-personajes", label: "Mis personajes" },
       { kind: "link", href: "/cuenta", label: "Mi cuenta" },
       { kind: "logout", label: "Cerrar sesión" },
     ]);
@@ -110,6 +111,7 @@ describe("accountMenuItems", () => {
   it("un admin ve además el Panel, primero", () => {
     expect(accountMenuItems({ ...user, role: "admin" })).toEqual([
       { kind: "link", href: "/admin", label: "Panel" },
+      { kind: "link", href: "/mis-personajes", label: "Mis personajes" },
       { kind: "link", href: "/cuenta", label: "Mi cuenta" },
       { kind: "logout", label: "Cerrar sesión" },
     ]);

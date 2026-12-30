@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { logoutAction } from "../actions/auth.actions";
 import type { SessionUser } from "../interfaces/auth.interface";
@@ -57,7 +58,19 @@ export function AccountMenu() {
       </Link>
     );
   }
-  return <UserMenu user={session.user} pathname={pathname} />;
+  return (
+    <>
+      {/* En escritorio el enlace va a la vista; en móvil vive en el menú de la cuenta. */}
+      <Link
+        href={ROUTES.misPersonajes}
+        aria-current={pathname === ROUTES.misPersonajes || pathname.startsWith(`${ROUTES.misPersonajes}/`) ? "page" : undefined}
+        className={`relative hidden min-h-10 items-center px-2 text-sm font-medium whitespace-nowrap text-mute hover:text-ivory aria-[current=page]:text-ivory aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-brass md:inline-flex ${FOCUS_RING}`}
+      >
+        Mis personajes
+      </Link>
+      <UserMenu user={session.user} pathname={pathname} />
+    </>
+  );
 }
 
 function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {

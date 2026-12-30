@@ -1,11 +1,12 @@
 "use client";
 
-import { type KeyboardEvent, useRef, useState, useTransition } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState, useTransition } from "react";
 import { PAGE_HEADER_CLASS } from "../../../core/components/filters/PageHeader";
 import { SkyOrbits } from "../../../core/components/SkyOrbits";
 import type { Role } from "../../../core/utils/access";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { cancelDeletionAction } from "../actions/cuenta.actions";
+import { ACCOUNT_TABS, type AccountTab, nextTabIndex } from "../utils/account-tabs";
 import type { Account, OAuthProvider } from "../interfaces/auth.interface";
 import { type Notice as NoticeData, formatDate } from "../utils/auth.errors";
 import { notifySessionChanged } from "../utils/session-events";
@@ -15,12 +16,7 @@ import { Notice } from "./Notice";
 import { ProfileTab } from "./ProfileTab";
 import { SecurityTab } from "./SecurityTab";
 
-export type AccountTab = "perfil" | "seguridad";
-
-const TABS: { id: AccountTab; label: string }[] = [
-  { id: "perfil", label: "Perfil" },
-  { id: "seguridad", label: "Seguridad" },
-];
+export type { AccountTab };
 
 interface AccountViewProps {
   account: Account;
@@ -29,6 +25,8 @@ interface AccountViewProps {
   /** Proveedor con el que se volvió a ingresar recién (`?confirmado=`), para borrar la cuenta. */
   confirmedWith: OAuthProvider | null;
   initialTab: AccountTab;
+  /** Contenido de la pestaña "Juego". Lo arma la página (la feature de personajes no se importa acá). */
+  gameTab: ReactNode;
 }
 
 /** Aviso de gracia (R31): mientras haya un borrado programado se puede cancelar. */
@@ -72,21 +70,17 @@ function GraceBanner({ date }: { date: string }) {
   );
 }
 
-/** `/cuenta` en pestañas (dirección 02): Perfil y Seguridad, con el borrado al final de Seguridad (L22). */
-export function AccountView({ account, role, notice, confirmedWith, initialTab }: AccountViewProps) {
+/** `/cuenta` en pestañas (dirección 02): Perfil, Seguridad (con el borrado al final, L22) y Juego (US-16). */
+export function AccountView({ account, role, notice, confirmedWith, initialTab, gameTab }: AccountViewProps) {
   const [tab, setTab] = useState<AccountTab>(initialTab);
-  const tabRefs = useRef<Record<AccountTab, HTMLButtonElement | null>>({ perfil: null, seguridad: null });
+  const tabRefs = useRef<Record<AccountTab, HTMLButtonElement | null>>({ perfil: null, seguridad: null, juego: null });
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
-    const index = TABS.findIndex((item) => item.id === tab);
-    let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") nextIndex = (index + 1) % TABS.length;
-    if (event.key === "ArrowLeft") nextIndex = (index - 1 + TABS.length) % TABS.length;
-    if (event.key === "Home") nextIndex = 0;
-    if (event.key === "End") nextIndex = TABS.length - 1;
+    const index = ACCOUNT_TABS.findIndex((item) => item.id === tab);
+    const nextIndex = nextTabIndex(event.key, index, ACCOUNT_TABS.length);
     if (nextIndex === null) return;
     event.preventDefault();
-    const next = TABS[nextIndex].id;
+    const next = ACCOUNT_TABS[nextIndex].id;
     setTab(next);
     tabRefs.current[next]?.focus();
   }
@@ -117,7 +111,7 @@ export function AccountView({ account, role, notice, confirmedWith, initialTab }
           aria-label="Secciones de la cuenta"
           className="mt-6 flex border-b border-line"
         >
-          {TABS.map(({ id, label }) => (
+          {ACCOUNT_TABS.map(({ id, label }) => (
             <button
               key={id}
               ref={(element) => {
@@ -157,6 +151,15 @@ export function AccountView({ account, role, notice, confirmedWith, initialTab }
           className="pt-6"
         >
           <SecurityTab account={account} role={role} confirmedWith={confirmedWith} />
+        </div>
+        <div
+          id="panel-juego"
+          role="tabpanel"
+          aria-labelledby="pestana-juego"
+          hidden={tab !== "juego"}
+          className="pt-6"
+        >
+          {gameTab}
         </div>
       </main>
     </div>
