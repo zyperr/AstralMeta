@@ -65,13 +65,16 @@ export async function changeUsernameAction(formData: FormData): Promise<ActionRe
 
 /**
  * Confirma con la contraseña que esta sesión es la dueña de la cuenta (B-004): la API deja una marca de
- * 10 minutos que piden vincular y quitar métodos. Con `refresh` la página vuelve a leer `identidadConfirmada`.
+ * 10 minutos que piden vincular y quitar métodos. Con `refresh` la página vuelve a leer `identidadConfirmada`;
+ * con `salir` no se refresca, porque la página navega enseguida al proveedor y cortaría esa respuesta.
  */
 export async function confirmIdentityAction(formData: FormData): Promise<ActionResult> {
   const token = await sessionToken();
   const password = formText(formData, "password");
   if (!password) return { ok: false, error: "Ingresá tu contraseña actual." };
-  return done(await requestConfirmIdentity(token, password), 204);
+  const res = await requestConfirmIdentity(token, password);
+  if (formData.has("salir")) return res.status === 204 ? OK : failure(res);
+  return done(res, 204);
 }
 
 /** Código por email para crear la contraseña de una cuenta que no tiene (R28). */

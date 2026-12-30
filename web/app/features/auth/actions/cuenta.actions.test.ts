@@ -225,6 +225,17 @@ describe("confirmIdentityAction (B-004)", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it("si después se sale hacia el proveedor no refresca: la navegación cortaría esa respuesta", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    expect(await confirmIdentityAction(form({ password: "clave larga 123", salir: "on" }))).toEqual({
+      ok: true,
+      error: null,
+    });
+    expect(sent().body).toEqual({ password: "clave larga 123" });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("sin contraseña no llama a la API", async () => {
     expect(await confirmIdentityAction(form({}))).toEqual({ ok: false, error: "Ingresá tu contraseña actual." });
     expect(fetchMock).not.toHaveBeenCalled();

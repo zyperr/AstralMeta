@@ -90,6 +90,7 @@ export function ConfirmIdentityStep({
     startTransition(async () => {
       const data = new FormData();
       data.set("password", password);
+      if (change.kind === "link") data.set("salir", "on");
       const result = await confirmIdentityAction(data);
       if (result.ok) {
         setPassword("");

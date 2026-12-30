@@ -24,7 +24,7 @@ Rama `feat/us-24-cuentas-jugador` desde `desarrollo`. La especificación complet
 | T6 | Cuenta, borrado, tarea diaria, reglas admin y comando | S1, S4 | gentle-ai-worker | hecha | `backend/src/cuenta/`, CLI, migración A-006; backend 1327 y web 1096 tests, tsc 0, lint, build, migration:check; purga probada contra Postgres real (borra solo `user` vencidas, cascada OK); sin commit |
 | T7 | Web: páginas, encabezado, redirección de `/admin/login` | S1 | gentle-ai-worker | hecha | Ver L25-L28; commits 15e9f60, 669f29e |
 | T8 | Revisión de seguridad independiente antes del merge | S1 | Judgment Day | aprobada; faltan las advertencias (L30) | Ver L29-L31 |
-| T9 | Advertencias de los jueces sobre T6 y T7 | S1, S6 | gentle-ai-worker | hecha (falta prueba manual) | Ver L33; sin commit |
+| T9 | Advertencias de los jueces sobre T6 y T7 | S1, S6 | gentle-ai-worker | hecha | Ver L33-L34; commit 8faf24b |
 
 Risk: items 1 (cambio de esquema de `users`), 2 (autenticación), 5 (dependencias `resend`, `@nestjs/schedule`).
 
@@ -313,3 +313,4 @@ Diferencias con la especificación: `email_codes` no lleva `consumed_at`; un có
 - L31 (2026-12-29): ronda 1 de Judgment Day: jd-fix-agent corrigió JD-A-001 y JD-B-001 (árbol ee24ab0 de `backend` y `web`); re-juicio de A y B: ambos `verified`, sin regresiones. Verificación final del orquestador: backend 1350 y web 1299 tests, tsc 0, lint OK. JUDGMENT: APPROVED. R6 y R7 actualizados; A-005 resuelta de paso. Falta: commit del usuario y la tanda de advertencias (L30).
 - L32 (2026-12-29): el usuario: "ya esta todo comiteado." Arranca T9.
 - L33 (2026-12-29): T9 implementada (gentle-ai-worker) y verificada por gentle-ai-verify: A-E y G `pass`, F `partial` (el refresco del encabezado al cerrar sesión desde `/` solo se puede ver en el navegador), sin defectos que bloqueen. El orquestador corrigió que borrar una cuenta sin contraseña volviera a pedir confirmación si la sesión ya la tenía. Desvío aceptado: "Borrar cuenta" no se abre sola al volver de `?confirmado=`. Aceptado sin cambio: `liberar` puede borrar una ventana recién creada (ganancia de un intento, necesita la contraseña correcta) y el pendiente de G se redondea hasta 1 s.
+- L34 (2026-12-29): prueba manual del usuario de T9: encabezado al cerrar sesión desde `/`, vincular con aviso por email, borrar y cancelar funcionan. Encontró un error visible un instante al vincular ("The destination stream closed early"): la confirmación refrescaba `/cuenta` mientras la página navegaba al proveedor. Corregido: `confirmIdentityAction` no refresca si se va a vincular.
