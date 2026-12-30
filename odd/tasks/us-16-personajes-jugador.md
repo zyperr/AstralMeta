@@ -20,8 +20,8 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | T4 | Vincular, verificar y desvincular | S1 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
 | T5 | Sincronizar, conflictos y quitar personajes | S1, S2 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
 | T6 | Diseño en el canvas: "Mis personajes", pestaña "Juego" y editor | S1, S3, S4 | gentle-ai-worker | hecha | Dirección 01 elegida; L7-L20; sin commit |
-| T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | en curso | Diseño T7 |
-| T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | — | pendiente | — |
+| T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | hecha (falta prueba manual) | Ver L21-L22; sin commit |
+| T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | gentle-ai-verify | seguridad sin bloqueos; falta la prueba manual | Ver L22 |
 | T9 | API de carga manual con sus reglas de validación | S1, S3 | — | pendiente | — |
 | T10 | Web: editor visual y resolver conflictos | S1, S3, S4 | — | pendiente | — |
 | T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
@@ -167,3 +167,5 @@ maqueta si difieren. Solo lo del primer PR: **sin** "Agregar personaje", editor 
 - L18 (2026-12-30): comentario sobre la 01 (0wx3y79l): "si este mensaje no se puede ocultar la navegacion sobre la pagina es un poco molesta. lo mejor seria poder ocultarla pero sin perder que el error existe". El aviso se pliega a una línea con el conteo y "Ver"; se pliega solo al ir a un problema, el conteo baja al corregir y tocar "Guardar" lo vuelve a abrir. Nunca se cierra del todo mientras haya errores.
 - L19 (2026-12-30): comentario sobre la 01 (1cpvc7yl): "se ve bien pero es demasiada informacion sobre una carta [...] en el segundo prototipo de diseño que hiciste se ve bastante bien podemos usar ese". La lista usa la tarjeta de la 02 (ícono de 72 px, nombre, nivel, Eidolón, cono, estrellas y origen), sin las reliquias; reemplaza las filas de L8. Las reliquias se ven al abrir el personaje.
 - L20 (2026-12-30): handoff de `design/personajes-jugador/01-menu-del-juego.html` (elegida; la 02 y la 03 quedan como alternativas). Se implementa en dos partes: T7 (primer PR) y T9-T10 (segundo PR).
+- L21 (2026-12-30): T7 hecha (gentle-ai-worker) y verificada por el orquestador: web 1590 tests, tsc 0, lint OK, capturas a 390 y 1280 px con API simulada. Diferencias aceptadas con la maqueta: insignias `+15` en las ranuras (no hay estados de edición todavía), botones en línea en lugar de barra fija (ya existe la navegación inferior), "Torso" como en el resto del sitio. A corregir: el centro usa la ilustración completa en vez del retrato de la maqueta, y Trazas dice "rastros".
+- L22 (2026-12-30): T8, gentle-ai-verify: `pass` en todos los grupos, sin defectos que bloqueen; las 13 pruebas de PostgreSQL real pasan y la migración sube y baja bien. Corregido: una firma con `<3` u otros signos ocultaba el código, y también los caracteres invisibles al pegar. Corregido en T7: el centro usa `imagen.vista` y "trazas". Aceptado sin cambio: no hay tope global de consultas a Enka (frenan el límite por UID, los 10 códigos por hora y la pausa ante un 429); si Enka falla, ese UID espera hasta un minuto. Verificación: backend 1635 y web 1590 tests, tsc 0, lint OK.
