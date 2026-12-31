@@ -22,7 +22,7 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | T6 | Diseño en el canvas: "Mis personajes", pestaña "Juego" y editor | S1, S3, S4 | gentle-ai-worker | hecha | Dirección 01 elegida; L7-L20; sin commit |
 | T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | hecha | L21-L23; commits 78f2fc1, e3e549a |
 | T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | gentle-ai-verify | hecha | L22-L23; PR #31 (9f6a916) |
-| T9 | API de carga manual con sus reglas de validación | S1, S3 | gentle-ai-worker | hecha | L25-L27; sin commit |
+| T9 | API de carga manual con sus reglas de validación | S1, S3 | gentle-ai-worker | hecha | L25-L28; commits 4f1e088, 1f5937f |
 | T10 | Web: editor visual y resolver conflictos | S1, S3, S4 | — | pendiente | — |
 | T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
 
@@ -282,3 +282,4 @@ verificador independiente.
 - L25 (2026-12-31): pedido del usuario: "dale vamos primero con su diseño". Comprobado contra la base local (96 personajes, 174 conos, 806 piezas, 48 substats): todos los nodos de trazas traen su requisito en `levels`, y los 8 personajes de `enka-showcase.json` cumplen las reglas de nivel, trazas, cono y mejoras de "Diseño T9". Seis personajes (1014, 1015, 1508, 1509, 1514, 1515) no tienen Eidolones en el catálogo: el Eidolón se valida solo de 0 a 6.
 - L26 (2026-12-31): sobre el tope de mejoras: "si corregila porque conocemos ese limite, si te falto rellenar alguna informacion importanto o critica no olvides en preguntar". Diseño T9 corregido y aprobado; regla nueva para T10: avisar cuántas mejoras faltan sin bloquear el guardado.
 - L27 (2026-12-31): T9 hecha (gentle-ai-worker) y verificada por gentle-ai-verify: R27-R34 cumplen, 56 cuerpos mal formados sin ningún 500 y sync, verify y listar sin cambios (los tests anteriores pasan). Defecto encontrado y corregido: DELETE y el traspaso de UID borraban sin el bloqueo por usuario, y un PUT simultáneo daba 500 o 503. El orden de bloqueos del traspaso lo revisó el orquestador. Los 96 personajes del catálogo y las 10 versiones mejoradas validan con todas las trazas al máximo. Falta la prueba manual, que se hace con el editor (T10).
+- L28 (2026-12-31): dos jueces ciegos sobre T9, pedidos por el usuario: APPROVED, sin hallazgos graves. Corregidas las tres observaciones menores con su aprobación ("SI porfavor"): el error de cono de otra vía mostraba `{NICKNAME}` en el Trazacaminos; una lista donde va un objeto la corta ahora el `ValidationPipe`; y el CI corre los tests con PostgreSQL real (`pnpm test:pg`), que antes se salteaban.

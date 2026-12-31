@@ -15,6 +15,7 @@
     "test:backend": "pnpm --filter backend run test",
     "test:web": "pnpm --filter web run test",
     "test:redis": "pnpm --filter backend run test:redis",
+    "test:pg": "pnpm --filter backend run test:pg",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "sync": "./scripts/sync-all.sh",
