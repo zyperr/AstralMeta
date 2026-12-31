@@ -23,7 +23,10 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | hecha | L21-L23; commits 78f2fc1, e3e549a |
 | T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | gentle-ai-verify | hecha | L22-L23; PR #31 (9f6a916) |
 | T9 | API de carga manual con sus reglas de validación | S1, S3 | gentle-ai-worker | hecha | L25-L28; commits 4f1e088, 1f5937f |
-| T10 | Web: editor visual y resolver conflictos | S1, S3, S4 | — | pendiente | — |
+| T10-0 | Web: un solo encabezado para el sitio y el panel, y aviso de cambios sin guardar en `core/` | L31 | — | espera el aviso del usuario | L31 |
+| T10a | Web: agregar y editar (personaje, nivel, Eidolones, trazas y cono), guardar | S1, S3, S4 | — | espera el aviso del usuario | "Diseño T10"; L29-L30 |
+| T10b | Web: reliquias, copiar una pieza y build recomendada | S1, S3, S4 | — | pendiente | — |
+| T10c | API y web: resolver conflictos con Enka | S1 | — | pendiente | — |
 | T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
 
 Risk: items 1 (escritura y borrado de datos del jugador), 2 (rutas con sesión, prueba de propiedad del UID).
@@ -253,6 +256,80 @@ campo de más) la corta antes el `ValidationPipe` global con su formato de siemp
 Risk: items 1 (reemplaza datos guardados del jugador), 3 (cambia el guardado que usan sync y conflictos) y 4 (concurrencia): lleva
 verificador independiente.
 
+## Diseño T10 (aprobado por el usuario, L30)
+
+Cubre R27-R42. Visual: `design/personajes-jugador/01-menu-del-juego.html`; L8 a L28 mandan sobre la maqueta si difieren.
+Se entrega en tres partes que se prueban y commitean por separado.
+
+### Rutas
+
+- `/mis-personajes/agregar`: selector por retrato con filtros de vía, elemento y rareza (R36). Uno que ya está guardado dice "Ya lo
+  tenés" y abre su edición (R27). Entrada: botón "Agregar personaje" en la lista y en su estado vacío, también sin UID.
+- `/mis-personajes/[characterId]/editar`: el editor. Si el personaje está guardado lo edita; si no, lo agrega. Fuera del
+  catálogo, `not-found`. Va en ruta propia para que la vista de solo lectura no cargue el editor ni su aviso de salida.
+- La vista actual suma el botón "Editar". Las tres exigen sesión y llevan `noindex`.
+
+### Estado y reglas en la web
+
+- `CharacterDraft` y un reducer puro (`utils/draft.ts`), aparte de las props: un `router.refresh()` no pisa lo editado. Se
+  reutilizan `SLOT_ORDER`, `ModalDialog` (hoja de 65 % en móvil), el panel lateral de escritorio y las flechas ‹ ›.
+- Las reglas de "Diseño T9" se repiten en `utils/build-rules.ts` para que la pantalla no ofrezca nada imposible. El servidor sigue
+  decidiendo: un `build_invalida` lleva cada `campo` a su ranura. Un mismo juego de casos corre en los dos lados y evita que se separen.
+- Personaje nuevo: nivel 80, ascensión 6, Eidolón 0, trazas al máximo (R40) y lo recomendado. **Hoy ningún personaje tiene build
+  recomendada cargada**: arranca con cono y reliquias vacíos, y lo dice (R37).
+
+### Paneles
+
+| Panel | Comportamiento |
+|---|---|
+| Nivel | - y +, número escribible (L12) y saltos 20 a 80. En un nivel compartido por dos ascensiones (20, 30 … 70) se elige "Sin ascender" o "Ascendido" |
+| Eidolones | 0 a 6; tocar el activo más alto lo baja |
+| Trazas | Tocar un nodo lo sube o baja respetando requisitos y previas; "Todas al máximo". Bajar de nivel recorta lo que ya no se alcanza, y el aviso queda mientras sea cierto (L11) |
+| Cono | Solo los de su vía (`GET /light-cones?path=`), nivel, ascensión como arriba, superposición 1 a 5, quitar |
+| Reliquia | Set, rareza (5 por defecto; 2 a 5), nivel con el tope de la rareza, principal según la pieza, hasta 4 substats |
+| Substat | - y + recorren los valores posibles; "Mejoras" de 0 a 5 (`cantidad - 1`, L24). Muestra "Mejoras 3 de 5" y "Te faltan 2 mejoras por cargar" sin impedir guardar (L26) |
+| Copiar | Piezas de esa misma ranura de otros personajes guardados; la copia es independiente (R41) |
+
+- **No están en la maqueta:** "Versión mejorada", solo en los 10 personajes que la tienen, prendida al agregar; al cambiarla las
+  trazas pasan a los nodos equivalentes. En el Trazacaminos, elegir masculino o femenino; al agregar toma el de otro
+  Trazacaminos guardado, o el masculino.
+- Hay sets con dos piezas de la misma ranura y rareza (4 estrellas): se usa la de más stats principales posibles, y una
+  guardada conserva su `id` mientras no se cambie el set ni la rareza.
+- Cambiar la rareza conserva los substats y ajusta nivel y mejoras a lo que admite; si algo se recorta, lo avisa.
+
+### Datos
+
+- Piezas: `GET /relics` (806, 138 KB) ya trae ranura, rareza y grupos; con `/relics/sets` y `/relics/affixes` alcanza. El servidor lo
+  compacta y lo pasa solo a la ruta de edición. Se cachea como el resto del catálogo.
+- Build recomendada: el cono y los sets salen por id; el stat principal se busca por `propiedad` en el grupo de la pieza.
+
+### Guardar y salir
+
+- "Guardar" llama a una acción que hace el `PUT`. Deshabilitado solo mientras guarda. Si falla (400, 503 o red) no se pierde nada y se
+  puede reintentar. El aviso de problemas es plegable y lleva a cada uno (L18). Al guardar: "Ver en Mis personajes" (L16).
+- Si el personaje venía de Enka, se avisa antes de guardar que pasa a ser manual (R31).
+- Salir con cambios pide confirmar (R35), con `UnsavedChanges` del panel de admin movido a `core/`. Límite conocido: donde el
+  navegador no lo permite, el botón "atrás" sale sin preguntar; enlaces, recargar y cerrar la pestaña sí preguntan.
+
+### Conflictos (T10c)
+
+- Hoy solo llegan en la respuesta de sincronizar: al recargar se pierden aunque Redis los guarde 30 minutos. Se agregan
+  `GET /game-account/conflicts` → `{ conflictos: Conflicto[], venceEn | null }` y `DELETE /game-account/conflicts/:characterId` → 204, para
+  "Conservar la mía". El GET omite los que ya no corresponden (personaje quitado, vuelto a Enka o editado después de comparar).
+- Quitar un conflicto pasa a ser atómico en Redis: hoy se lee, se cambia y se escribe, y dos decisiones seguidas podrían pisarse.
+- `/mis-personajes/conflictos`: uno por personaje, dos columnas "Tuya" y "Enka" con lo distinto marcado y lo igual resumido, el plazo
+  (L15) y los dos botones. "Usar la de Enka" reemplaza todo. `conflicto_vencido` ofrece sincronizar de nuevo.
+- La lista muestra "Tenés N personajes para comparar" mientras haya. Al sincronizar otra vez se vuelve a preguntar si difieren (R33).
+
+### Accesibilidad y pruebas
+
+- Botones de 48 px, todo con teclado, foco de vuelta a la ranura, contraste AA y ningún aviso mueve los controles (R42, L9, L11).
+- Tests del reducer, las reglas, los valores posibles, los adaptadores, las acciones y el render. Capturas a 390 y 1280 px. Cada
+  parte cierra con prueba manual del usuario.
+
+Risk: T10a y T10b, ninguno alto (el servidor valida todo; mover `UnsavedChanges` cubre al admin con sus tests). T10c, items 1, 3 y 4
+(cambia el guardado de conflictos): lleva verificador independiente.
+
 ## Log
 
 - L1 (2026-12-29): pedido original: "ya esta todo en desarrollo vamos con la especificacion". Decisiones de la entrevista en "Decisiones del usuario" de la especificación.
@@ -283,3 +360,7 @@ verificador independiente.
 - L26 (2026-12-31): sobre el tope de mejoras: "si corregila porque conocemos ese limite, si te falto rellenar alguna informacion importanto o critica no olvides en preguntar". Diseño T9 corregido y aprobado; regla nueva para T10: avisar cuántas mejoras faltan sin bloquear el guardado.
 - L27 (2026-12-31): T9 hecha (gentle-ai-worker) y verificada por gentle-ai-verify: R27-R34 cumplen, 56 cuerpos mal formados sin ningún 500 y sync, verify y listar sin cambios (los tests anteriores pasan). Defecto encontrado y corregido: DELETE y el traspaso de UID borraban sin el bloqueo por usuario, y un PUT simultáneo daba 500 o 503. El orden de bloqueos del traspaso lo revisó el orquestador. Los 96 personajes del catálogo y las 10 versiones mejoradas validan con todas las trazas al máximo. Falta la prueba manual, que se hace con el editor (T10).
 - L28 (2026-12-31): dos jueces ciegos sobre T9, pedidos por el usuario: APPROVED, sin hallazgos graves. Corregidas las tres observaciones menores con su aprobación ("SI porfavor"): el error de cono de otra vía mostraba `{NICKNAME}` en el Trazacaminos; una lista donde va un objeto la corta ahora el `ValidationPipe`; y el CI corre los tests con PostgreSQL real (`pnpm test:pg`), que antes se salteaban.
+- L29 (2026-12-31): pedido del usuario: "podes empezar con la t10". Mapa de la web y la maqueta hecho (gentle-ai-explore). Comprobado: `character_builds` y `character_main_stats` están vacías, así que ningún personaje tiene build recomendada; `GET /relics` alcanza para elegir piezas; los conflictos no se pueden volver a leer después de recargar. T10 se divide en T10a, T10b y T10c.
+- L30 (2026-12-31): el usuario va a cargar builds recomendadas desde el panel "para poder probar bien el flujo completo" y dio el visto bueno a la T10a: "dale cuando te avise que termine de agrear lo cambias junto la t10a". Empezar T10a **recién cuando avise**, y corregir ahí también "Crear un administrador" del `README.md` (dice que no hay registro público y no menciona `--usuario`).
+- L31 (2026-12-31): pedido del usuario, con capturas: "en la pantalal de administracion el header no es el mismo que la pagina principal lo mejor seria dejarlo igual tanto para clientes como para administradores, con la sutileza que el nombre arriba a la derecha se vea distinta para indicar que este es un administrador". El enlace "Panel" del menú de la cuenta ya lo ve y queda igual. Propuesta aceptada ("si podes corregirlo estaria bueno"), en commit aparte y antes de T10a: (1) `SiteHeader` también en `/admin`, sin `PanelHeader`; (2) "Contenido" y "Tier list" del panel en una barra fina debajo, solo en `/admin`; (3) botón del administrador con fondo dorado suave, escudo y etiqueta "Admin", sin depender solo del color; (4) `UnsavedChanges` pasa a `core/` y cubre encabezado, buscador y "Cerrar sesión"; (5) la navegación no corta "Calculadora" cerca de 1070 px. Empezar cuando avise que terminó de cargar builds.
+- L32 (2026-12-31): propuestas del usuario para el editor de builds del panel, anotadas en el backlog como US-26 (elegir varios ornamentos o conos y darles S/A/B) y US-27 (combinar sets, "Pionero + Flex"): "si lo podes dejar anotado para cuando termines estas Us". Al cerrar la US-16, empezar por su prototipo; sin código hasta que lo apruebe. Tener presente la US-27 en T10b: la build recomendada podría dejar de ser un solo set. Aparte, corregido el nombre del set 127 y sus piezas, que mostraban `{F#ra}{M#r}`; en la base se corrige con `pnpm sync --desde relics`, que corre el usuario.
