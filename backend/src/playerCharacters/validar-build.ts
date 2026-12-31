@@ -411,7 +411,7 @@ export function validarBuild(
     } else if (catalogoCono.path !== base.path) {
       errores.push({
         campo: 'conoDeLuz.id',
-        mensaje: `El cono de luz ${c.id} es de otra vía que ${base.name}.`,
+        mensaje: `El cono de luz ${c.id} es de otra vía que este personaje.`,
       });
     }
     const ascensionCono = validarNivelYAscension(

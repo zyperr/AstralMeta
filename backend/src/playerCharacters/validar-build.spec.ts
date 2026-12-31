@@ -354,9 +354,15 @@ describe('validarBuild: cono de luz', () => {
   });
 
   it('de otra vía se rechaza', () => {
+    // Sin el nombre del personaje: el del Trazacaminos es la marca `{NICKNAME}` del juego.
     expect(
-      campos(RUAN_MEI, cuerpo({ conoDeLuz: cono({ id: 21010 }) })),
-    ).toEqual(['conoDeLuz.id']);
+      errores(RUAN_MEI, cuerpo({ conoDeLuz: cono({ id: 21010 }) })),
+    ).toEqual([
+      {
+        campo: 'conoDeLuz.id',
+        mensaje: 'El cono de luz 21010 es de otra vía que este personaje.',
+      },
+    ]);
   });
 
   it('el nivel debe caber en la ascensión', () => {

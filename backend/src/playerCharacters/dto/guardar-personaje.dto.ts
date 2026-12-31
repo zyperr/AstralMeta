@@ -4,6 +4,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   Max,
   Min,
@@ -99,6 +100,10 @@ export class ReliquiaDto implements CuerpoReliquia {
   @ArrayMaxSize(MAX_SUBSTATS, {
     message: `substats admite hasta ${MAX_SUBSTATS} elementos`,
   })
+  @IsObject({
+    each: true,
+    message: 'cada elemento de substats debe ser un objeto',
+  })
   @ValidateNested({ each: true })
   @Type(() => SubstatDto)
   substats?: SubstatDto[];
@@ -130,11 +135,16 @@ export class GuardarPersonajeDto implements CuerpoBuild {
   @ArrayMaxSize(MAX_TRAZAS, {
     message: `trazas admite hasta ${MAX_TRAZAS} elementos`,
   })
+  @IsObject({
+    each: true,
+    message: 'cada elemento de trazas debe ser un objeto',
+  })
   @ValidateNested({ each: true })
   @Type(() => TrazaDto)
   trazas?: TrazaDto[];
 
   @IsOptional()
+  @IsObject({ message: 'conoDeLuz debe ser un objeto' })
   @ValidateNested()
   @Type(() => ConoDeLuzDto)
   conoDeLuz?: ConoDeLuzDto | null;
@@ -143,6 +153,10 @@ export class GuardarPersonajeDto implements CuerpoBuild {
   @IsArray({ message: 'reliquias debe ser una lista' })
   @ArrayMaxSize(RELIC_SLOTS.length, {
     message: `reliquias admite hasta ${RELIC_SLOTS.length} elementos`,
+  })
+  @IsObject({
+    each: true,
+    message: 'cada elemento de reliquias debe ser un objeto',
   })
   @ValidateNested({ each: true })
   @Type(() => ReliquiaDto)

@@ -396,6 +396,8 @@ describe('PUT /player-characters/:characterId: rechazos (R30)', () => {
       'conoDeLuz es una lista con un cono',
       { nivel: 1, conoDeLuz: [{ id: CAT.cono, nivel: 1 }] },
     ],
+    ['una lista donde va una traza', { nivel: 1, trazas: [[]] }],
+    ['una lista donde va una reliquia', { nivel: 1, reliquias: [[]] }],
     ['una traza nula', { nivel: 1, trazas: [null] }],
     ['una reliquia nula', { nivel: 1, reliquias: [null] }],
     [
@@ -430,6 +432,9 @@ describe('PUT /player-characters/:characterId: rechazos (R30)', () => {
         .send(JSON.stringify(cuerpo));
 
       expect(respuesta.status).toBe(400);
+      // Lo corta el ValidationPipe: no llega a las reglas del juego con ids `undefined`.
+      expect(respuesta.body).not.toHaveProperty('codigo');
+      expect(JSON.stringify(respuesta.body)).not.toContain('undefined');
       expect(e.instantanea()).toEqual(antes);
     },
   );
