@@ -6,7 +6,7 @@ const relicsJson = {
   '61011': {
     id: '61011',
     set_id: '101',
-    name: 'Casco',
+    name: 'Capucha {F#de la}{M#del} salvado{F#ra}{M#r}',
     rarity: 5,
     type: 'HEAD',
     max_level: 15,
@@ -125,6 +125,10 @@ describe('RelicService.syncRelicsFromApi', () => {
 
     expect(relicRepo.upsert).toHaveBeenCalledTimes(1);
     expect(setRepo.upsert).toHaveBeenCalledTimes(1);
+    // El nombre se guarda sin las marcas de género del juego
+    expect(relicRepo.upsert.mock.calls[0][0][0].name).toBe(
+      'Capucha del salvador',
+    );
     const [sets, conflict] = setRepo.upsert.mock.calls[0];
     expect(conflict).toEqual(['id']);
     expect(sets.map((s: { id: number }) => s.id)).toEqual([102, 306]);

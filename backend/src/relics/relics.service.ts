@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { Relic } from '../entities/relics.entity.js';
+import { resolveGender } from '../common/game-text.js';
 import { containsPattern } from '../common/like.js';
 import { RelicSet } from './relic-set.entity.js';
 import { RelicMainAffix } from './relic-main-affix.entity.js';
@@ -192,7 +193,7 @@ export class RelicService {
         parsedRelics.push({
           id: parseInt(item.id) || 0,
           setId: parseInt(item.set_id) || 0, // Fallback a 0 si no pertenece a ningún set
-          name: item.name,
+          name: resolveGender(item.name ?? ''),
           rarity: Number(item.rarity) || 0,
           type: item.type,
           maxLevel: Number(item.max_level) || 0,

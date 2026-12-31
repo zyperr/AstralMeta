@@ -1,4 +1,5 @@
 import type { ApiRelicSet } from '../../interfaces/api_interfaces/star-rail-api.interfaces.js';
+import { resolveGender } from '../../common/game-text.js';
 import type { RelicSetProperty } from '../relic-set.entity.js';
 
 export interface ParsedRelicSet {
@@ -54,7 +55,7 @@ export function parseRelicSets(raw: Record<string, ApiRelicSet>): {
 
     sets.push({
       id,
-      name: item.name ?? '',
+      name: resolveGender(item.name ?? ''),
       desc_two: desc[0] ?? '',
       desc_four: isPlanar ? null : (desc[1] ?? null),
       properties_two: cleanProperties(properties[0]),
