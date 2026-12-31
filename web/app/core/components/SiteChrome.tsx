@@ -7,27 +7,28 @@ import { isAuthFlowPath } from "../utils/routes";
 
 interface SiteChromeProps {
   header: ReactNode;
+  /** Barra fina bajo el encabezado, solo en las pantallas del panel. La inyecta el layout para que core no dependa de admin. */
+  panelBar: ReactNode;
   bottomNav: ReactNode;
   children: ReactNode;
 }
 
 /**
- * Marco público. El panel trae su propio encabezado y su propio `#contenido`. `children` conserva
- * su posición en el árbol en ambos casos para que no se vuelva a montar.
+ * Marco del sitio: el mismo encabezado en todas las rutas, incluido el panel, que suma su barra
+ * debajo. `children` conserva su posición en el árbol para que no se vuelva a montar.
  */
-export function SiteChrome({ header, bottomNav, children }: SiteChromeProps) {
+export function SiteChrome({ header, panelBar, bottomNav, children }: SiteChromeProps) {
   const isPanel = useIsPanel();
   // Los flujos de cuenta llevan su propia barra de acción fija abajo (US-24): sin la navegación inferior.
+  // El panel tampoco la lleva: taparía la barra de publicación; en móvil navega con la fila del encabezado.
   const isAuthFlow = isAuthFlowPath(usePathname());
   const showBottomNav = !isPanel && !isAuthFlow;
 
   return (
     <>
-      {!isPanel && header}
-      <div
-        id={isPanel ? undefined : "contenido"}
-        className={`flex flex-1 flex-col ${showBottomNav ? "pb-20 sm:pb-0" : ""}`}
-      >
+      {header}
+      {isPanel && panelBar}
+      <div id="contenido" className={`flex flex-1 flex-col ${showBottomNav ? "pb-20 sm:pb-0" : ""}`}>
         {children}
       </div>
       {showBottomNav && bottomNav}

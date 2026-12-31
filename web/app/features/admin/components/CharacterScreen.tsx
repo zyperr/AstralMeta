@@ -7,7 +7,7 @@ import { nextPending, type CharacterSection } from "../utils/character-section";
 import { characterDetail } from "../utils/content-status.labels";
 import { CharacterFace } from "./CharacterFace";
 import { PANEL_BUTTON, PUBLISH_BAR_SPACE } from "./panel-ui";
-import { PanelLink } from "./UnsavedChanges";
+import { GuardedLink } from "../../../core/components/UnsavedChanges";
 
 const TABS: readonly { section: CharacterSection; label: string }[] = [
   { section: "build", label: "Build" },
@@ -43,12 +43,12 @@ export function CharacterScreen({
     <main
       className={`mx-auto w-full max-w-[1240px] px-4 pt-7 ${hasPublishBar ? PUBLISH_BAR_SPACE : "pb-12"}`}
     >
-      <PanelLink
+      <GuardedLink
         href={ADMIN_ROUTES.home}
         className={`inline-flex min-h-11 items-center text-mute underline underline-offset-3 hover:text-ivory ${FOCUS_RING}`}
       >
         Volver a Contenido
-      </PanelLink>
+      </GuardedLink>
 
       <header className={`${PAGE_HEADER_CLASS} mb-[26px] pb-[22px]!`}>
         <div className="flex min-w-0 items-center gap-[18px]">
@@ -63,7 +63,7 @@ export function CharacterScreen({
           </div>
         </div>
         {next && (
-          <PanelLink
+          <GuardedLink
             href={ADMIN_ROUTES.character(next.id, section)}
             prefetch={false}
             aria-label={nextName}
@@ -71,7 +71,7 @@ export function CharacterScreen({
             className={`${PANEL_BUTTON} max-w-full text-center wrap-anywhere max-[701px]:py-2 max-[701px]:whitespace-normal`}
           >
             Siguiente sin {section}: {next.name}
-          </PanelLink>
+          </GuardedLink>
         )}
       </header>
 
@@ -79,7 +79,7 @@ export function CharacterScreen({
         {TABS.map((tab) => {
           const current = tab.section === section;
           return (
-            <PanelLink
+            <GuardedLink
               key={tab.section}
               href={ADMIN_ROUTES.character(character.id, tab.section)}
               prefetch={false}
@@ -92,7 +92,7 @@ export function CharacterScreen({
               <span className="text-sm text-mute">
                 {published[tab.section] ? "publicado" : "sin publicar"}
               </span>
-            </PanelLink>
+            </GuardedLink>
           );
         })}
       </nav>

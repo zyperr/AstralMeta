@@ -2,7 +2,7 @@ import { PAGE_HEADER_CLASS } from "../../../core/components/filters/PageHeader";
 import { MODE_META, MODE_ORDER, type TierModeId } from "../../../core/utils/tier-modes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { ADMIN_ROUTES } from "../utils/admin-routes";
-import { PanelLink } from "./UnsavedChanges";
+import { GuardedLink } from "../../../core/components/UnsavedChanges";
 
 const MODE_LINK = `inline-flex min-h-11 max-w-full items-center justify-center rounded-xs border px-4 text-center transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
 
@@ -20,7 +20,7 @@ export function TierEditorHeader({ mode }: { mode: TierModeId }) {
       </div>
       <nav aria-label="Modo de juego" className="flex flex-wrap gap-2">
         {MODE_ORDER.map((id) => (
-          <PanelLink
+          <GuardedLink
             key={id}
             href={ADMIN_ROUTES.tierList(id)}
             prefetch={false}
@@ -32,7 +32,7 @@ export function TierEditorHeader({ mode }: { mode: TierModeId }) {
             }`}
           >
             {MODE_META[id].label}
-          </PanelLink>
+          </GuardedLink>
         ))}
       </nav>
     </header>

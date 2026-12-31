@@ -1,21 +1,21 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SITE_SECTIONS } from "../utils/routes";
 import { FOCUS_RING } from "../utils/ui";
+import { GuardedLink } from "./UnsavedChanges";
 
 /** Enlaces principales; el activo incluye las subrutas (p. ej. /characters/1102). */
 export function NavLinks() {
   const pathname = usePathname();
 
   return (
-    <ul className="flex h-full items-stretch gap-4 sm:gap-6">
+    <ul className="flex h-full items-stretch gap-4 sm:gap-5 xl:gap-6">
       {SITE_SECTIONS.map(({ href, label }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <li key={href} className="flex">
-            <Link
+            <GuardedLink
               href={href}
               aria-current={active ? "page" : undefined}
               className={`relative flex items-center text-[13px] font-medium whitespace-nowrap sm:text-sm ${
@@ -25,7 +25,7 @@ export function NavLinks() {
               } ${FOCUS_RING}`}
             >
               {label}
-            </Link>
+            </GuardedLink>
           </li>
         );
       })}

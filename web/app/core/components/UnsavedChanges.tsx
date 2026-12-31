@@ -14,6 +14,13 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
+import {
+  createLeaveGuard,
+  guardNavigation,
+  type LeaveGuard,
+  type LeaveOptions,
+  type PendingLeave,
+} from "../utils/leave-guard";
 import { ConfirmDialog, type ConfirmCopy } from "./ConfirmDialog";
 
 const LEAVE_COPY: ConfirmCopy = {
@@ -26,7 +33,7 @@ const LEAVE_COPY: ConfirmCopy = {
 /** Mientras se publica no se sabe si los cambios se guardan: el aviso no puede decir que se pierden. */
 const PUBLISHING_COPY: ConfirmCopy = {
   title: "¿Salir mientras se publica?",
-  description: "Se está publicando. Si sales ahora, puede que se guarde o no.",
+  description: "Se está publicando. Si salís ahora, puede que se guarde o no.",
   confirmLabel: "Salir igual",
   cancelLabel: "Seguir editando",
 };
@@ -41,12 +48,6 @@ interface PanelNavigation extends EventTarget {
   traverseTo(key: string): unknown;
 }
 
-interface LeaveOptions {
-  copy?: ConfirmCopy;
-  /** Para acciones que pueden fallar y dejan la pantalla abierta: confirmar no descarta. */
-  keepDraft?: boolean;
-}
-
 interface UnsavedChangesValue {
   /** Da de alta un editor con cambios; devuelve cómo darlo de baja. */
   register: (discard: () => void) => () => void;
@@ -54,46 +55,46 @@ interface UnsavedChangesValue {
   hasUnsaved: () => boolean;
   confirmLeave: (action: () => void, options?: LeaveOptions) => void;
   allowUnload: () => void;
+  guard: LeaveGuard;
 }
 
 const UnsavedChangesContext = createContext<UnsavedChangesValue | null>(null);
 
 function useUnsavedChangesContext(): UnsavedChangesValue {
   const context = useContext(UnsavedChangesContext);
-  if (!context) throw new Error("Falta <UnsavedChangesProvider> en el panel.");
+  if (!context) throw new Error("Falta <UnsavedChangesProvider> en el layout raíz.");
   return context;
 }
 
+/** Va en el layout raíz: la confirmación cubre todo el sitio, no solo el panel. */
 export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
-  const editors = useRef(new Set<() => void>());
   const unloadAllowed = useRef(false);
   const allowedKey = useRef<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [pending, setPending] = useState<(LeaveOptions & { action: () => void }) | null>(null);
+  const [pending, setPending] = useState<PendingLeave | null>(null);
+  const [guard] = useState(() => createLeaveGuard(setPending));
 
-  const register = useCallback((discard: () => void) => {
-    editors.current.add(discard);
-    // Un permiso para salir vale solo para la salida confirmada, no para los cambios siguientes.
-    unloadAllowed.current = false;
-    allowedKey.current = null;
-    setDirty(true);
-    return () => {
-      editors.current.delete(discard);
-      if (editors.current.size > 0) return;
-      setDirty(false);
-      setPending(null);
-    };
-  }, []);
+  const register = useCallback(
+    (discard: () => void) => {
+      const unregister = guard.register(discard);
+      // Un permiso para salir vale solo para la salida confirmada, no para los cambios siguientes.
+      unloadAllowed.current = false;
+      allowedKey.current = null;
+      setDirty(true);
+      return () => {
+        unregister();
+        if (!guard.hasUnsaved()) setDirty(false);
+      };
+    },
+    [guard],
+  );
 
-  const hasUnsaved = useCallback(() => editors.current.size > 0, []);
+  const hasUnsaved = guard.hasUnsaved;
   const allowUnload = useCallback(() => {
     unloadAllowed.current = true;
   }, []);
-  const confirmLeave = useCallback((action: () => void, options?: LeaveOptions) => {
-    if (editors.current.size === 0) action();
-    else setPending({ ...options, action });
-  }, []);
+  const confirmLeave = guard.request;
 
   useEffect(() => {
     if (!dirty) return;
@@ -130,16 +131,9 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   }, [dirty, confirmLeave]);
 
   const value = useMemo<UnsavedChangesValue>(
-    () => ({ register, setPublishing, hasUnsaved, confirmLeave, allowUnload }),
-    [register, hasUnsaved, confirmLeave, allowUnload],
+    () => ({ register, setPublishing, hasUnsaved, confirmLeave, allowUnload, guard }),
+    [register, hasUnsaved, confirmLeave, allowUnload, guard],
   );
-
-  const confirm = () => {
-    if (!pending) return;
-    setPending(null);
-    if (!pending.keepDraft) editors.current.forEach((discard) => discard());
-    pending.action();
-  };
 
   const copy = pending?.copy ?? (publishing ? PUBLISHING_COPY : LEAVE_COPY);
   const description = publishing ? PUBLISHING_COPY.description : copy.description;
@@ -153,8 +147,8 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
         description={description}
         confirmLabel={copy.confirmLabel}
         cancelLabel={copy.cancelLabel}
-        onConfirm={confirm}
-        onCancel={() => setPending(null)}
+        onConfirm={guard.confirm}
+        onCancel={guard.cancel}
       />
     </UnsavedChangesContext.Provider>
   );
@@ -186,16 +180,16 @@ export function useUnsavedChanges(
 }
 
 export function useLeaveGuard() {
-  const { confirmLeave, allowUnload } = useUnsavedChangesContext();
-  return { confirmLeave, allowUnload };
+  const { confirmLeave, allowUnload, hasUnsaved } = useUnsavedChangesContext();
+  return { confirmLeave, allowUnload, hasUnsaved };
 }
 
-type PanelLinkProps = Omit<ComponentProps<typeof Link>, "href"> & { href: string };
+type GuardedLinkProps = Omit<ComponentProps<typeof Link>, "href"> & { href: string };
 
 /** `next/link` que pide confirmación si hay cambios sin publicar. */
-export function PanelLink({ href, onNavigate, replace, scroll, ...props }: PanelLinkProps) {
+export function GuardedLink({ href, onNavigate, replace, scroll, ...props }: GuardedLinkProps) {
   const router = useRouter();
-  const { hasUnsaved, confirmLeave } = useUnsavedChangesContext();
+  const { guard } = useUnsavedChangesContext();
 
   return (
     <Link
@@ -205,9 +199,7 @@ export function PanelLink({ href, onNavigate, replace, scroll, ...props }: Panel
       scroll={scroll}
       onNavigate={(event) => {
         onNavigate?.(event);
-        if (!hasUnsaved()) return;
-        event.preventDefault();
-        confirmLeave(() => router[replace ? "replace" : "push"](href, { scroll }));
+        guardNavigation(guard, event, () => router[replace ? "replace" : "push"](href, { scroll }));
       }}
     />
   );

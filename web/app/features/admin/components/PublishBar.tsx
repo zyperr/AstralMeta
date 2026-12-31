@@ -3,7 +3,7 @@
 import { useId, type ReactNode, type RefObject } from "react";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { PATCH_MAX_LENGTH, type PublishNotice, type PublishState } from "../utils/publish.utils";
-import { ConfirmDialog, type ConfirmCopy } from "./ConfirmDialog";
+import { ConfirmDialog, type ConfirmCopy } from "../../../core/components/ConfirmDialog";
 import { PANEL_BUTTON, PANEL_PRIMARY_BUTTON } from "./panel-ui";
 import "../styles/panel.css";
 import "../styles/publish-bar.css";

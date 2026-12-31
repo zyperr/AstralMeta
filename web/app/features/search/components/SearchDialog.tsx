@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -11,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { GuardedLink, useLeaveGuard } from "../../../core/components/UnsavedChanges";
 import { PathGlyph } from "../../../core/components/PathGlyph";
 import { Stars } from "../../../core/components/Stars";
 import { useModalBehavior } from "../../../core/hooks/useModalBehavior";
@@ -197,6 +197,7 @@ export function SearchDialog() {
 function SearchPanel() {
   const { close, entries, status, retry } = useSearch();
   const router = useRouter();
+  const { confirmLeave } = useLeaveGuard();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -237,9 +238,10 @@ function SearchPanel() {
     }
   }, [activeId]);
 
+  // Con cambios sin publicar el buscador se cierra primero y recién después aparece la confirmación.
   const go = (hit: SearchHit) => {
     close();
-    router.push(hit.entry.href);
+    confirmLeave(() => router.push(hit.entry.href));
   };
 
   const onInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -326,7 +328,7 @@ function SearchPanel() {
                 }}
                 className="relative rounded-xs before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:bg-brass before:opacity-0 aria-selected:bg-hull-2 aria-selected:before:opacity-100"
               >
-                <Link
+                <GuardedLink
                   href={entry.href}
                   tabIndex={-1}
                   onClick={close}
@@ -341,7 +343,7 @@ function SearchPanel() {
                       <EntryMeta entry={entry} />
                     </span>
                   </span>
-                </Link>
+                </GuardedLink>
               </li>
             );
           })}

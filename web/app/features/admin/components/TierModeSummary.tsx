@@ -1,7 +1,7 @@
 import { TIER_STYLE } from "../../../core/utils/tier-style";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { TierModeStatus } from "../interfaces/content-status.interface";
-import { PanelLink } from "./UnsavedChanges";
+import { GuardedLink } from "../../../core/components/UnsavedChanges";
 
 const CARD = "grid h-full content-start gap-1 py-3 text-mute min-[701px]:px-5 min-[701px]:py-[18px] min-[701px]:group-first:pl-0";
 
@@ -44,13 +44,13 @@ export function TierModeSummary({ tiers }: { tiers: readonly TierModeStatus[] })
           className="group relative min-w-0 border-line not-first:border-t min-[701px]:not-first:border-t-0 min-[701px]:not-first:border-l"
         >
           {status.href ? (
-            <PanelLink
+            <GuardedLink
               href={status.href}
               prefetch={false}
               className={`${CARD} hover:bg-hull ${FOCUS_RING}`}
             >
               <ModeCard status={status} />
-            </PanelLink>
+            </GuardedLink>
           ) : (
             <div className={CARD}>
               <ModeCard status={status} />
