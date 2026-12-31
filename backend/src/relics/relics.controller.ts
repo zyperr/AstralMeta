@@ -26,6 +26,13 @@ import { Public } from '../auth/public.decorator.js';
             return result;
         }
 
+        /** Afijos posibles para el editor de personajes (US-16, R39). */
+        @Public()
+        @Get('affixes')
+        async getAffixes(){
+            return this.relicService.getAffixes();
+        }
+
         @Public()
         @Get('sets')
         async getRelicSets(@Query() query: RelicSetQueryDto){

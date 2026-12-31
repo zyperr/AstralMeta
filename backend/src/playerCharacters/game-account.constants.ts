@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   HttpStatus,
@@ -43,6 +44,7 @@ export const MENSAJES = {
   conflictoVencido:
     'Esa comparación venció o ya no corresponde. Sincronizá de nuevo para verla.',
   personajeNoEncontrado: 'No tenés ese personaje guardado.',
+  personajeDesconocido: 'Ese personaje todavía no está en el catálogo.',
 } as const;
 
 export const cuentaYaVinculada = () =>
@@ -74,6 +76,21 @@ export const uidNoEncontrado = () =>
   });
 export const personajeNoEncontrado = () =>
   new NotFoundException(MENSAJES.personajeNoEncontrado);
+
+/** 404: el personaje no está en el catálogo, así que no se puede validar la carga manual. */
+export const personajeDesconocido = () =>
+  new NotFoundException({
+    message: MENSAJES.personajeDesconocido,
+    codigo: 'personaje_desconocido',
+  });
+
+/** 400: la carga manual rompe reglas del juego. Lleva todos los problemas juntos (R30). */
+export const buildInvalida = (errores: { campo: string; mensaje: string }[]) =>
+  new BadRequestException({
+    message: errores.map((e) => e.mensaje),
+    codigo: 'build_invalida',
+    errores,
+  });
 
 /** 409: el código todavía no aparece en la firma. `Retry-After` dice cuándo reintentar. */
 export class CodigoNoVisibleException extends ConflictException {

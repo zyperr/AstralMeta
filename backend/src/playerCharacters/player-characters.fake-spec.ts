@@ -61,6 +61,8 @@ export class RepoEnMemoria extends PlayerCharactersRepo {
   cuentas: CuentaJuego[] = [];
   personajesGuardados: PersonajeGuardado[] = [];
   caido = false;
+  /** Los bloqueos que tomó cada transacción, en orden (`uid`, `cuenta`, `personajes`). */
+  transacciones: string[][] = [];
   private cola: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly emailDe: (userId: string) => string) {
@@ -78,8 +80,10 @@ export class RepoEnMemoria extends PlayerCharactersRepo {
     const corrida = this.cola.then(async () => {
       if (this.caido) return fallo();
       const antes = this.estado();
+      const bloqueos: string[] = [];
+      this.transacciones.push(bloqueos);
       try {
-        return await trabajo(this.tx());
+        return await trabajo(this.tx(bloqueos));
       } catch (error) {
         this.cuentas = antes.cuentas;
         this.personajesGuardados = antes.personajes;
@@ -119,15 +123,6 @@ export class RepoEnMemoria extends PlayerCharactersRepo {
     );
   }
 
-  async quitarPersonaje(userId: string, characterId: number) {
-    if (this.caido) return fallo();
-    const antes = this.personajesGuardados.length;
-    this.personajesGuardados = this.personajesGuardados.filter(
-      (p) => !(p.user_id === userId && p.character_id === characterId),
-    );
-    return this.personajesGuardados.length < antes;
-  }
-
   /** Siembra un personaje (como lo dejaría T9 o una sincronización). */
   sembrar(
     userId: string,
@@ -148,11 +143,48 @@ export class RepoEnMemoria extends PlayerCharactersRepo {
     return guardado;
   }
 
-  private tx(): RepoTx {
+  private tx(bloqueos: string[]): RepoTx {
+    const escribir = (
+      source: 'enka' | 'manual',
+      userId: string,
+      c: EnkaCharacter,
+      ahora: Date,
+    ) => {
+      const previo = this.personajesGuardados.find(
+        (p) => p.user_id === userId && p.character_id === c.character_id,
+      );
+      const { relics, ...resto } = structuredClone(c);
+      const nuevo: PersonajeGuardado = {
+        id: previo?.id ?? randomUUID(),
+        user_id: userId,
+        created_at: previo?.created_at ?? ahora,
+        ...resto,
+        source,
+        updated_at: ahora,
+        relics: relics.map((r) => ({
+          id: randomUUID(),
+          ...r,
+          source,
+        })),
+      };
+      this.personajesGuardados = [
+        ...this.personajesGuardados.filter((p) => p !== previo),
+        nuevo,
+      ];
+    };
     return {
-      bloquearUid: async () => {},
-      bloquearCuentaDe: async (userId) =>
-        structuredClone(this.cuentas.find((c) => c.user_id === userId) ?? null),
+      bloquearUid: async () => {
+        bloqueos.push('uid');
+      },
+      bloquearPersonajes: async () => {
+        bloqueos.push('personajes');
+      },
+      bloquearCuentaDe: async (userId) => {
+        bloqueos.push('cuenta');
+        return structuredClone(
+          this.cuentas.find((c) => c.user_id === userId) ?? null,
+        );
+      },
       cuentaPorUid: async (uid): Promise<CuentaConDueno | null> => {
         const cuenta = this.cuentas.find((c) => c.uid === uid);
         return cuenta
@@ -177,6 +209,7 @@ export class RepoEnMemoria extends PlayerCharactersRepo {
         );
       },
       borrarCuenta: async (id) => {
+        bloqueos.push('borrar-cuenta');
         this.cuentas = this.cuentas.filter((c) => c.id !== id);
       },
       borrarPersonajesEnka: async (userId) => {
@@ -190,29 +223,17 @@ export class RepoEnMemoria extends PlayerCharactersRepo {
             (p) => p.user_id === userId && p.character_id === characterId,
           ) ?? null,
         ),
-      reemplazarPorEnka: async (userId, c, ahora) => {
-        const previo = this.personajesGuardados.find(
-          (p) => p.user_id === userId && p.character_id === c.character_id,
+      quitarPersonaje: async (userId, characterId) => {
+        const antes = this.personajesGuardados.length;
+        this.personajesGuardados = this.personajesGuardados.filter(
+          (p) => !(p.user_id === userId && p.character_id === characterId),
         );
-        const { relics, ...resto } = structuredClone(c);
-        const nuevo: PersonajeGuardado = {
-          id: previo?.id ?? randomUUID(),
-          user_id: userId,
-          created_at: previo?.created_at ?? ahora,
-          ...resto,
-          source: 'enka',
-          updated_at: ahora,
-          relics: relics.map((r) => ({
-            id: randomUUID(),
-            ...r,
-            source: 'enka' as const,
-          })),
-        };
-        this.personajesGuardados = [
-          ...this.personajesGuardados.filter((p) => p !== previo),
-          nuevo,
-        ];
+        return this.personajesGuardados.length < antes;
       },
+      reemplazarPorEnka: async (userId, c, ahora) =>
+        escribir('enka', userId, c, ahora),
+      guardarManual: async (userId, c, ahora) =>
+        escribir('manual', userId, c, ahora),
     };
   }
 }
@@ -225,6 +246,7 @@ export const CAT = {
   cono: 20000,
   conoDesconocido: 29999,
   pieza: 61011,
+  piezaMano: 61012,
   piezaDesconocida: 69999,
   grupoPrincipal: 1,
   grupoSub: 5,
@@ -291,9 +313,24 @@ export function catalogoFalso(): CatalogoDatos {
           name: 'Casco de prueba',
           rarity: 5,
           type: 'HEAD',
+          maxLevel: 15,
           mainAffixId: CAT.grupoPrincipal,
           subAffixId: CAT.grupoSub,
           icon: 'pieza-icon',
+        },
+      ],
+      [
+        CAT.piezaMano,
+        {
+          id: CAT.piezaMano,
+          setId: CAT.setId,
+          name: 'Guante de prueba',
+          rarity: 5,
+          type: 'HAND',
+          maxLevel: 15,
+          mainAffixId: CAT.grupoPrincipal,
+          subAffixId: CAT.grupoSub,
+          icon: 'pieza-mano-icon',
         },
       ],
     ]),
@@ -333,6 +370,7 @@ export function catalogoFalso(): CatalogoDatos {
           is_percent: true,
           base: 0.03,
           step: 0.005,
+          step_num: 2,
         },
       ],
       [
@@ -345,7 +383,48 @@ export function catalogoFalso(): CatalogoDatos {
           is_percent: false,
           base: 2,
           step: 0.3,
+          step_num: 2,
         },
+      ],
+    ]),
+    // El árbol del personaje 1001: una traza inicial, una de ascensión 2 y una con previa.
+    arboles: new Map([
+      [
+        CAT.personaje,
+        [
+          {
+            id: 1001001,
+            max_level: 6,
+            pre_points: [],
+            levels: [0, 2, 3, 4, 5, 6].map((promotion) => ({
+              level: 0,
+              promotion,
+            })),
+          },
+          {
+            id: 1001101,
+            max_level: 1,
+            pre_points: [],
+            levels: [{ level: 0, promotion: 2 }],
+          },
+          {
+            id: 1001201,
+            max_level: 1,
+            pre_points: [1001101],
+            levels: [{ level: 0, promotion: 3 }],
+          },
+        ],
+      ],
+      [
+        CAT.trazacaminos,
+        [
+          {
+            id: 8001001,
+            max_level: 6,
+            pre_points: [],
+            levels: [{ level: 0, promotion: 0 }],
+          },
+        ],
       ],
     ]),
   };
@@ -564,6 +643,9 @@ export class Entorno {
   }
   post(ruta: string, u: Usuario) {
     return request(this.servidor).post(ruta).set('Cookie', u.cookie);
+  }
+  put(ruta: string, u: Usuario) {
+    return request(this.servidor).put(ruta).set('Cookie', u.cookie);
   }
   delete(ruta: string, u: Usuario) {
     return request(this.servidor).delete(ruta).set('Cookie', u.cookie);

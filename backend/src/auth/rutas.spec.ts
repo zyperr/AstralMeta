@@ -26,6 +26,7 @@ const GET_PUBLICOS = [
   'GET /light-cones/by-id/:id',
   'GET /progression/exp',
   'GET /relics',
+  'GET /relics/affixes',
   'GET /relics/by-id/:id',
   'GET /relics/by-set/:setId',
   'GET /relics/sets',
@@ -92,6 +93,7 @@ const ESCRITURAS_DE_PERSONAJES = [
   'POST /game-account/link',
   'POST /game-account/sync',
   'POST /game-account/verify',
+  'PUT /player-characters/:characterId',
 ];
 const LECTURAS = ['GET', 'HEAD', 'OPTIONS'];
 

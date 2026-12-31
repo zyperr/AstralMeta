@@ -40,6 +40,9 @@ const UID_B = '700000002';
 class RepoConPuerta extends PlayerCharactersTypeOrmRepo {
   puerta?: Promise<void>;
   detenida = false;
+  /** Detiene un borrado de `DELETE /player-characters` ya ejecutado, con el bloqueo tomado. */
+  puertaBorrado?: Promise<void>;
+  borradoDetenido = false;
 
   override transaccion<T>(trabajo: (tx: RepoTx) => Promise<T>): Promise<T> {
     return super.transaccion(async (tx) => {
@@ -50,6 +53,15 @@ class RepoConPuerta extends PlayerCharactersTypeOrmRepo {
           await this.puerta;
         }
         return reemplazar(...args);
+      };
+      const quitar = tx.quitarPersonaje.bind(tx);
+      tx.quitarPersonaje = async (...args) => {
+        const resultado = await quitar(...args);
+        if (this.puertaBorrado) {
+          this.borradoDetenido = true;
+          await this.puertaBorrado;
+        }
+        return resultado;
       };
       return trabajo(tx);
     });
@@ -518,6 +530,365 @@ describe.skipIf(!URL_PRUEBA)(
 
       expect(await cuentas()).toEqual([]);
       expect(await chars(ana)).toEqual([]);
+    });
+
+    describe('guardar a mano (R27, R31, R32)', () => {
+      const cuerpoA = {
+        nivel: 20,
+        reliquias: [
+          { ranura: 'HEAD' as const, id: CAT.pieza, nivel: 3, principal: 1 },
+        ],
+      };
+      const cuerpoB = {
+        nivel: 30,
+        reliquias: [
+          {
+            ranura: 'HAND' as const,
+            id: CAT.piezaMano,
+            nivel: 6,
+            principal: 1,
+          },
+        ],
+      };
+
+      it('agrega sin UID vinculado y editar conserva la fila y la fecha de creación', async () => {
+        const primera = await personajes.guardar(ana, CAT.personaje, cuerpoA);
+        const [antes] = await ds.query(
+          'SELECT id, created_at FROM player_characters WHERE user_id = $1',
+          [ana],
+        );
+
+        const segunda = await personajes.guardar(ana, CAT.personaje, cuerpoB);
+
+        expect(primera.personaje.origen).toBe('manual');
+        expect(segunda.personaje.creadoEn).toBe(primera.personaje.creadoEn);
+        expect(await cuentas()).toEqual([]);
+        expect(await chars(ana)).toEqual([
+          { character_id: CAT.personaje, source: 'manual', level: 30 },
+        ]);
+        expect(await reliquias(ana)).toEqual([
+          {
+            character_id: CAT.personaje,
+            slot: 'HAND',
+            source: 'manual',
+            level: 6,
+          },
+        ]);
+        const [despues] = await ds.query(
+          'SELECT id, created_at FROM player_characters WHERE user_id = $1',
+          [ana],
+        );
+        expect(despues).toEqual(antes);
+      });
+
+      it('un rechazo de validación no escribe nada', async () => {
+        await personajes.guardar(ana, CAT.personaje, cuerpoA);
+        const antes = { chars: await chars(ana), relics: await reliquias(ana) };
+
+        await expect(
+          personajes.guardar(ana, CAT.personaje, { ...cuerpoB, nivel: 81 }),
+        ).rejects.toMatchObject({ response: { codigo: 'build_invalida' } });
+
+        expect({
+          chars: await chars(ana),
+          relics: await reliquias(ana),
+        }).toEqual(antes);
+      });
+
+      it('dos PUT simultáneos del mismo personaje nuevo: sin errores, una sola fila y reliquias de uno solo', async () => {
+        for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+          await ds.query('TRUNCATE player_characters CASCADE');
+
+          const resultados = await Promise.allSettled([
+            personajes.guardar(ana, CAT.personaje, cuerpoA),
+            personajes.guardar(ana, CAT.personaje, cuerpoB),
+          ]);
+
+          expect(resultados.map((r) => r.status)).toEqual([
+            'fulfilled',
+            'fulfilled',
+          ]);
+          const filas = await chars(ana);
+          expect(filas).toHaveLength(1);
+          const relics = await reliquias(ana);
+          expect(relics).toHaveLength(1);
+          // O quedó todo lo del pedido A o todo lo del B, nunca mezclado.
+          const ganoA = filas[0].level === 20;
+          expect(relics[0]).toMatchObject(
+            ganoA ? { slot: 'HEAD', level: 3 } : { slot: 'HAND', level: 6 },
+          );
+        }
+      });
+
+      it('un PUT contra una sincronización a la vez: sin errores y la edición manual nunca se pierde ni se mezcla', async () => {
+        await verificar(ana, UID_A, { personajes: [], mostrados: false });
+        for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+          await ds.query('TRUNCATE player_characters CASCADE');
+          respuestas.set(
+            UID_A,
+            showcaseEnka(UID_A, { personajes: [personajeEnka(CAT.personaje)] }),
+          );
+
+          const resultados = await Promise.allSettled([
+            personajes.guardar(ana, CAT.personaje, cuerpoB),
+            servicio.sincronizar(ana),
+          ]);
+
+          expect(resultados.map((r) => r.status)).toEqual([
+            'fulfilled',
+            'fulfilled',
+          ]);
+          expect(await chars(ana)).toEqual([
+            { character_id: CAT.personaje, source: 'manual', level: 30 },
+          ]);
+          expect(await reliquias(ana)).toEqual([
+            {
+              character_id: CAT.personaje,
+              slot: 'HAND',
+              source: 'manual',
+              level: 6,
+            },
+          ]);
+        }
+      });
+
+      it('editar después de comparar vence el conflicto; sin edición se aplica', async () => {
+        await verificar(ana, UID_A, { personajes: [], mostrados: false });
+        await sembrarManual(ana, CAT.personaje, 40);
+        respuestas.set(
+          UID_A,
+          showcaseEnka(UID_A, { personajes: [personajeEnka(CAT.personaje)] }),
+        );
+        await servicio.sincronizar(ana);
+        await new Promise((r) => setTimeout(r, 5));
+        await personajes.guardar(ana, CAT.personaje, cuerpoB);
+
+        await expect(
+          servicio.resolverConflicto(ana, CAT.personaje),
+        ).rejects.toMatchObject({ response: { codigo: 'conflicto_vencido' } });
+
+        expect(await chars(ana)).toEqual([
+          { character_id: CAT.personaje, source: 'manual', level: 30 },
+        ]);
+      });
+
+      it('en el orden de bloqueos del servicio no hay interbloqueo entre verificar, sincronizar y PUT', async () => {
+        const b = await servicio.vincular(beto, UID_A);
+        respuestas.set(
+          UID_A,
+          showcaseEnka(UID_A, {
+            firma: b.codigo,
+            personajes: [personajeEnka(CAT.personaje)],
+          }),
+        );
+        await verificar(ana, UID_B, { personajes: [], mostrados: false });
+        respuestas.set(
+          UID_B,
+          showcaseEnka(UID_B, { personajes: [personajeEnka(CAT.personaje)] }),
+        );
+
+        const resultados = await Promise.allSettled([
+          servicio.verificar(beto),
+          servicio.sincronizar(ana),
+          personajes.guardar(ana, CAT.personaje, cuerpoA),
+          personajes.guardar(beto, CAT.personaje, cuerpoB),
+        ]);
+
+        expect(resultados.map((r) => r.status)).toEqual([
+          'fulfilled',
+          'fulfilled',
+          'fulfilled',
+          'fulfilled',
+        ]);
+      });
+    });
+
+    /** Ninguna carrera puede terminar en un 5xx: ni FK, ni interbloqueo, ni un error crudo. */
+    const sin5xx = (resultados: PromiseSettledResult<unknown>[]) =>
+      resultados.map((r) =>
+        r.status === 'fulfilled'
+          ? 'ok'
+          : r.reason instanceof HttpException && r.reason.getStatus() < 500
+            ? r.reason.getStatus()
+            : `ERROR: ${String((r.reason as Error)?.message ?? r.reason)}`,
+      );
+
+    describe('guardar a mano contra borrados y traspasos', () => {
+      const piezaCabeza = {
+        ranura: 'HEAD' as const,
+        id: CAT.pieza,
+        nivel: 3,
+        principal: 1,
+      };
+      const piezaMano = {
+        ranura: 'HAND' as const,
+        id: CAT.piezaMano,
+        nivel: 6,
+        principal: 1,
+      };
+
+      it.each([
+        ['con reliquias', [piezaCabeza, piezaMano]],
+        ['sin reliquias', []],
+      ])(
+        'un PUT contra DELETE /player-characters del mismo personaje, %s: nunca un 5xx',
+        async (_caso, piezas) => {
+          for (let vuelta = 0; vuelta < 25; vuelta += 1) {
+            await ds.query('TRUNCATE player_characters CASCADE');
+            await personajes.guardar(ana, CAT.personaje, {
+              nivel: 20,
+              reliquias: [piezaCabeza, piezaMano],
+            });
+
+            const resultados = await Promise.allSettled([
+              personajes.guardar(ana, CAT.personaje, {
+                nivel: 30,
+                reliquias: piezas,
+              }),
+              personajes.quitar(ana, CAT.personaje),
+            ]);
+
+            const [put, borrado] = sin5xx(resultados);
+            expect(put).toBe('ok');
+            expect(['ok', 404]).toContain(borrado);
+            // O quedó el PUT entero o no quedó nada, nunca reliquias sueltas.
+            const filas = await chars(ana);
+            const relics = await reliquias(ana);
+            if (filas.length === 0) expect(relics).toEqual([]);
+            else expect(relics).toHaveLength(piezas.length);
+          }
+        },
+      );
+
+      it('un PUT espera a un borrado abierto en otra transacción y después agrega el personaje entero', async () => {
+        await personajes.guardar(ana, CAT.personaje, {
+          nivel: 20,
+          reliquias: [piezaCabeza, piezaMano],
+        });
+        let soltar!: () => void;
+        repo.puertaBorrado = new Promise<void>((r) => (soltar = r));
+
+        const borrado = personajes.quitar(ana, CAT.personaje);
+        while (!repo.borradoDetenido)
+          await new Promise((r) => setTimeout(r, 5));
+        repo.puertaBorrado = undefined;
+        let termino = false;
+        const put = personajes
+          .guardar(ana, CAT.personaje, { nivel: 30, reliquias: [piezaMano] })
+          .then((r) => ((termino = true), r));
+        await new Promise((r) => setTimeout(r, 300));
+
+        expect(termino).toBe(false);
+        soltar();
+        await Promise.all([borrado, put]);
+
+        expect(await chars(ana)).toEqual([
+          { character_id: CAT.personaje, source: 'manual', level: 30 },
+        ]);
+        expect(await reliquias(ana)).toEqual([
+          {
+            character_id: CAT.personaje,
+            slot: 'HAND',
+            source: 'manual',
+            level: 6,
+          },
+        ]);
+      });
+
+      async function preparaTraspaso(conReliquias: boolean): Promise<void> {
+        await ds.query('TRUNCATE game_accounts, player_characters CASCADE');
+        redis.contadores.clear();
+        await verificar(ana, UID_A, {
+          personajes: [
+            personajeEnka(CAT.personaje, {
+              relics: conReliquias ? [reliquiaEnka('HEAD')] : [],
+            }),
+          ],
+        });
+        const b = await servicio.vincular(beto, UID_A);
+        respuestas.set(
+          UID_A,
+          showcaseEnka(UID_A, {
+            firma: b.codigo,
+            personajes: [personajeEnka(CAT.trazacaminos)],
+          }),
+        );
+      }
+
+      it.each([
+        ['con reliquias', true],
+        ['sin reliquias', false],
+      ])(
+        'un PUT del dueño anterior contra el traspaso, %s: nunca un 5xx y no se pierde la edición',
+        async (_caso, conReliquias) => {
+          for (let vuelta = 0; vuelta < 40; vuelta += 1) {
+            await preparaTraspaso(conReliquias);
+
+            const resultados = await Promise.allSettled([
+              servicio.verificar(beto),
+              personajes.guardar(ana, CAT.personaje, {
+                nivel: 30,
+                reliquias: [piezaMano],
+              }),
+            ]);
+
+            expect(sin5xx(resultados)).toEqual(['ok', 'ok']);
+            expect(await cuentas()).toEqual([{ user_id: beto, uid: UID_A }]);
+            expect(await chars(ana)).toEqual([
+              { character_id: CAT.personaje, source: 'manual', level: 30 },
+            ]);
+            expect(await reliquias(ana)).toEqual([
+              {
+                character_id: CAT.personaje,
+                slot: 'HAND',
+                source: 'manual',
+                level: 6,
+              },
+            ]);
+          }
+        },
+      );
+
+      it('el desvincular del dueño anterior contra el traspaso: sin interbloqueo ni 5xx', async () => {
+        for (let vuelta = 0; vuelta < 12; vuelta += 1) {
+          await preparaTraspaso(true);
+
+          const resultados = await Promise.allSettled([
+            servicio.verificar(beto),
+            servicio.desvincular(ana),
+          ]);
+
+          expect(sin5xx(resultados)).toEqual(['ok', 'ok']);
+          expect(await cuentas()).toEqual([{ user_id: beto, uid: UID_A }]);
+          expect(await chars(ana)).toEqual([]);
+        }
+      });
+
+      it('la sincronización del dueño anterior contra el traspaso: sin interbloqueo ni 5xx', async () => {
+        for (let vuelta = 0; vuelta < 12; vuelta += 1) {
+          await preparaTraspaso(true);
+          const deBeto = respuestas.get(UID_A)!;
+          respuestas.set(
+            UID_A,
+            showcaseEnka(UID_A, {
+              firma: deBeto.firma,
+              personajes: [personajeEnka(CAT.personaje, { level: 70 })],
+            }),
+          );
+
+          const resultados = await Promise.allSettled([
+            servicio.verificar(beto),
+            servicio.sincronizar(ana),
+          ]);
+
+          const [traspaso, sync] = sin5xx(resultados);
+          expect(traspaso).toBe('ok');
+          // Si el traspaso gana, la cuenta de ana ya no existe: 409, no un error.
+          expect(['ok', 409]).toContain(sync);
+          expect(await cuentas()).toEqual([{ user_id: beto, uid: UID_A }]);
+          expect(await chars(ana)).toEqual([]);
+        }
+      });
     });
 
     it('quitar un personaje borra sus reliquias; borrar la cuenta borra todo (R25)', async () => {

@@ -1,0 +1,4346 @@
+{
+ "personajes": {
+  "1112": {
+   "path": "Rogue",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Topaz y Conti",
+   "arbol": [
+    {
+     "id": 1112001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1112002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1112003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1112004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1112007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1112101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1112102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1112103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1112201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1112202,
+     "max_level": 1,
+     "pre_points": [
+      1112101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1112203,
+     "max_level": 1,
+     "pre_points": [
+      1112202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1112204,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1112205,
+     "max_level": 1,
+     "pre_points": [
+      1112102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1112206,
+     "max_level": 1,
+     "pre_points": [
+      1112205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1112207,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1112208,
+     "max_level": 1,
+     "pre_points": [
+      1112103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1112209,
+     "max_level": 1,
+     "pre_points": [
+      1112208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1112210,
+     "max_level": 1,
+     "pre_points": [
+      1112208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "1405": {
+   "path": "Mage",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Anaxa",
+   "arbol": [
+    {
+     "id": 1405001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1405002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1405003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1405004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1405007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1405101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1405102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1405103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1405201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1405202,
+     "max_level": 1,
+     "pre_points": [
+      1405101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1405203,
+     "max_level": 1,
+     "pre_points": [
+      1405202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1405204,
+     "max_level": 1,
+     "pre_points": [
+      1405202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1405205,
+     "max_level": 1,
+     "pre_points": [
+      1405102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1405206,
+     "max_level": 1,
+     "pre_points": [
+      1405205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1405207,
+     "max_level": 1,
+     "pre_points": [
+      1405205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1405208,
+     "max_level": 1,
+     "pre_points": [
+      1405103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1405209,
+     "max_level": 1,
+     "pre_points": [
+      1405103
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1405210,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "1304": {
+   "path": "Knight",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Aventurino",
+   "arbol": [
+    {
+     "id": 1304001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1304002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1304003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1304004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1304007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1304101,
+     "max_level": 1,
+     "pre_points": [
+      1304201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1304102,
+     "max_level": 1,
+     "pre_points": [
+      1304201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1304103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1304201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1304202,
+     "max_level": 1,
+     "pre_points": [
+      1304101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1304203,
+     "max_level": 1,
+     "pre_points": [
+      1304202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1304204,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1304205,
+     "max_level": 1,
+     "pre_points": [
+      1304102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1304206,
+     "max_level": 1,
+     "pre_points": [
+      1304205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1304207,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1304208,
+     "max_level": 1,
+     "pre_points": [
+      1304103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1304209,
+     "max_level": 1,
+     "pre_points": [
+      1304208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1304210,
+     "max_level": 1,
+     "pre_points": [
+      1304208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "1303": {
+   "path": "Shaman",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Ruan Mei",
+   "arbol": [
+    {
+     "id": 1303001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1303002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1303003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1303004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1303007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1303101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1303102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1303103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1303201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1303202,
+     "max_level": 1,
+     "pre_points": [
+      1303101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1303203,
+     "max_level": 1,
+     "pre_points": [
+      1303202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1303204,
+     "max_level": 1,
+     "pre_points": [
+      1303201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1303205,
+     "max_level": 1,
+     "pre_points": [
+      1303102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1303206,
+     "max_level": 1,
+     "pre_points": [
+      1303205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1303207,
+     "max_level": 1,
+     "pre_points": [
+      1303201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1303208,
+     "max_level": 1,
+     "pre_points": [
+      1303103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1303209,
+     "max_level": 1,
+     "pre_points": [
+      1303208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1303210,
+     "max_level": 1,
+     "pre_points": [
+      1303208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "1102": {
+   "path": "Rogue",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Seele",
+   "arbol": [
+    {
+     "id": 1102001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1102002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1102003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1102004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1102007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1102101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1102102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1102103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1102201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1102202,
+     "max_level": 1,
+     "pre_points": [
+      1102101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1102203,
+     "max_level": 1,
+     "pre_points": [
+      1102202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1102204,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1102205,
+     "max_level": 1,
+     "pre_points": [
+      1102102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1102206,
+     "max_level": 1,
+     "pre_points": [
+      1102205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1102207,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1102208,
+     "max_level": 1,
+     "pre_points": [
+      1102103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1102209,
+     "max_level": 1,
+     "pre_points": [
+      1102208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1102210,
+     "max_level": 1,
+     "pre_points": [
+      1102208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11102001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11102002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11102003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11102004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11102007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11102101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 11102102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 11102103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11102201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11102202,
+     "max_level": 1,
+     "pre_points": [
+      11102101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 11102203,
+     "max_level": 1,
+     "pre_points": [
+      11102202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 11102204,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 11102205,
+     "max_level": 1,
+     "pre_points": [
+      11102102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 11102206,
+     "max_level": 1,
+     "pre_points": [
+      11102205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 11102207,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 11102208,
+     "max_level": 1,
+     "pre_points": [
+      11102103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11102209,
+     "max_level": 1,
+     "pre_points": [
+      11102208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11102210,
+     "max_level": 1,
+     "pre_points": [
+      11102208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "8005": {
+   "path": "Shaman",
+   "rarity": 5,
+   "altIcon": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/icon/character/8006.png",
+   "name": "{NICKNAME}",
+   "arbol": [
+    {
+     "id": 8005001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 8005002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 8005003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 8005004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 8005007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 8005101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 8005102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 8005103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 8005201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 8005202,
+     "max_level": 1,
+     "pre_points": [
+      8005101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 8005203,
+     "max_level": 1,
+     "pre_points": [
+      8005202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 8005204,
+     "max_level": 1,
+     "pre_points": [
+      8005201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 8005205,
+     "max_level": 1,
+     "pre_points": [
+      8005102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 8005206,
+     "max_level": 1,
+     "pre_points": [
+      8005205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 8005207,
+     "max_level": 1,
+     "pre_points": [
+      8005201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 8005208,
+     "max_level": 1,
+     "pre_points": [
+      8005103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 8005209,
+     "max_level": 1,
+     "pre_points": [
+      8005208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 8005210,
+     "max_level": 1,
+     "pre_points": [
+      8005208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "1101": {
+   "path": "Shaman",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Bronya",
+   "arbol": [
+    {
+     "id": 1101001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1101002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1101003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1101004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1101007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1101101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1101102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1101103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1101201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1101202,
+     "max_level": 1,
+     "pre_points": [
+      1101101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1101203,
+     "max_level": 1,
+     "pre_points": [
+      1101202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1101204,
+     "max_level": 1,
+     "pre_points": [
+      1101201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1101205,
+     "max_level": 1,
+     "pre_points": [
+      1101102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1101206,
+     "max_level": 1,
+     "pre_points": [
+      1101205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1101207,
+     "max_level": 1,
+     "pre_points": [
+      1101201
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1101208,
+     "max_level": 1,
+     "pre_points": [
+      1101103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1101209,
+     "max_level": 1,
+     "pre_points": [
+      1101208
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1101210,
+     "max_level": 1,
+     "pre_points": [
+      1101208
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  },
+  "1004": {
+   "path": "Warlock",
+   "rarity": 5,
+   "altIcon": null,
+   "name": "Welt",
+   "arbol": [
+    {
+     "id": 1004001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1004002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1004003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1004004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1004007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1004101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1004102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1004103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1004201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1004202,
+     "max_level": 1,
+     "pre_points": [
+      1004101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 1004203,
+     "max_level": 1,
+     "pre_points": [
+      1004202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1004204,
+     "max_level": 1,
+     "pre_points": [
+      1004203
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 1004205,
+     "max_level": 1,
+     "pre_points": [
+      1004102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 1004206,
+     "max_level": 1,
+     "pre_points": [
+      1004205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1004207,
+     "max_level": 1,
+     "pre_points": [
+      1004206
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 1004208,
+     "max_level": 1,
+     "pre_points": [
+      1004103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 1004209,
+     "max_level": 1,
+     "pre_points": [
+      1004103
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 1004210,
+     "max_level": 1,
+     "pre_points": [
+      1004201
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11004001,
+     "max_level": 6,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11004002,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11004003,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11004004,
+     "max_level": 10,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      },
+      {
+       "level": 0,
+       "promotion": 1
+      },
+      {
+       "level": 0,
+       "promotion": 2
+      },
+      {
+       "level": 0,
+       "promotion": 3
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 4
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 5
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      },
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11004007,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11004101,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 11004102,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 11004103,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11004201,
+     "max_level": 1,
+     "pre_points": [],
+     "levels": [
+      {
+       "level": 1,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11004202,
+     "max_level": 1,
+     "pre_points": [
+      11004101
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 2
+      }
+     ]
+    },
+    {
+     "id": 11004203,
+     "max_level": 1,
+     "pre_points": [
+      11004202
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 11004204,
+     "max_level": 1,
+     "pre_points": [
+      11004203
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 3
+      }
+     ]
+    },
+    {
+     "id": 11004205,
+     "max_level": 1,
+     "pre_points": [
+      11004102
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 4
+      }
+     ]
+    },
+    {
+     "id": 11004206,
+     "max_level": 1,
+     "pre_points": [
+      11004205
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 11004207,
+     "max_level": 1,
+     "pre_points": [
+      11004206
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 5
+      }
+     ]
+    },
+    {
+     "id": 11004208,
+     "max_level": 1,
+     "pre_points": [
+      11004103
+     ],
+     "levels": [
+      {
+       "level": 0,
+       "promotion": 6
+      }
+     ]
+    },
+    {
+     "id": 11004209,
+     "max_level": 1,
+     "pre_points": [
+      11004103
+     ],
+     "levels": [
+      {
+       "level": 75,
+       "promotion": 0
+      }
+     ]
+    },
+    {
+     "id": 11004210,
+     "max_level": 1,
+     "pre_points": [
+      11004201
+     ],
+     "levels": [
+      {
+       "level": 80,
+       "promotion": 0
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "conos": {
+  "21010": {
+   "path": "Rogue",
+   "rarity": 4
+  },
+  "21040": {
+   "path": "Mage",
+   "rarity": 4
+  },
+  "21016": {
+   "path": "Knight",
+   "rarity": 4
+  },
+  "21018": {
+   "path": "Shaman",
+   "rarity": 4
+  },
+  "23012": {
+   "path": "Rogue",
+   "rarity": 5
+  },
+  "21025": {
+   "path": "Shaman",
+   "rarity": 4
+  },
+  "21001": {
+   "path": "Warlock",
+   "rarity": 4
+  }
+ },
+ "reliquias": {
+  "61151": {
+   "setId": 115,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "61152": {
+   "setId": 115,
+   "rarity": 5,
+   "type": "HAND",
+   "maxLevel": 15,
+   "mainAffixId": 52,
+   "subAffixId": 5
+  },
+  "51153": {
+   "setId": 115,
+   "rarity": 4,
+   "type": "BODY",
+   "maxLevel": 12,
+   "mainAffixId": 43,
+   "subAffixId": 4
+  },
+  "61154": {
+   "setId": 115,
+   "rarity": 5,
+   "type": "FOOT",
+   "maxLevel": 15,
+   "mainAffixId": 54,
+   "subAffixId": 5
+  },
+  "53065": {
+   "setId": 306,
+   "rarity": 4,
+   "type": "NECK",
+   "maxLevel": 12,
+   "mainAffixId": 45,
+   "subAffixId": 4
+  },
+  "63066": {
+   "setId": 306,
+   "rarity": 5,
+   "type": "OBJECT",
+   "maxLevel": 15,
+   "mainAffixId": 56,
+   "subAffixId": 5
+  },
+  "61101": {
+   "setId": 110,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "61102": {
+   "setId": 110,
+   "rarity": 5,
+   "type": "HAND",
+   "maxLevel": 15,
+   "mainAffixId": 52,
+   "subAffixId": 5
+  },
+  "61103": {
+   "setId": 110,
+   "rarity": 5,
+   "type": "BODY",
+   "maxLevel": 15,
+   "mainAffixId": 53,
+   "subAffixId": 5
+  },
+  "61104": {
+   "setId": 110,
+   "rarity": 5,
+   "type": "FOOT",
+   "maxLevel": 15,
+   "mainAffixId": 54,
+   "subAffixId": 5
+  },
+  "63095": {
+   "setId": 309,
+   "rarity": 5,
+   "type": "NECK",
+   "maxLevel": 15,
+   "mainAffixId": 55,
+   "subAffixId": 5
+  },
+  "63096": {
+   "setId": 309,
+   "rarity": 5,
+   "type": "OBJECT",
+   "maxLevel": 15,
+   "mainAffixId": 56,
+   "subAffixId": 5
+  },
+  "61031": {
+   "setId": 103,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "61032": {
+   "setId": 103,
+   "rarity": 5,
+   "type": "HAND",
+   "maxLevel": 15,
+   "mainAffixId": 52,
+   "subAffixId": 5
+  },
+  "55004": {
+   "setId": 103,
+   "rarity": 4,
+   "type": "BODY",
+   "maxLevel": 12,
+   "mainAffixId": 433,
+   "subAffixId": 4
+  },
+  "61034": {
+   "setId": 103,
+   "rarity": 5,
+   "type": "FOOT",
+   "maxLevel": 15,
+   "mainAffixId": 54,
+   "subAffixId": 5
+  },
+  "63105": {
+   "setId": 310,
+   "rarity": 5,
+   "type": "NECK",
+   "maxLevel": 15,
+   "mainAffixId": 55,
+   "subAffixId": 5
+  },
+  "53106": {
+   "setId": 310,
+   "rarity": 4,
+   "type": "OBJECT",
+   "maxLevel": 12,
+   "mainAffixId": 46,
+   "subAffixId": 4
+  },
+  "61111": {
+   "setId": 111,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "51112": {
+   "setId": 111,
+   "rarity": 4,
+   "type": "HAND",
+   "maxLevel": 12,
+   "mainAffixId": 42,
+   "subAffixId": 4
+  },
+  "51113": {
+   "setId": 111,
+   "rarity": 4,
+   "type": "BODY",
+   "maxLevel": 12,
+   "mainAffixId": 43,
+   "subAffixId": 4
+  },
+  "51114": {
+   "setId": 111,
+   "rarity": 4,
+   "type": "FOOT",
+   "maxLevel": 12,
+   "mainAffixId": 44,
+   "subAffixId": 4
+  },
+  "53085": {
+   "setId": 308,
+   "rarity": 4,
+   "type": "NECK",
+   "maxLevel": 12,
+   "mainAffixId": 45,
+   "subAffixId": 4
+  },
+  "63086": {
+   "setId": 308,
+   "rarity": 5,
+   "type": "OBJECT",
+   "maxLevel": 15,
+   "mainAffixId": 56,
+   "subAffixId": 5
+  },
+  "51081": {
+   "setId": 108,
+   "rarity": 4,
+   "type": "HEAD",
+   "maxLevel": 12,
+   "mainAffixId": 41,
+   "subAffixId": 4
+  },
+  "61082": {
+   "setId": 108,
+   "rarity": 5,
+   "type": "HAND",
+   "maxLevel": 15,
+   "mainAffixId": 52,
+   "subAffixId": 5
+  },
+  "61083": {
+   "setId": 108,
+   "rarity": 5,
+   "type": "BODY",
+   "maxLevel": 15,
+   "mainAffixId": 53,
+   "subAffixId": 5
+  },
+  "51084": {
+   "setId": 108,
+   "rarity": 4,
+   "type": "FOOT",
+   "maxLevel": 12,
+   "mainAffixId": 44,
+   "subAffixId": 4
+  },
+  "53096": {
+   "setId": 309,
+   "rarity": 4,
+   "type": "OBJECT",
+   "maxLevel": 12,
+   "mainAffixId": 46,
+   "subAffixId": 4
+  },
+  "61181": {
+   "setId": 118,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "61182": {
+   "setId": 118,
+   "rarity": 5,
+   "type": "HAND",
+   "maxLevel": 15,
+   "mainAffixId": 52,
+   "subAffixId": 5
+  },
+  "61183": {
+   "setId": 118,
+   "rarity": 5,
+   "type": "BODY",
+   "maxLevel": 15,
+   "mainAffixId": 53,
+   "subAffixId": 5
+  },
+  "61184": {
+   "setId": 118,
+   "rarity": 5,
+   "type": "FOOT",
+   "maxLevel": 15,
+   "mainAffixId": 54,
+   "subAffixId": 5
+  },
+  "63075": {
+   "setId": 307,
+   "rarity": 5,
+   "type": "NECK",
+   "maxLevel": 15,
+   "mainAffixId": 55,
+   "subAffixId": 5
+  },
+  "63076": {
+   "setId": 307,
+   "rarity": 5,
+   "type": "OBJECT",
+   "maxLevel": 15,
+   "mainAffixId": 56,
+   "subAffixId": 5
+  },
+  "61141": {
+   "setId": 114,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "61142": {
+   "setId": 114,
+   "rarity": 5,
+   "type": "HAND",
+   "maxLevel": 15,
+   "mainAffixId": 52,
+   "subAffixId": 5
+  },
+  "61143": {
+   "setId": 114,
+   "rarity": 5,
+   "type": "BODY",
+   "maxLevel": 15,
+   "mainAffixId": 53,
+   "subAffixId": 5
+  },
+  "51144": {
+   "setId": 114,
+   "rarity": 4,
+   "type": "FOOT",
+   "maxLevel": 12,
+   "mainAffixId": 44,
+   "subAffixId": 4
+  },
+  "53105": {
+   "setId": 310,
+   "rarity": 4,
+   "type": "NECK",
+   "maxLevel": 12,
+   "mainAffixId": 45,
+   "subAffixId": 4
+  },
+  "63106": {
+   "setId": 310,
+   "rarity": 5,
+   "type": "OBJECT",
+   "maxLevel": 15,
+   "mainAffixId": 56,
+   "subAffixId": 5
+  },
+  "61121": {
+   "setId": 112,
+   "rarity": 5,
+   "type": "HEAD",
+   "maxLevel": 15,
+   "mainAffixId": 51,
+   "subAffixId": 5
+  },
+  "51122": {
+   "setId": 112,
+   "rarity": 4,
+   "type": "HAND",
+   "maxLevel": 12,
+   "mainAffixId": 42,
+   "subAffixId": 4
+  },
+  "61123": {
+   "setId": 112,
+   "rarity": 5,
+   "type": "BODY",
+   "maxLevel": 15,
+   "mainAffixId": 53,
+   "subAffixId": 5
+  },
+  "51124": {
+   "setId": 112,
+   "rarity": 4,
+   "type": "FOOT",
+   "maxLevel": 12,
+   "mainAffixId": 44,
+   "subAffixId": 4
+  },
+  "63035": {
+   "setId": 303,
+   "rarity": 5,
+   "type": "NECK",
+   "maxLevel": 15,
+   "mainAffixId": 55,
+   "subAffixId": 5
+  },
+  "63036": {
+   "setId": 303,
+   "rarity": 5,
+   "type": "OBJECT",
+   "maxLevel": 15,
+   "mainAffixId": 56,
+   "subAffixId": 5
+  }
+ },
+ "principales": [
+  {
+   "group_id": 41,
+   "affix_id": 1,
+   "property": "HPDelta",
+   "is_percent": false,
+   "base": 90.3168,
+   "step": 31.6109
+  },
+  {
+   "group_id": 42,
+   "affix_id": 1,
+   "property": "AttackDelta",
+   "is_percent": false,
+   "base": 45.1584,
+   "step": 15.8054
+  },
+  {
+   "group_id": 43,
+   "affix_id": 4,
+   "property": "CriticalChanceBase",
+   "is_percent": true,
+   "base": 0.041472,
+   "step": 0.014515
+  },
+  {
+   "group_id": 43,
+   "affix_id": 1,
+   "property": "HPAddedRatio",
+   "is_percent": true,
+   "base": 0.055296,
+   "step": 0.019354
+  },
+  {
+   "group_id": 44,
+   "affix_id": 4,
+   "property": "SpeedDelta",
+   "is_percent": false,
+   "base": 3.2256,
+   "step": 1.1
+  },
+  {
+   "group_id": 44,
+   "affix_id": 2,
+   "property": "AttackAddedRatio",
+   "is_percent": true,
+   "base": 0.055296,
+   "step": 0.019354
+  },
+  {
+   "group_id": 44,
+   "affix_id": 1,
+   "property": "HPAddedRatio",
+   "is_percent": true,
+   "base": 0.055296,
+   "step": 0.019354
+  },
+  {
+   "group_id": 45,
+   "affix_id": 5,
+   "property": "FireAddedRatio",
+   "is_percent": true,
+   "base": 0.049766,
+   "step": 0.017418
+  },
+  {
+   "group_id": 45,
+   "affix_id": 1,
+   "property": "HPAddedRatio",
+   "is_percent": true,
+   "base": 0.055296,
+   "step": 0.019354
+  },
+  {
+   "group_id": 46,
+   "affix_id": 5,
+   "property": "DefenceAddedRatio",
+   "is_percent": true,
+   "base": 0.06912,
+   "step": 0.024192
+  },
+  {
+   "group_id": 46,
+   "affix_id": 4,
+   "property": "AttackAddedRatio",
+   "is_percent": true,
+   "base": 0.055296,
+   "step": 0.019354
+  },
+  {
+   "group_id": 51,
+   "affix_id": 1,
+   "property": "HPDelta",
+   "is_percent": false,
+   "base": 112.896,
+   "step": 39.5136
+  },
+  {
+   "group_id": 52,
+   "affix_id": 1,
+   "property": "AttackDelta",
+   "is_percent": false,
+   "base": 56.448,
+   "step": 19.7568
+  },
+  {
+   "group_id": 53,
+   "affix_id": 4,
+   "property": "CriticalChanceBase",
+   "is_percent": true,
+   "base": 0.05184,
+   "step": 0.018144
+  },
+  {
+   "group_id": 53,
+   "affix_id": 2,
+   "property": "AttackAddedRatio",
+   "is_percent": true,
+   "base": 0.06912,
+   "step": 0.024192
+  },
+  {
+   "group_id": 53,
+   "affix_id": 5,
+   "property": "CriticalDamageBase",
+   "is_percent": true,
+   "base": 0.10368,
+   "step": 0.036288
+  },
+  {
+   "group_id": 54,
+   "affix_id": 4,
+   "property": "SpeedDelta",
+   "is_percent": false,
+   "base": 4.032,
+   "step": 1.4
+  },
+  {
+   "group_id": 54,
+   "affix_id": 3,
+   "property": "DefenceAddedRatio",
+   "is_percent": true,
+   "base": 0.0864,
+   "step": 0.03024
+  },
+  {
+   "group_id": 55,
+   "affix_id": 8,
+   "property": "WindAddedRatio",
+   "is_percent": true,
+   "base": 0.062208,
+   "step": 0.021773
+  },
+  {
+   "group_id": 55,
+   "affix_id": 10,
+   "property": "ImaginaryAddedRatio",
+   "is_percent": true,
+   "base": 0.062208,
+   "step": 0.021773
+  },
+  {
+   "group_id": 55,
+   "affix_id": 9,
+   "property": "QuantumAddedRatio",
+   "is_percent": true,
+   "base": 0.062208,
+   "step": 0.021773
+  },
+  {
+   "group_id": 55,
+   "affix_id": 7,
+   "property": "ThunderAddedRatio",
+   "is_percent": true,
+   "base": 0.062208,
+   "step": 0.021773
+  },
+  {
+   "group_id": 56,
+   "affix_id": 4,
+   "property": "AttackAddedRatio",
+   "is_percent": true,
+   "base": 0.06912,
+   "step": 0.024192
+  },
+  {
+   "group_id": 56,
+   "affix_id": 2,
+   "property": "SPRatioBase",
+   "is_percent": true,
+   "base": 0.031104,
+   "step": 0.010886
+  },
+  {
+   "group_id": 56,
+   "affix_id": 1,
+   "property": "BreakDamageAddedRatioBase",
+   "is_percent": true,
+   "base": 0.10368,
+   "step": 0.036288
+  },
+  {
+   "group_id": 56,
+   "affix_id": 5,
+   "property": "DefenceAddedRatio",
+   "is_percent": true,
+   "base": 0.0864,
+   "step": 0.03024
+  },
+  {
+   "group_id": 56,
+   "affix_id": 3,
+   "property": "HPAddedRatio",
+   "is_percent": true,
+   "base": 0.06912,
+   "step": 0.024192
+  },
+  {
+   "group_id": 433,
+   "affix_id": 1,
+   "property": "DefenceAddedRatio",
+   "is_percent": true,
+   "base": 0.06912,
+   "step": 0.024192
+  }
+ ],
+ "substats": [
+  {
+   "group_id": 4,
+   "affix_id": 3,
+   "property": "DefenceDelta",
+   "is_percent": false,
+   "base": 13.548,
+   "step": 1.6935,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 5,
+   "property": "AttackAddedRatio",
+   "is_percent": true,
+   "base": 0.027648,
+   "step": 0.003456,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 9,
+   "property": "CriticalDamage",
+   "is_percent": true,
+   "base": 0.041472,
+   "step": 0.005184,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 12,
+   "property": "BreakDamageAddedRatio",
+   "is_percent": true,
+   "base": 0.041472,
+   "step": 0.005184,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 2,
+   "property": "AttackDelta",
+   "is_percent": false,
+   "base": 13.548,
+   "step": 1.6935,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 6,
+   "property": "DefenceAddedRatio",
+   "is_percent": true,
+   "base": 0.03456,
+   "step": 0.00432,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 8,
+   "property": "CriticalChance",
+   "is_percent": true,
+   "base": 0.020736,
+   "step": 0.002592,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 11,
+   "property": "StatusResistance",
+   "is_percent": true,
+   "base": 0.027648,
+   "step": 0.003456,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 4,
+   "property": "HPAddedRatio",
+   "is_percent": true,
+   "base": 0.027648,
+   "step": 0.003456,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 10,
+   "property": "StatusProbability",
+   "is_percent": true,
+   "base": 0.027648,
+   "step": 0.003456,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 7,
+   "property": "SpeedDelta",
+   "is_percent": false,
+   "base": 1.6,
+   "step": 0.2,
+   "step_num": 2
+  },
+  {
+   "group_id": 4,
+   "affix_id": 1,
+   "property": "HPDelta",
+   "is_percent": false,
+   "base": 27.096,
+   "step": 3.387,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 5,
+   "property": "AttackAddedRatio",
+   "is_percent": true,
+   "base": 0.03456,
+   "step": 0.00432,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 8,
+   "property": "CriticalChance",
+   "is_percent": true,
+   "base": 0.02592,
+   "step": 0.00324,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 9,
+   "property": "CriticalDamage",
+   "is_percent": true,
+   "base": 0.05184,
+   "step": 0.00648,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 12,
+   "property": "BreakDamageAddedRatio",
+   "is_percent": true,
+   "base": 0.05184,
+   "step": 0.00648,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 1,
+   "property": "HPDelta",
+   "is_percent": false,
+   "base": 33.87,
+   "step": 4.23376,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 4,
+   "property": "HPAddedRatio",
+   "is_percent": true,
+   "base": 0.03456,
+   "step": 0.00432,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 10,
+   "property": "StatusProbability",
+   "is_percent": true,
+   "base": 0.03456,
+   "step": 0.00432,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 7,
+   "property": "SpeedDelta",
+   "is_percent": false,
+   "base": 2,
+   "step": 0.3,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 3,
+   "property": "DefenceDelta",
+   "is_percent": false,
+   "base": 16.935,
+   "step": 2.11688,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 2,
+   "property": "AttackDelta",
+   "is_percent": false,
+   "base": 16.935,
+   "step": 2.11688,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 11,
+   "property": "StatusResistance",
+   "is_percent": true,
+   "base": 0.03456,
+   "step": 0.00432,
+   "step_num": 2
+  },
+  {
+   "group_id": 5,
+   "affix_id": 6,
+   "property": "DefenceAddedRatio",
+   "is_percent": true,
+   "base": 0.0432,
+   "step": 0.0054,
+   "step_num": 2
+  }
+ ]
+}

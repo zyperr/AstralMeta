@@ -250,3 +250,66 @@ describe('RelicService.syncRelicsFromApi', () => {
     );
   });
 });
+
+describe('RelicService.getAffixes (R39)', () => {
+  it('lista los afijos principales y los substats con los nombres que usa el editor', async () => {
+    const { service, affixRepo, subAffixRepo } = buildService(
+      jsonResponse(setsJson),
+    );
+    const findPrincipales = vi.fn().mockResolvedValue([
+      {
+        group_id: 52,
+        affix_id: 1,
+        property: 'AttackDelta',
+        name: 'ATQ',
+        is_percent: false,
+        base: 56.448,
+        step: 19.7568,
+      },
+    ]);
+    Object.assign(affixRepo, { find: findPrincipales });
+    Object.assign(subAffixRepo, {
+      find: vi.fn().mockResolvedValue([
+        {
+          group_id: 2,
+          affix_id: 5,
+          property: 'CriticalChance',
+          name: 'Prob. CRIT',
+          is_percent: true,
+          base: 0.02592,
+          step: 0.00324,
+          step_num: 2,
+        },
+      ]),
+    });
+
+    expect(await service.getAffixes()).toEqual({
+      principales: [
+        {
+          grupo: 52,
+          afijo: 1,
+          propiedad: 'AttackDelta',
+          nombre: 'ATQ',
+          esPorcentaje: false,
+          base: 56.448,
+          paso: 19.7568,
+        },
+      ],
+      substats: [
+        {
+          grupo: 2,
+          afijo: 5,
+          propiedad: 'CriticalChance',
+          nombre: 'Prob. CRIT',
+          esPorcentaje: true,
+          base: 0.02592,
+          paso: 0.00324,
+          pasosPorMejora: 2,
+        },
+      ],
+    });
+    expect(findPrincipales).toHaveBeenCalledWith({
+      order: { group_id: 'ASC', affix_id: 'ASC' },
+    });
+  });
+});

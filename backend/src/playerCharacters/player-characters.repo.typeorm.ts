@@ -4,7 +4,10 @@ import type { EnkaCharacter } from '../enka/enka.types.js';
 import { errorCode } from '../users/utils/error-code.js';
 import { GameAccount } from './game-account.entity.js';
 import { PlayerCharacter } from './player-character.entity.js';
-import { RELIC_SLOTS } from './player-characters.constants.js';
+import {
+  RELIC_SLOTS,
+  type PlayerDataSource,
+} from './player-characters.constants.js';
 import {
   CuentaDuplicadaError,
   PlayerCharactersRepo,
@@ -44,6 +47,13 @@ class TxTypeOrm implements RepoTx {
     await this.manager.query(
       'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
       [`game_uid:${uid}`],
+    );
+  }
+
+  async bloquearPersonajes(userId: string): Promise<void> {
+    await this.manager.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      [`player_characters:${userId}`],
     );
   }
 
@@ -108,16 +118,41 @@ class TxTypeOrm implements RepoTx {
     return leerPersonaje(this.manager, userId, characterId);
   }
 
-  async reemplazarPorEnka(
+  async quitarPersonaje(userId: string, characterId: number): Promise<boolean> {
+    const resultado = await this.manager
+      .getRepository(PlayerCharacter)
+      .delete({ user_id: userId, character_id: characterId });
+    return (resultado.affected ?? 0) > 0;
+  }
+
+  reemplazarPorEnka(
     userId: string,
     personaje: EnkaCharacter,
+    ahora: Date,
+  ): Promise<void> {
+    return this.escribir(userId, personaje, 'enka', ahora);
+  }
+
+  guardarManual(
+    userId: string,
+    personaje: EnkaCharacter,
+    ahora: Date,
+  ): Promise<void> {
+    return this.escribir(userId, personaje, 'manual', ahora);
+  }
+
+  /** Una sola escritura para los dos orígenes: solo cambia `source`. */
+  private async escribir(
+    userId: string,
+    personaje: EnkaCharacter,
+    source: PlayerDataSource,
     ahora: Date,
   ): Promise<void> {
     const personajes = this.manager.getRepository(PlayerCharacter);
     const reliquias = this.manager.getRepository(PlayerRelic);
     const valores = {
       variant_id: personaje.variant_id,
-      source: 'enka' as const,
+      source,
       level: personaje.level,
       promotion: personaje.promotion,
       eidolon: personaje.eidolon,
@@ -156,7 +191,7 @@ class TxTypeOrm implements RepoTx {
           level: r.level,
           main_affix_id: r.main_affix_id,
           sub_affixes: r.sub_affixes,
-          source: 'enka' as const,
+          source,
         })),
       );
     }
@@ -193,12 +228,5 @@ export class PlayerCharactersTypeOrmRepo extends PlayerCharactersRepo {
 
   personaje(userId: string, characterId: number) {
     return leerPersonaje(this.dataSource.manager, userId, characterId);
-  }
-
-  async quitarPersonaje(userId: string, characterId: number): Promise<boolean> {
-    const resultado = await this.dataSource
-      .getRepository(PlayerCharacter)
-      .delete({ user_id: userId, character_id: characterId });
-    return (resultado.affected ?? 0) > 0;
   }
 }

@@ -77,10 +77,16 @@ interface Pendiente {
   venceEn: number;
 }
 
+/** Un conflicto en Redis: la versión de Enka y de cuándo era la versión manual con la que se comparó. */
+interface ConflictoGuardado {
+  enka: EnkaCharacter;
+  manualActualizadoEn: string;
+}
+
 interface ConflictosGuardados {
   uid: string;
   venceEn: number;
-  personajes: Record<string, EnkaCharacter>;
+  personajes: Record<string, ConflictoGuardado>;
 }
 
 const iso = (fecha: Date | null) => (fecha ? fecha.toISOString() : null);
@@ -218,10 +224,14 @@ export class GameAccountService {
           // Serializa a quienes verifican el mismo UID: gana el último y los demás se traspasan.
           await tx.bloquearUid(pendiente.uid);
           if (await tx.bloquearCuentaDe(userId)) throw cuentaYaVinculada();
+          await tx.bloquearPersonajes(userId);
 
           const anterior = await tx.cuentaPorUid(pendiente.uid);
           if (anterior) {
             await tx.borrarCuenta(anterior.id);
+            // Después de la fila de su cuenta, nunca antes: así espera a que su desvincular o
+            // sincronizar (que toman la cuenta y luego los personajes) terminen sin interbloqueo.
+            await tx.bloquearPersonajes(anterior.user_id);
             await tx.borrarPersonajesEnka(anterior.user_id);
           }
           const cuenta = await tx.crearCuenta({
@@ -295,6 +305,7 @@ export class GameAccountService {
         const actual = await tx.bloquearCuentaDe(userId);
         if (!actual) throw cuentaNoVinculada();
         if (actual.uid !== showcase.uid) throw cuentaCambio();
+        await tx.bloquearPersonajes(userId);
 
         const resultado = await aplicarPersonajes(
           tx,
@@ -328,17 +339,24 @@ export class GameAccountService {
     characterId: number,
   ): Promise<PersonajeVista> {
     const guardados = await this.leerConflictos(userId);
-    const enka = guardados?.personajes[String(characterId)];
-    if (!guardados || !enka) throw conflictoVencido();
+    const conflicto = guardados?.personajes[String(characterId)];
+    if (!guardados || !conflicto) throw conflictoVencido();
 
     const ahora = new Date();
     await this.db(() =>
       this.repo.transaccion(async (tx) => {
         const cuenta = await tx.bloquearCuentaDe(userId);
         if (!cuenta || cuenta.uid !== guardados.uid) throw conflictoVencido();
+        await tx.bloquearPersonajes(userId);
         const actual = await tx.personaje(userId, characterId);
-        if (actual?.source !== 'manual') throw conflictoVencido();
-        await tx.reemplazarPorEnka(userId, enka, ahora);
+        // Si la versión manual cambió después de comparar, esa edición no se pisa.
+        if (
+          actual?.source !== 'manual' ||
+          actual.updated_at.toISOString() !== conflicto.manualActualizadoEn
+        ) {
+          throw conflictoVencido();
+        }
+        await tx.reemplazarPorEnka(userId, conflicto.enka, ahora);
       }),
     );
 
@@ -372,6 +390,7 @@ export class GameAccountService {
       this.repo.transaccion(async (tx) => {
         const cuenta = await tx.bloquearCuentaDe(userId);
         if (cuenta) await tx.borrarCuenta(cuenta.id);
+        await tx.bloquearPersonajes(userId);
         await tx.borrarPersonajesEnka(userId);
       }),
     );
@@ -422,7 +441,17 @@ export class GameAccountService {
     ) {
       return null;
     }
-    return valor as ConflictosGuardados;
+    // Lo guardado con el formato anterior (la versión de Enka sola) cuenta como vencido.
+    const personajes = Object.fromEntries(
+      Object.entries(valor.personajes).filter(
+        ([, c]) =>
+          typeof (c as Partial<ConflictoGuardado> | null)
+            ?.manualActualizadoEn === 'string' &&
+          typeof (c as Partial<ConflictoGuardado>).enka === 'object' &&
+          (c as Partial<ConflictoGuardado>).enka !== null,
+      ),
+    ) as Record<string, ConflictoGuardado>;
+    return { uid: valor.uid, venceEn: valor.venceEn, personajes };
   }
 
   /** Reemplaza los conflictos del usuario; sin conflictos, borra los anteriores. */
@@ -440,7 +469,13 @@ export class GameAccountService {
         uid,
         venceEn: Date.now() + VIGENCIA_CONFLICTOS_SEGUNDOS * 1000,
         personajes: Object.fromEntries(
-          conflictos.map((c) => [String(c.enka.character_id), c.enka]),
+          conflictos.map((c) => [
+            String(c.enka.character_id),
+            {
+              enka: c.enka,
+              manualActualizadoEn: c.manual.updated_at.toISOString(),
+            },
+          ]),
         ),
       };
       await this.estado.guardar(

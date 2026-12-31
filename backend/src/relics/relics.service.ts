@@ -284,6 +284,35 @@ export class RelicService {
     return relic;
   }
 
+  /**
+   * Afijos posibles de las reliquias, con lo que hace falta para calcular los valores:
+   * principal = `base + paso × nivel`; substat = `base × cantidad + paso × mejoras`, y cada
+   * mejora suma de 0 a `pasosPorMejora` pasos. El editor de personajes recorre estos valores.
+   */
+  async getAffixes() {
+    const order = { group_id: 'ASC', affix_id: 'ASC' } as const;
+    const [principales, substats] = await Promise.all([
+      this.mainAffixRepository.find({ order }),
+      this.subAffixRepository.find({ order }),
+    ]);
+    const comun = (a: RelicMainAffix | RelicSubAffix) => ({
+      grupo: a.group_id,
+      afijo: a.affix_id,
+      propiedad: a.property,
+      nombre: a.name,
+      esPorcentaje: a.is_percent,
+      base: a.base,
+      paso: a.step,
+    });
+    return {
+      principales: principales.map(comun),
+      substats: substats.map((a) => ({
+        ...comun(a),
+        pasosPorMejora: a.step_num,
+      })),
+    };
+  }
+
   async getRelicById(id: number) {
     this.logger.log(`Buscando la reliquia con ID: ${id}`);
 
