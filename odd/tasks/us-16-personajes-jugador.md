@@ -1,6 +1,6 @@
 # US-16 Personajes del jugador — seguimiento ODD
 
-Rama `feat/us-16-uid-enka` desde `desarrollo`. La especificación completa (R1-R42) es `docs/specs/us-16-uid-enka.md`:
+Primer PR: `feat/us-16-uid-enka` (mergeado, PR #31). Segundo PR: `feat/us-16-editor-manual` desde `desarrollo`. La especificación completa (R1-R42) es `docs/specs/us-16-uid-enka.md`:
 leela entera antes de cualquier tarea. El usuario hace todos los commits.
 
 ## Specs
@@ -20,9 +20,9 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | T4 | Vincular, verificar y desvincular | S1 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
 | T5 | Sincronizar, conflictos y quitar personajes | S1, S2 | gentle-ai-worker | hecha | L5; commit 139a5f8 |
 | T6 | Diseño en el canvas: "Mis personajes", pestaña "Juego" y editor | S1, S3, S4 | gentle-ai-worker | hecha | Dirección 01 elegida; L7-L20; sin commit |
-| T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | hecha (falta prueba manual) | Ver L21-L22; sin commit |
-| T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | gentle-ai-verify | seguridad sin bloqueos; falta la prueba manual | Ver L22 |
-| T9 | API de carga manual con sus reglas de validación | S1, S3 | — | pendiente | — |
+| T7 | Web: vincular, sincronizar y ver personajes | S1, S2 | gentle-ai-worker | hecha | L21-L23; commits 78f2fc1, e3e549a |
+| T8 | Primer PR: revisión de seguridad independiente y prueba manual | S1 | gentle-ai-verify | hecha | L22-L23; PR #31 (9f6a916) |
+| T9 | API de carga manual con sus reglas de validación | S1, S3 | gentle-ai-worker | hecha | L25-L27; sin commit |
 | T10 | Web: editor visual y resolver conflictos | S1, S3, S4 | — | pendiente | — |
 | T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
 
@@ -111,6 +111,31 @@ Fechas en ISO. Todas: 401 sin sesión, 503 si falla la base o Redis. Los errores
 - `DELETE /game-account` → 204, también sin vínculo. `GET /player-characters` → `{ personajes: PersonajeVista[] }`.
   `DELETE /player-characters/:characterId` → 204 o 404.
 - `Conflicto = { characterId, manual: PersonajeVista, enka: PersonajeVista }`.
+- **Carga manual (T9).** `PUT /player-characters/:characterId` → 200 `{ personaje: PersonajeVista }`, tanto al agregar como al
+  editar; reemplaza el personaje entero (mismo pedido, mismo resultado), queda con `origen: 'manual'`, conserva `creadoEn` y
+  cambia `actualizadoEn`. No exige UID vinculado. 401 sin sesión. Cuerpo (solo `nivel` es obligatorio):
+  `{ nivel, ascension?, eidolon?, mejoradoId?, varianteId?, trazas?: [{ pointId, nivel }],
+  conoDeLuz?: { id, nivel, ascension?, superposicion? } | null,
+  reliquias?: [{ ranura, id, nivel, principal, substats?: [{ afijoId, cantidad, mejoras }] }] }`. `principal` es el `afijoId`;
+  el set y la rareza salen del `id` de la pieza; nunca se mandan valores calculados. Si falta: `ascension` es la menor que admite
+  el nivel, `eidolon` 0, `superposicion` 1, `mejoradoId` null, `varianteId` el `characterId`, cono y reliquias vacíos y trazas
+  solo las iniciales (nivel 1). Una forma inválida (tipo, campo de más, listas largas) la corta el `ValidationPipe` global con su
+  formato de siempre: 400 `{ statusCode, message: string[], error }`.
+- `GET /relics/affixes` (público) → `{ principales: [{ grupo, afijo, propiedad, nombre, esPorcentaje, base, paso }],
+  substats: [{ …lo mismo, pasosPorMejora }] }`. Valor principal = `base + paso × nivel`; substat = `base × cantidad + paso × mejoras`
+  y cada mejora suma de 0 a `pasosPorMejora` pasos.
+- Errores nuevos del `PUT`: 404 `{ message, codigo: 'personaje_desconocido' }` (el personaje no está en el catálogo; el
+  Trazacaminos va por su id impar) y 400 `{ message: string[], codigo: 'build_invalida', errores: [{ campo, mensaje }] }` con todos
+  los problemas juntos. `campo` usa la ranura y el id, no la posición: `nivel`, `ascension`, `eidolon`, `varianteId`, `mejoradoId`,
+  `trazas.1102202`, `conoDeLuz.id`, `conoDeLuz.ascension`, `reliquias.BODY.principal`, `reliquias.HEAD.substats.8`,
+  `reliquias.HEAD.substats` (tope de substats o de mejoras). Un rechazo no cambia nada. 503 si falla la base o el catálogo.
+- **Regla de conflicto cambiada.** `POST /game-account/conflicts/:characterId` devuelve 409 `conflicto_vencido` también si el
+  personaje manual se editó después de la comparación (cada conflicto guarda el `updated_at` de la versión manual comparada), y
+  una entrada guardada en Redis con el formato anterior cuenta como vencida. Toda transacción que escribe o borra
+  los personajes de un usuario toma su bloqueo de PostgreSQL (`pg_advisory_xact_lock`): el `PUT`, `DELETE /player-characters/:id`,
+  sincronizar, verificar (el suyo y el del dueño anterior en un traspaso), conflictos y desvincular. Va después del bloqueo del UID
+  y de la fila de la cuenta (en el traspaso, después de borrar la cuenta del dueño anterior), nunca antes: así no hay
+  interbloqueo con quien desvincula o sincroniza. Un `ascension: null` (personaje o cono) cuenta como ausente.
 - `PersonajeVista = { characterId, varianteId, origen, creadoEn, actualizadoEn, sinDatos, nombre, rareza, via, elemento,
   imagen: { icono, vista, retrato }|null, nivel, ascension, eidolon, mejoradoId, trazas: [{ pointId, nivel }],
   conoDeLuz: { id, sinDatos, nombre, rareza, via, imagen|null, nivel, ascension, superposicion }|null,
@@ -145,6 +170,89 @@ maqueta si difieren. Solo lo del primer PR: **sin** "Agregar personaje", editor 
   regresivas no van en regiones `aria-live`.
 - Crédito y enlace a Enka.Network en la lista (R26). `metadata` con `robots: noindex` en las páginas privadas.
 
+## Diseño T9 (aprobado por el usuario, L26)
+
+Cubre R27-R32. Sin migración: las tablas del primer PR ya alcanzan.
+
+### Rutas
+
+- `PUT /player-characters/:characterId` → 200 `{ personaje: PersonajeVista }`, tanto al agregar como al editar. Reemplaza el
+  personaje entero, así que repetir el mismo pedido da el mismo resultado. Exige sesión; no exige UID vinculado (R27).
+- `GET /relics/affixes` → `{ principales, substats }` con `grupo`, `afijo`, `propiedad`, `nombre`, `esPorcentaje`, `base`, `paso` y
+  `pasosPorMejora` (solo substats). Público, como el resto del catálogo. Hoy ninguna ruta expone estos datos y sin ellos
+  el editor (T10) no puede recorrer los valores posibles (R39).
+
+### Cuerpo del PUT
+
+Usa los nombres de `PersonajeVista`. Solo `nivel` es obligatorio (R28):
+
+    { nivel, ascension?, eidolon?, mejoradoId?, varianteId?,
+      trazas?: [{ pointId, nivel }],
+      conoDeLuz?: { id, nivel, ascension?, superposicion? } | null,
+      reliquias?: [{ ranura, id, nivel, principal, substats?: [{ afijoId, cantidad, mejoras }] }] }
+
+- El set y la rareza salen del `id` de la pieza, y `principal` es el `afijoId`. El cliente nunca manda valores calculados.
+- `cantidad` y `mejoras` son los de `SubstatVista`: `cantidad` incluye la aparición inicial (1 a 6) y `mejoras` son los pasos. El
+  "0 a 5" de L24 es `cantidad - 1` y solo existe en la pantalla.
+- Si falta: `ascension` es la menor que admite ese nivel; `eidolon` 0; `superposicion` 1; `mejoradoId` null; `varianteId` el
+  `characterId`; cono y reliquias vacíos; trazas, solo las iniciales.
+
+### Reglas (función pura `validarBuild(cuerpo, catalogo)`, sin base ni Nest)
+
+| Dato | Regla | Fuente |
+|---|---|---|
+| Personaje | Existe en el catálogo; si no, 404 `personaje_desconocido`. El Trazacaminos va por su id impar | catálogo |
+| `varianteId` | El mismo id o, solo en el Trazacaminos, el par siguiente | `trailblazer.ts` |
+| Nivel y ascensión | A0: 1-20, A1: 20-30, A2: 30-40 … A6: 70-80. Vale también para el cono | constante nueva: la base no lo tiene |
+| `mejoradoId` | null, o 1 si el personaje tiene nodos con prefijo `1<id>` (hoy, 10 personajes) | árbol de trazas |
+| Trazas | De ese personaje y de esa versión, sin repetir, nivel 1 a `max_level`, con el nivel y la ascensión de `levels[n-1]` alcanzados y sus `pre_points` presentes | árbol de trazas |
+| Trazas iniciales | Las de requisito 0 en nivel y ascensión y sin previas: si no llegan, se guardan en nivel 1, como las manda Enka | árbol de trazas |
+| Cono | Existe, misma `path` que el personaje, superposición 1-5 | catálogo |
+| Reliquia | Una por ranura; el `type` de la pieza es la ranura; nivel 0 a `maxLevel` (6, 9, 12 o 15 según rareza) | catálogo |
+| Stat principal | Pertenece al `mainAffixId` de **esa pieza** (hay 5 piezas de 4 estrellas con grupo propio) | catálogo |
+| Substats | Pertenecen a su `subAffixId`, sin repetir y de propiedad distinta a la principal | catálogo |
+| Mejoras | Con `total = iniciales + ⌊nivel / 3⌋` (iniciales: 4, 3, 2 y 1 para 5, 4, 3 y 2 estrellas): hasta `min(4, total)` substats, y la suma de `cantidad - 1` no pasa de `total - min(4, total)` | regla del juego |
+| Pasos | `mejoras` entre 0 y `step_num × cantidad` | catálogo |
+
+- Para comparar principal y substat se quita el sufijo `Base` del principal: el catálogo guarda `CriticalChanceBase` en uno y
+  `CriticalChance` en el otro. Comparados tal cual, se aceptaría PROB. CRIT repetida.
+- El tope de mejoras es exacto. Una pieza de 5 estrellas empieza con 3 o 4 substats y a +15 termina con 4 mejoras (empezó con 3) o
+  5 (empezó con 4): las dos existen y con cuántos empezó se deduce del total. Con 6 se rechaza.
+- Menos mejoras o substats que los del juego es una carga incompleta y se acepta (R28). El editor (T10) avisa cuántas mejoras
+  faltan, sin impedir guardar.
+- Una pieza, un cono o un afijo que todavía no está en el catálogo no se puede validar: se rechaza diciendo cuál es.
+
+### Errores
+
+400 `{ message: string[], codigo: 'build_invalida', errores: [{ campo, mensaje }] }`, con **todos** los problemas juntos: el aviso
+del editor muestra el conteo y lleva a cada uno (L18). `campo` usa la ranura y no la posición: `nivel`, `ascension`,
+`trazas.1102202`, `conoDeLuz.id`, `reliquias.BODY.principal`, `reliquias.HEAD.substats.8`. Una forma inválida (tipo equivocado,
+campo de más) la corta antes el `ValidationPipe` global con su formato de siempre; el editor no debería provocarla.
+
+### Guardado y concurrencia
+
+- `RepoTx.guardarManual(userId, personaje, ahora)`: personaje y reliquias con origen `manual`; `created_at` se conserva y
+  `updated_at` cambia (R31, R32). Comparte la escritura con `reemplazarPorEnka`; solo cambia el origen.
+- `RepoTx.bloquearPersonajes(userId)`: `pg_advisory_xact_lock` por usuario, tomado por todo lo que escribe o borra personajes (PUT,
+  DELETE, sync, `verify`, conflictos y desvincular), siempre después de los bloqueos de UID y de cuenta. En un traspaso, el del
+  dueño anterior se toma después de borrar la fila de su cuenta. Hoy un PUT simultáneo con un sync podría chocar
+  con la clave única (500) o perder la edición manual.
+- Un conflicto guarda el `updated_at` de la versión manual que se comparó. Al elegir "Usar la de Enka" tiene que ser el mismo; si
+  no, 409 `conflicto_vencido`. Hoy se pisaría una edición hecha después de la comparación.
+- El catálogo se lee y se valida antes de abrir la transacción. Sin límite de pedidos propio: hay como mucho una fila por
+  personaje del catálogo, y las listas del cuerpo tienen tope.
+
+### Pruebas
+
+- `validarBuild`: un caso por fila de la tabla, con sus bordes, y los 8 personajes de `enka-showcase.json` aceptados sin errores.
+- HTTP: agregar sin UID, editar uno de Enka (pasa a manual y conserva `creadoEn`), varios errores juntos, un rechazo no cambia
+  nada, sin sesión 401, personaje de otra cuenta intacto. `auth/rutas.spec.ts` suma la ruta.
+- Sync y conflictos: un manual no se pisa, y editar después de comparar vence el conflicto.
+- PostgreSQL real (base descartable): dos PUT simultáneos y PUT contra sync, sin 500 y sin reliquias mezcladas.
+
+Risk: items 1 (reemplaza datos guardados del jugador), 3 (cambia el guardado que usan sync y conflictos) y 4 (concurrencia): lleva
+verificador independiente.
+
 ## Log
 
 - L1 (2026-12-29): pedido original: "ya esta todo en desarrollo vamos con la especificacion". Decisiones de la entrevista en "Decisiones del usuario" de la especificación.
@@ -171,3 +279,6 @@ maqueta si difieren. Solo lo del primer PR: **sin** "Agregar personaje", editor 
 - L22 (2026-12-30): T8, gentle-ai-verify: `pass` en todos los grupos, sin defectos que bloqueen; las 13 pruebas de PostgreSQL real pasan y la migración sube y baja bien. Corregido: una firma con `<3` u otros signos ocultaba el código, y también los caracteres invisibles al pegar. Corregido en T7: el centro usa `imagen.vista` y "trazas". Aceptado sin cambio: no hay tope global de consultas a Enka (frenan el límite por UID, los 10 códigos por hora y la pausa ante un 429); si Enka falla, ese UID espera hasta un minuto. Verificación: backend 1635 y web 1590 tests, tsc 0, lint OK.
 - L23 (2026-12-30): prueba manual del usuario con su UID real: vincular, verificar (algo más de 2 min), reliquias, cono, trazas, Trazacaminos masculino, sincronizar, "ya no aparece en tu vitrina", desvincular y las flechas en el celular funcionan. Correcciones pedidas y hechas: el Trazacaminos mostraba `{NICKNAME}` (ahora "Trazacaminos (Armonía)"); "en escritorio hay suficiente espacio como para tener 2 elementos por columna" (dos columnas desde `lg`); las mejoras de un substat contaban la aparición inicial (ahora `count - 1`, "Sin mejoras" si es 0); al quitar "la ui pega un salto al principio" (el aviso ocupa el lugar de la tarjeta y el foco no mueve la pantalla, medido a 390 y 1280 px). La ayuda de Sincronizar avisa que Enka tarda unos 3 minutos. Web: 1595 tests, tsc 0, lint OK.
 - L24: regla para T9 y T10 por L23: en el editor "Cantidad de mejoras" va de 0 a 5 y no de 1 a 6, y el tope a +15 es de 5 mejoras (4 si la pieza empezó con 3 substats), no "9". Sin probar todavía: cómo responde Enka con el perfil oculto.
+- L25 (2026-12-31): pedido del usuario: "dale vamos primero con su diseño". Comprobado contra la base local (96 personajes, 174 conos, 806 piezas, 48 substats): todos los nodos de trazas traen su requisito en `levels`, y los 8 personajes de `enka-showcase.json` cumplen las reglas de nivel, trazas, cono y mejoras de "Diseño T9". Seis personajes (1014, 1015, 1508, 1509, 1514, 1515) no tienen Eidolones en el catálogo: el Eidolón se valida solo de 0 a 6.
+- L26 (2026-12-31): sobre el tope de mejoras: "si corregila porque conocemos ese limite, si te falto rellenar alguna informacion importanto o critica no olvides en preguntar". Diseño T9 corregido y aprobado; regla nueva para T10: avisar cuántas mejoras faltan sin bloquear el guardado.
+- L27 (2026-12-31): T9 hecha (gentle-ai-worker) y verificada por gentle-ai-verify: R27-R34 cumplen, 56 cuerpos mal formados sin ningún 500 y sync, verify y listar sin cambios (los tests anteriores pasan). Defecto encontrado y corregido: DELETE y el traspaso de UID borraban sin el bloqueo por usuario, y un PUT simultáneo daba 500 o 503. El orden de bloqueos del traspaso lo revisó el orquestador. Los 96 personajes del catálogo y las 10 versiones mejoradas validan con todas las trazas al máximo. Falta la prueba manual, que se hace con el editor (T10).
