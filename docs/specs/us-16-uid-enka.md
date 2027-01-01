@@ -129,7 +129,7 @@
 | `POST /game-account/conflicts/:characterId` | reemplaza por la versión de Enka (R33, R34) |
 | `DELETE /game-account` | R24 |
 | `GET /player-characters` | personajes guardados |
-| `PUT /player-characters/:characterId` | agrega o edita a mano (R27-R31) |
+| `PUT /player-characters/:characterId` | agrega o edita a mano (R27-R31). Campo opcional `versionEsperada`: el `actualizadoEn` que leyó el editor, o `null` si no estaba guardado; si ya no coincide (otra pestaña o una sincronización), 409 `{ message, codigo: 'personaje_cambiado' }` sin escribir nada. Sin el campo no se compara |
 | `DELETE /player-characters/:characterId` | R23 |
 
 ### Decisiones

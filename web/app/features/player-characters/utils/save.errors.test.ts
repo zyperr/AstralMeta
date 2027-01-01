@@ -23,7 +23,17 @@ describe("validar el cuerpo que llega del navegador (punto 7)", () => {
     expect(parsePutBody({ ...BODY, trazas: [{ pointId: 1, nivel: 1, extra: true }] })?.trazas).toEqual([{ pointId: 1, nivel: 1 }]);
   });
 
+  it("versionEsperada: la fecha o null pasan; sin el campo no se agrega (JD-B-001)", () => {
+    expect(parsePutBody({ ...BODY, versionEsperada: "2027-01-10T12:00:00.123Z" })).toEqual({ ...BODY, versionEsperada: "2027-01-10T12:00:00.123Z" });
+    expect(parsePutBody({ ...BODY, versionEsperada: null })).toEqual({ ...BODY, versionEsperada: null });
+    expect(parsePutBody(BODY)).not.toHaveProperty("versionEsperada");
+  });
+
   it.each([
+    ["versionEsperada número", { ...BODY, versionEsperada: 1 }],
+    ["versionEsperada sin hora", { ...BODY, versionEsperada: "2027-01-10" }],
+    ["versionEsperada texto", { ...BODY, versionEsperada: "ayer" }],
+    ["versionEsperada larguísima", { ...BODY, versionEsperada: `2027-01-10T12:00:00.123Z${"0".repeat(100)}` }],
     ["no es un objeto", null],
     ["es una lista", []],
     ["nivel texto", { ...BODY, nivel: "80" }],
@@ -79,6 +89,14 @@ describe("errores del guardado (PUT /player-characters/:id)", () => {
       error: "AstralMeta todavía no tiene a este personaje en su catálogo, así que no se puede guardar. No perdiste nada de lo que cargaste.",
       codigo: "personaje_desconocido",
     });
+  });
+
+  it("personaje_cambiado: cambió en otra pestaña o con una sincronización; recargar, sin perder lo editado (JD-B-001)", () => {
+    expect(fail(409, { codigo: "personaje_cambiado", message: "x" })).toEqual({
+      error: "Este personaje cambió en otra pestaña o con una sincronización. Recargá la página para ver la versión nueva; lo que editaste acá no se guardó.",
+      codigo: "personaje_cambiado",
+    });
+    expect(fail(409, { codigo: "otro" }).codigo).toBe("error_desconocido");
   });
 
   it("sesión vencida: no se redirige, el borrador sigue en pantalla", () => {

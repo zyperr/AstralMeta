@@ -20,6 +20,8 @@ export interface SaveState {
   retry: boolean;
   /** Con la sesión vencida: adónde iniciar sesión sin salir del editor (en otra pestaña). */
   loginHref: string | null;
+  /** El personaje cambió en otra pestaña o con una sincronización: recargar para ver la versión nueva. */
+  onReload?: (() => void) | null;
   issues: readonly EditorIssue[];
   /** Hay piezas que el catálogo no tiene: guardar las perdería (punto 1). */
   blocked: boolean;
@@ -75,7 +77,7 @@ export function SaveButton({ status, saving, retry, issues, onSave }: Pick<SaveB
 
 /** La barra fija de guardado del editor: avisos arriba, con alto máximo, y el botón abajo. */
 export function SaveBar(props: SaveBarProps) {
-  const { status, saving, error, retry, loginHref, issues, blocked, folded, savedHref, onSave, onGoto, onFold, issuesRef, savedRef, errorRef } = props;
+  const { status, saving, error, retry, loginHref, onReload, issues, blocked, folded, savedHref, onSave, onGoto, onFold, issuesRef, savedRef, errorRef } = props;
   const tag = STATUS_TAG[status];
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -128,6 +130,12 @@ export function SaveBar(props: SaveBarProps) {
                     <a href={loginHref} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-12 items-center font-semibold text-brass underline underline-offset-3 hover:text-ivory ${FOCUS_RING}`}>
                       Iniciar sesión en otra pestaña
                     </a>
+                  </>
+                )}
+                {onReload && (
+                  <>
+                    <br />
+                    <ReloadButton onReload={onReload} />
                   </>
                 )}
               </span>
@@ -192,7 +200,18 @@ export function SaveBar(props: SaveBarProps) {
   );
 }
 
-interface SheetNoticesProps extends Pick<SaveState, "issues" | "error" | "loginHref" | "savedHref"> {
+const LINK_BUTTON = `inline-flex min-h-12 items-center gap-1 font-semibold text-brass underline underline-offset-3 hover:text-ivory ${FOCUS_RING}`;
+
+/** "Recargar la página": pide confirmar si hay cambios, así que lo editado no se pierde sin avisar. */
+function ReloadButton({ onReload }: { onReload: () => void }) {
+  return (
+    <button type="button" onClick={onReload} className={LINK_BUTTON}>
+      Recargar la página
+    </button>
+  );
+}
+
+interface SheetNoticesProps extends Pick<SaveState, "issues" | "error" | "loginHref" | "savedHref" | "onReload"> {
   /** La ranura abierta: sus problemas se leen acá mismo. */
   slot: EditorSlotId;
   /** Cierra la hoja y muestra la lista completa en la barra. */
@@ -200,7 +219,7 @@ interface SheetNoticesProps extends Pick<SaveState, "issues" | "error" | "loginH
 }
 
 /** Los avisos de la barra, resumidos en el pie de la hoja del móvil: con la hoja abierta la barra no se ve. */
-export function SheetNotices({ slot, issues, error, loginHref, savedHref, onShowIssues }: SheetNoticesProps) {
+export function SheetNotices({ slot, issues, error, loginHref, savedHref, onReload, onShowIssues }: SheetNoticesProps) {
   if (!error && !savedHref && issues.length === 0) return null;
   const link = `inline-flex min-h-12 items-center gap-1 font-semibold text-brass underline underline-offset-3 hover:text-ivory ${FOCUS_RING}`;
   return (
@@ -213,6 +232,7 @@ export function SheetNotices({ slot, issues, error, loginHref, savedHref, onShow
               Iniciar sesión en otra pestaña
             </a>
           )}
+          {onReload && <ReloadButton onReload={onReload} />}
         </div>
       )}
       {savedHref && (

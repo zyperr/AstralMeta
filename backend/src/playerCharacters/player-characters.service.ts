@@ -3,6 +3,7 @@ import { consultarDependencia } from '../auth/dependencia.js';
 import { CatalogoJuego } from './catalogo-juego.js';
 import {
   buildInvalida,
+  personajeCambiado,
   personajeDesconocido,
   personajeNoEncontrado,
 } from './game-account.constants.js';
@@ -38,7 +39,8 @@ export class PlayerCharactersService {
 
   /**
    * R27-R32: agrega o reemplaza entero el personaje con una carga manual. Valida todo con
-   * el catálogo antes de abrir la transacción; un rechazo no escribe nada.
+   * el catálogo antes de abrir la transacción; un rechazo no escribe nada. Con
+   * `versionEsperada`, si el guardado cambió desde que se abrió el editor responde 409.
    */
   async guardar(
     userId: string,
@@ -58,6 +60,14 @@ export class PlayerCharactersService {
     const guardado = await consultarDependencia(() =>
       this.repo.transaccion(async (tx) => {
         await tx.bloquearPersonajes(userId);
+        if (cuerpo.versionEsperada !== undefined) {
+          const actual = await tx.personaje(userId, characterId);
+          if (
+            !mismaVersion(actual?.updated_at ?? null, cuerpo.versionEsperada)
+          ) {
+            throw personajeCambiado();
+          }
+        }
         await tx.guardarManual(userId, resultado.personaje, ahora);
         return await tx.personaje(userId, characterId);
       }),
@@ -76,4 +86,14 @@ export class PlayerCharactersService {
     );
     if (!borrado) throw personajeNoEncontrado();
   }
+}
+
+/**
+ * Compara con la precisión de `actualizadoEn` (milisegundos): `updated_at` se escribe siempre
+ * con un `Date` de JS y el driver de pg lo lee igual, así que uno sin cambios siempre coincide.
+ * `null` de los dos lados es "todavía no estaba guardado".
+ */
+function mismaVersion(guardado: Date | null, esperada: string | null): boolean {
+  if (guardado === null || esperada === null) return guardado === esperada;
+  return guardado.getTime() === new Date(esperada).getTime();
 }

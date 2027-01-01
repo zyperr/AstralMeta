@@ -20,6 +20,8 @@ export interface CuerpoBuild {
   trazas?: { pointId: number; nivel: number }[];
   conoDeLuz?: CuerpoCono | null;
   reliquias?: CuerpoReliquia[];
+  /** Control de versión del guardado; `validarBuild` no lo mira (lo compara `guardar`). */
+  versionEsperada?: string | null;
 }
 
 export interface CuerpoCono {

@@ -1,7 +1,10 @@
 import type { ConfirmCopy } from "../components/ConfirmDialog";
 
+/** Texto propio de una salida. Sin `description`, dice lo que se pierde según la pantalla (`LeaveCopies.lost`). */
+export type LeaveCopy = Omit<ConfirmCopy, "description"> & { description?: string };
+
 export interface LeaveOptions {
-  copy?: ConfirmCopy;
+  copy?: LeaveCopy;
   /** Para acciones que pueden fallar y dejan la pantalla abierta: confirmar no descarta. */
   keepDraft?: boolean;
 }
@@ -74,6 +77,8 @@ export interface LeaveCopies {
   leave: ConfirmCopy;
   /** Mientras se envía no se sabe si los cambios se guardan: el aviso no puede decir que se pierden. */
   busy: ConfirmCopy;
+  /** Lo que se pierde, para una salida con título propio (p. ej. cerrar sesión). Si falta, `leave.description`. */
+  lost?: string;
 }
 
 /** Los del panel de administración. */
@@ -90,9 +95,13 @@ export const PUBLISH_COPIES: LeaveCopies = {
     confirmLabel: "Salir igual",
     cancelLabel: "Seguir editando",
   },
+  lost: "Vas a perder los cambios sin publicar.",
 };
 
-/** El texto que muestra el aviso: el de la salida pedida si lo trae y, mientras se envía, la descripción de "enviando". */
+/**
+ * El texto que muestra el aviso: el de la salida pedida si lo trae (sin descripción, lo que se pierde en la
+ * pantalla registrada) y, mientras se envía, la descripción de "enviando".
+ */
 export function pickLeaveCopy({
   pending,
   busy,
@@ -102,6 +111,11 @@ export function pickLeaveCopy({
   busy: boolean;
   copies: LeaveCopies;
 }): ConfirmCopy {
-  const copy = pending?.copy ?? (busy ? copies.busy : copies.leave);
+  const own = pending?.copy;
+  const copy: ConfirmCopy = own
+    ? { ...own, description: own.description ?? copies.lost ?? copies.leave.description }
+    : busy
+      ? copies.busy
+      : copies.leave;
   return busy ? { ...copy, description: copies.busy.description } : copy;
 }

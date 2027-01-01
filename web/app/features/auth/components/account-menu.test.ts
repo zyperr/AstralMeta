@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../actions/auth.actions", () => ({ logoutAction: vi.fn() }));
 
 import { UnsavedChangesProvider } from "../../../core/components/UnsavedChanges";
-import { UserMenu } from "./AccountMenu";
+import { LOGOUT_COPY, UserMenu } from "./AccountMenu";
 
 const render = (role: "user" | "admin", username: string | null = "nadia") =>
   renderToStaticMarkup(
@@ -53,5 +53,12 @@ describe("botón de la cuenta", () => {
     expect(text(html)).not.toContain("Admin");
     expect(html).toContain("max-w-[11rem]");
     expect(html).toContain("size-[7px] shrink-0 rotate-45 bg-brass");
+  });
+});
+
+describe("aviso de cerrar sesión con cambios (JD-A-004)", () => {
+  it("no trae descripción propia: dice lo que se pierde según la pantalla (guardar o publicar)", () => {
+    expect(LOGOUT_COPY).toEqual({ title: "¿Cerrar sesión?", confirmLabel: "Cerrar sesión", cancelLabel: "Cancelar" });
+    expect(JSON.stringify(LOGOUT_COPY)).not.toContain("publicar");
   });
 });

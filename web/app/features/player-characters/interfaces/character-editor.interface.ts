@@ -120,6 +120,11 @@ export interface PutBody {
     principal: number;
     substats: { afijoId: number; cantidad: number; mejoras: number }[];
   }[];
+  /**
+   * El `actualizadoEn` que se leyó al abrir el editor, o null si no estaba guardado. Si el guardado cambió
+   * (otra pestaña, una sincronización), el servidor responde 409 `personaje_cambiado` y no escribe nada.
+   */
+  versionEsperada?: string | null;
 }
 
 /** Lo que muestra el editor del personaje guardado, si ya lo había. */

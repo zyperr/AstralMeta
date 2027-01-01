@@ -3,7 +3,7 @@ import { ASSET_BASE } from "../../../core/utils/assets";
 import type { EditorCatalog, EditorCone } from "../interfaces/character-editor.interface";
 import { characterApi } from "./__fixtures__/player-characters";
 import { toDraft } from "./character-draft";
-import { slotStatus, toEditorView } from "./editor-view";
+import { editorHeading, expectedVersion, slotStatus, toEditorView } from "./editor-view";
 import { toPlayerCharacter } from "./player-character.adapter";
 
 const catalog: EditorCatalog = {
@@ -70,5 +70,39 @@ describe("marcas de las ranuras", () => {
   it("un problema manda sobre todo lo demás", () => {
     expect(slotStatus("eidolons", base, base, [{ campo: "eidolon", mensaje: "x", slot: "eidolons" }])).toBe("bad");
     expect(slotStatus("cone", { ...base, lightCone: null }, base, [{ campo: "conoDeLuz.id", mensaje: "x", slot: "cone" }])).toBe("bad");
+  });
+});
+
+describe("encabezado del editor según lo guardado (JD-A-002, JD-A-003)", () => {
+  const saved = toPlayerCharacter(characterApi({ origen: "manual" }))!;
+
+  it("sin guardar: agregar, el aviso de que empieza al máximo y, sin cono recomendado de su vía, que arranca vacío", () => {
+    expect(editorHeading(null, null)).toEqual({
+      isNew: true,
+      eyebrow: "Agregar personaje",
+      startedEmpty: true,
+      intro: "Tocá una ranura para corregirla. Empezás con el personaje al máximo; las reliquias todavía no se pueden editar acá: se guardan tal cual las tenés.",
+    });
+    expect(editorHeading(null, 23001)).toMatchObject({ isNew: true, startedEmpty: false });
+  });
+
+  it("guardado (también recién agregado): editar, sin el aviso de build recomendada ni 'al máximo'", () => {
+    for (const recommended of [null, 23001]) {
+      expect(editorHeading(saved, recommended)).toEqual({
+        isNew: false,
+        eyebrow: "Editar personaje",
+        startedEmpty: false,
+        intro: "Tocá una ranura para corregirla. Ves lo que tenés guardado; las reliquias todavía no se pueden editar acá: se guardan tal cual las tenés.",
+      });
+    }
+  });
+});
+
+describe("versión que espera el guardado (JD-B-001)", () => {
+  it("sin guardar es null; guardado, su actualizadoEn; sin fecha no se compara", () => {
+    const saved = toPlayerCharacter(characterApi({ actualizadoEn: "2027-01-10T12:00:00.123Z" }))!;
+    expect(expectedVersion(null)).toEqual({ versionEsperada: null });
+    expect(expectedVersion(saved)).toEqual({ versionEsperada: "2027-01-10T12:00:00.123Z" });
+    expect(expectedVersion({ ...saved, updatedAt: null })).toEqual({});
   });
 });

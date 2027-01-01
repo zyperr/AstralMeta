@@ -122,9 +122,10 @@ describe("editor: sin build recomendada (R37)", () => {
     expect(out).toContain('aria-label="Cono de luz: sin cono. Vacía"');
   });
 
-  it("un cono recomendado que no está en el catálogo de su vía tampoco se usa", () => {
+  it("un cono recomendado que no está en el catálogo de su vía tampoco se usa, y también lo dice (JD-A-003)", () => {
     const out = editor({ catalog: catalog({ recommendedConeId: 99999 }) });
     expect(out).toContain('aria-label="Cono de luz: sin cono. Vacía"');
+    expect(out).toContain("todavía no tiene build recomendada en AstralMeta");
   });
 });
 
@@ -136,6 +137,14 @@ describe("editor: personaje ya guardado (R31, punto 1)", () => {
     expect(out).toContain("pasa a ser <b");
     expect(out).toContain("Enka");
     expect(out).toContain("Sin cambios");
+  });
+
+  it("no dice que empieza al máximo ni que no tiene build recomendada (JD-A-002)", () => {
+    const out = editor({ stored: stored({ origen: "manual" }), catalog: catalog({ recommendedConeId: null }) });
+    expect(out).toContain("Editar personaje");
+    expect(out).not.toContain("Empezás con el personaje al máximo");
+    expect(out).toContain("Ves lo que tenés guardado");
+    expect(out).not.toContain("todavía no tiene build recomendada");
   });
 
   it("uno a mano no avisa nada de eso", () => {
@@ -201,6 +210,14 @@ describe("barra de guardado", () => {
     expect(out).toContain("No perdiste nada");
   });
 
+  it("personaje cambiado en otra pestaña: el error con la acción de recargar (JD-B-001)", () => {
+    const error = "Este personaje cambió en otra pestaña o con una sincronización. Recargá la página para ver la versión nueva; lo que editaste acá no se guardó.";
+    const out = bar({ error, retry: true, onReload: vi.fn() });
+    expect(out).toContain(error);
+    expect(out).toMatch(/<button[^>]*min-h-12[^>]*>Recargar la página<\/button>/);
+    expect(bar({ error: "x", retry: true })).not.toContain("Recargar la página");
+  });
+
   it("guardado y sin cambios: 'Guardado' (sin poder repetir) y el enlace a Mis personajes", () => {
     const out = bar({ status: "saved", savedHref: "/mis-personajes#personaje-1102" });
     expect(out).toMatch(/aria-disabled="true"[^>]*>(?:<svg.*?<\/svg>)?Guardado/);
@@ -251,6 +268,12 @@ describe("avisos en la hoja del móvil (tapa la barra de guardado)", () => {
     expect(out).toContain('role="alert"');
     expect(out).toContain("Tu sesión venció.");
     expect(out).toContain('href="/ingresar"');
+  });
+
+  it("personaje cambiado: la acción de recargar también en la hoja (JD-B-001)", () => {
+    const out = notices({ error: "Este personaje cambió.", onReload: () => undefined });
+    expect(out).toMatch(/<button[^>]*min-h-12[^>]*>Recargar la página<\/button>/);
+    expect(notices({ error: "Este personaje cambió." })).not.toContain("Recargar la página");
   });
 
   it("guardado: el enlace a Mis personajes (L16); sin nada que avisar no ocupa lugar", () => {

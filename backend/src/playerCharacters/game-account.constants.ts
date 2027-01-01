@@ -45,6 +45,8 @@ export const MENSAJES = {
     'Esa comparación venció o ya no corresponde. Sincronizá de nuevo para verla.',
   personajeNoEncontrado: 'No tenés ese personaje guardado.',
   personajeDesconocido: 'Ese personaje todavía no está en el catálogo.',
+  personajeCambiado:
+    'Este personaje cambió desde que lo abriste. No se guardó nada: recargá para ver la versión nueva.',
 } as const;
 
 export const cuentaYaVinculada = () =>
@@ -82,6 +84,16 @@ export const personajeDesconocido = () =>
   new NotFoundException({
     message: MENSAJES.personajeDesconocido,
     codigo: 'personaje_desconocido',
+  });
+
+/**
+ * 409: el personaje guardado ya no es la versión que abrió el editor (otra pestaña o una
+ * sincronización). No se escribe nada para no pisar ese cambio.
+ */
+export const personajeCambiado = () =>
+  new ConflictException({
+    message: MENSAJES.personajeCambiado,
+    codigo: 'personaje_cambiado',
   });
 
 /** 400: la carga manual rompe reglas del juego. Lleva todos los problemas juntos (R30). */

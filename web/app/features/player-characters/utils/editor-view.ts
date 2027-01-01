@@ -86,3 +86,38 @@ export function slotStatus(slot: EditorSlotId, draft: CharacterDraft, base: Char
   if (slot !== "level" && slot !== "cone" && slot !== "traces" && slot !== "eidolons" && !draft.relics.some((r) => r.slot === slot)) return "empty";
   return changed(slot, draft, base) ? "edited" : null;
 }
+
+export interface EditorHeading {
+  /** Todavía no está guardado: ni al abrir ni después de un guardado. */
+  isNew: boolean;
+  eyebrow: string;
+  /** Sin guardar y sin cono recomendado de su vía: arranca sin cono ni reliquias y se avisa (R37). */
+  startedEmpty: boolean;
+  intro: string;
+}
+
+/**
+ * El encabezado sigue a lo guardado, no a cómo se abrió: tras agregar uno nuevo pasa a "Editar" y deja de
+ * hablar de la build recomendada (JD-A-002). `recommendedId` es el recomendado ya filtrado por su vía (JD-A-003).
+ */
+export function editorHeading(saved: PlayerCharacter | null, recommendedId: number | null): EditorHeading {
+  const isNew = saved === null;
+  const relics = "las reliquias todavía no se pueden editar acá: se guardan tal cual las tenés.";
+  return {
+    isNew,
+    eyebrow: isNew ? "Agregar personaje" : "Editar personaje",
+    startedEmpty: isNew && recommendedId === null,
+    intro: isNew
+      ? `Tocá una ranura para corregirla. Empezás con el personaje al máximo; ${relics}`
+      : `Tocá una ranura para corregirla. Ves lo que tenés guardado; ${relics}`,
+  };
+}
+
+/**
+ * Lo que el guardado espera encontrar (JD-B-001): null si todavía no estaba guardado, o el `actualizadoEn` que
+ * se leyó. Sin esa fecha no se compara (el servidor guarda como antes).
+ */
+export function expectedVersion(saved: PlayerCharacter | null): { versionEsperada?: string | null } {
+  if (saved === null) return { versionEsperada: null };
+  return saved.updatedAt ? { versionEsperada: saved.updatedAt } : {};
+}

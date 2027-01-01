@@ -159,6 +159,21 @@ describe("pickLeaveCopy: el texto del aviso de salida", () => {
     expect(busy.description).toBe("Se está guardando.");
   });
 
+  it("una salida con título propio y sin descripción (cerrar sesión) usa lo que se pierde según la pantalla (JD-A-004)", () => {
+    const logout = { title: "¿Cerrar sesión?", confirmLabel: "Cerrar sesión", cancelLabel: "Cancelar" };
+    const pending = { action: () => undefined, copy: logout, keepDraft: true };
+    const editor = pickLeaveCopy({ pending, busy: false, copies: { ...SAVE, lost: "Vas a perder los cambios sin guardar." } });
+    expect(editor).toEqual({ ...logout, description: "Vas a perder los cambios sin guardar." });
+    expect(JSON.stringify(editor)).not.toContain("publica");
+    expect(pickLeaveCopy({ pending, busy: false, copies: PUBLISH_COPIES })).toEqual({
+      ...logout,
+      description: "Vas a perder los cambios sin publicar.",
+    });
+    // Sin `lost`, la descripción de salir de esa pantalla.
+    expect(pickLeaveCopy({ pending, busy: false, copies: SAVE }).description).toBe("Los cambios se pierden.");
+    expect(pickLeaveCopy({ pending, busy: true, copies: SAVE }).description).toBe("Se está guardando.");
+  });
+
   it("una salida con texto propio manda en el título, pero mientras se envía el aviso no promete que se pierde", () => {
     const own = { title: "Otro", description: "Otra", confirmLabel: "Sí", cancelLabel: "No" };
     expect(pickLeaveCopy({ pending: { action: () => undefined, copy: own }, busy: false, copies: SAVE })).toEqual(own);

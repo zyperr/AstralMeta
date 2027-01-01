@@ -5,6 +5,7 @@ import {
   CAT,
   Entorno,
   reliquiaEnka,
+  UID,
   type Usuario,
 } from './player-characters.fake-spec.js';
 
@@ -508,6 +509,144 @@ describe('PUT /player-characters/:characterId: rechazos (R30)', () => {
 
     expect(respuesta.status).toBe(503);
     expect(e.repo.estado()).toEqual(antes);
+  });
+});
+
+describe('PUT /player-characters/:characterId: versionEsperada (JD-B-001)', () => {
+  const GUARDADO_EN = new Date('2026-02-01T00:00:00.123Z');
+  const CAMBIADO = {
+    message:
+      'Este personaje cambió desde que lo abriste. No se guardó nada: recargá para ver la versión nueva.',
+    codigo: 'personaje_cambiado',
+  };
+  const sembrarGuardado = () =>
+    e.repo.sembrar(ana.id, 'enka', {
+      character_id: CAT.personaje,
+      updated_at: GUARDADO_EN,
+    });
+
+  it('con la versión que tiene guardada, guarda', async () => {
+    sembrarGuardado();
+
+    const respuesta = await guardar(ana, CAT.personaje, {
+      nivel: 40,
+      versionEsperada: GUARDADO_EN.toISOString(),
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.personaje).toMatchObject({
+      origen: 'manual',
+      nivel: 40,
+      actualizadoEn: AHORA.toISOString(),
+    });
+    expect(e.repo.personajesGuardados[0]).toMatchObject({
+      source: 'manual',
+      level: 40,
+    });
+  });
+
+  it('null agrega uno que todavía no estaba guardado', async () => {
+    const respuesta = await guardar(ana, CAT.personaje, {
+      nivel: 20,
+      versionEsperada: null,
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(e.repo.personajesGuardados).toHaveLength(1);
+  });
+
+  it('la versión que devuelve un guardado sirve para el siguiente', async () => {
+    const primera = await guardar(ana, CAT.personaje, {
+      nivel: 20,
+      versionEsperada: null,
+    });
+    avanzar(1000);
+
+    const segunda = await guardar(ana, CAT.personaje, {
+      nivel: 30,
+      versionEsperada: primera.body.personaje.actualizadoEn,
+    });
+
+    expect(segunda.status).toBe(200);
+    expect(segunda.body.personaje.nivel).toBe(30);
+  });
+
+  it.each([
+    ['null pero ya estaba guardado', () => null],
+    ['otra fecha', () => '2026-02-01T00:00:00.124Z'],
+  ])('%s: 409 personaje_cambiado y no cambia nada', async (_caso, version) => {
+    sembrarGuardado();
+    const antes = e.instantanea();
+
+    const respuesta = await guardar(ana, CAT.personaje, {
+      nivel: 40,
+      versionEsperada: version(),
+    });
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual(CAMBIADO);
+    expect(e.instantanea()).toEqual(antes);
+  });
+
+  it('una fecha pero lo quitaron mientras tanto: 409 y no lo vuelve a crear', async () => {
+    const antes = e.instantanea();
+
+    const respuesta = await guardar(ana, CAT.personaje, {
+      nivel: 40,
+      versionEsperada: GUARDADO_EN.toISOString(),
+    });
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual(CAMBIADO);
+    expect(e.instantanea()).toEqual(antes);
+  });
+
+  it('una sincronización después de abrir el editor no se pisa', async () => {
+    await e.vincularYVerificar(ana, UID);
+    const abierto = (await e.get('/player-characters', ana)).body.personajes[0];
+    avanzar(2 * 60 * 1000);
+    expect((await e.post('/game-account/sync', ana)).status).toBe(200);
+    const antes = e.instantanea();
+
+    const respuesta = await guardar(ana, abierto.characterId, {
+      nivel: 20,
+      versionEsperada: abierto.actualizadoEn,
+    });
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual(CAMBIADO);
+    expect(e.instantanea()).toEqual(antes);
+  });
+
+  it('sin el campo guarda como antes aunque esté guardado', async () => {
+    sembrarGuardado();
+
+    const respuesta = await guardar(ana, CAT.personaje, { nivel: 40 });
+
+    expect(respuesta.status).toBe(200);
+    expect(e.repo.personajesGuardados[0].level).toBe(40);
+  });
+
+  it.each([
+    ['un texto que no es fecha', 'ayer'],
+    ['una fecha sin hora', '2026-02-01'],
+    ['un número', 1769904000123],
+    ['un texto vacío', ''],
+  ])('%s: 400 del ValidationPipe y no cambia nada', async (_caso, version) => {
+    sembrarGuardado();
+    const antes = e.instantanea();
+
+    const respuesta = await guardar(ana, CAT.personaje, {
+      nivel: 40,
+      versionEsperada: version,
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(respuesta.body.message).toEqual([
+      'versionEsperada debe ser una fecha ISO 8601 con hora, o null',
+    ]);
+    expect(respuesta.body).not.toHaveProperty('codigo');
+    expect(e.instantanea()).toEqual(antes);
   });
 });
 

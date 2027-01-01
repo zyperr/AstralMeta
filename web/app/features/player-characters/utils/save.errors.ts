@@ -14,6 +14,9 @@ const MAX_TRACES = 100;
 const MAX_RELICS = 6;
 const MAX_SUBSTATS = 6;
 const SLOTS = ["HEAD", "HAND", "BODY", "FOOT", "NECK", "OBJECT"];
+/** Como el DTO: fecha con hora (el `actualizadoEn` de la API), hasta 40 caracteres. */
+const VERSION = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+const MAX_VERSION = 40;
 
 const small = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_VALUE;
 const id = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_INT4;
@@ -35,9 +38,13 @@ function parseRelic(value: unknown): PutBody["reliquias"][number] | null {
  */
 export function parsePutBody(value: unknown): PutBody | null {
   if (!isRecord(value)) return null;
-  const { nivel, ascension, eidolon, mejoradoId, varianteId, trazas, conoDeLuz, reliquias } = value;
+  const { nivel, ascension, eidolon, mejoradoId, varianteId, trazas, conoDeLuz, reliquias, versionEsperada } = value;
   if (!small(nivel) || !small(ascension) || !small(eidolon) || !id(varianteId)) return null;
   if (!(mejoradoId === null || small(mejoradoId))) return null;
+  const hasVersion = versionEsperada !== undefined;
+  if (hasVersion && versionEsperada !== null && !(typeof versionEsperada === "string" && versionEsperada.length <= MAX_VERSION && VERSION.test(versionEsperada))) {
+    return null;
+  }
   if (!Array.isArray(trazas) || trazas.length > MAX_TRACES || !Array.isArray(reliquias) || reliquias.length > MAX_RELICS) return null;
 
   const traces = [];
@@ -56,7 +63,17 @@ export function parsePutBody(value: unknown): PutBody | null {
     if (!parsed) return null;
     relics.push(parsed);
   }
-  return { nivel, ascension, eidolon, mejoradoId, varianteId, trazas: traces, conoDeLuz: cone, reliquias: relics };
+  return {
+    nivel,
+    ascension,
+    eidolon,
+    mejoradoId,
+    varianteId,
+    trazas: traces,
+    conoDeLuz: cone,
+    reliquias: relics,
+    ...(hasVersion && { versionEsperada: versionEsperada as string | null }),
+  };
 }
 
 const MAX_PROBLEMS = 100;
@@ -113,6 +130,9 @@ export function saveFailure(res: FailedResponse): SaveFailure {
       error: "AstralMeta todavía no tiene a este personaje en su catálogo, así que no se puede guardar. No perdiste nada de lo que cargaste.",
       codigo: "personaje_desconocido",
     };
+  }
+  if (status === 409 && codigo === "personaje_cambiado") {
+    return { error: "Este personaje cambió en otra pestaña o con una sincronización. Recargá la página para ver la versión nueva; lo que editaste acá no se guardó.", codigo: "personaje_cambiado" };
   }
   if (status === 429) {
     const wait = parseRetryAfter(res.retryAfter);

@@ -7,10 +7,10 @@ import { PathGlyph } from "../../../core/components/PathGlyph";
 import { SkyOrbits } from "../../../core/components/SkyOrbits";
 import { Stars } from "../../../core/components/Stars";
 import { InfoIcon, WarnIcon } from "../../../core/components/StatusIcons";
-import { GuardedLink, useUnsavedChanges } from "../../../core/components/UnsavedChanges";
+import { GuardedLink, useLeaveGuard, useUnsavedChanges } from "../../../core/components/UnsavedChanges";
 import { useMediaQuery } from "../../../core/hooks/useMediaQuery";
 import { ELEMENTS, PATHS } from "../../../core/utils/game.meta";
-import type { LeaveCopies } from "../../../core/utils/leave-guard";
+import type { LeaveCopies, LeaveCopy } from "../../../core/utils/leave-guard";
 import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { saveCharacterAction } from "../actions/save-character.action";
@@ -19,7 +19,8 @@ import type { PlayerCharacter } from "../interfaces/player-character.interface";
 import { checkBuild, isEnhancedNode, versionNodes } from "../utils/build-rules";
 import { draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, reduceDraft, toDraft, toPutBody } from "../utils/character-draft";
 import { type EditorIssue, toIssues } from "../utils/editor-issues";
-import { slotStatus, toEditorView } from "../utils/editor-view";
+import { editorHeading, expectedVersion, slotStatus, toEditorView } from "../utils/editor-view";
+import { useRefreshWhileMounted } from "../hooks/useRefreshWhileMounted";
 import { EDITOR_SLOT_TITLE, type EditorSlotId, editorSlotSummary, neighborEditorSlot, type SlotId } from "../utils/slots";
 import { ArrowIcon, PenIcon, PlusIcon } from "./GameIcons";
 import { DESKTOP, LEFT, Portrait, RIGHT, SlotButton, SlotPanel, STRIP } from "./CharacterStage";
@@ -43,6 +44,14 @@ const SAVE_COPIES: LeaveCopies = {
     confirmLabel: "Salir igual",
     cancelLabel: "Seguir editando",
   },
+  lost: "Vas a perder los cambios sin guardar de este personaje.",
+};
+
+/** Recargar tras un `personaje_cambiado`: sin descripción, dice lo que se pierde (`SAVE_COPIES.lost`). */
+const RELOAD_COPY: LeaveCopy = {
+  title: "¿Recargar la página?",
+  confirmLabel: "Recargar",
+  cancelLabel: "Seguir editando",
 };
 
 type Action = DraftAction | { type: "reset"; to: CharacterDraft };
@@ -78,7 +87,6 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
   const hasEnhanced = useMemo(() => catalog.traces.some((t) => isEnhancedNode(characterId, t.id)), [catalog.traces, characterId]);
   const ctx = useMemo<DraftContext>(() => ({ characterId, nodes: catalog.traces }), [characterId, catalog.traces]);
   const recommendedId = cones.some((c) => c.id === catalog.recommendedConeId) ? catalog.recommendedConeId : null;
-  const isNew = stored === null;
 
   const reducer = useCallback(
     (state: EditorState, action: Action): EditorState =>
@@ -103,6 +111,10 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [changedElsewhere, setChangedElsewhere] = useState(false);
+  const { confirmLeave, allowUnload } = useLeaveGuard();
+  // Tras guardar, la lista y la vista de solo lectura no pueden mostrar lo de antes al volver (JD-A-001).
+  const { refresh } = useRefreshWhileMounted();
   const [serverIssues, setServerIssues] = useState<EditorIssue[]>([]);
   const [folded, setFolded] = useState(false);
   const focusRequest = useRef<"issues" | "saved" | "error" | null>(null);
@@ -188,10 +200,12 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
     setSaving(true);
     setSaveError(null);
     setSessionExpired(false);
+    setChangedElsewhere(false);
     const sent = draft;
     let result: Awaited<ReturnType<typeof saveCharacterAction>>;
     try {
-      result = await saveCharacterAction(characterId, toPutBody(sent));
+      // La versión que se leyó (o la del último guardado): si cambió en otra pestaña, el servidor no la pisa.
+      result = await saveCharacterAction(characterId, { ...toPutBody(sent), ...expectedVersion(saved.stored) });
     } catch {
       result = { ok: false, error: NETWORK_ERROR, codigo: "no_disponible" };
     }
@@ -201,10 +215,14 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
       setSaved({ draft: sent, stored: result.data, justSaved: true });
       setServerIssues([]);
       requestFocus("saved");
+      // Desde el cliente y solo si sigue en el editor: un refresh de la Server Action mientras se navega corta
+      // el stream y muestra error.tsx. Invalida también lo que el navegador guardó para "atrás".
+      refresh();
       return;
     }
     setSaveError(result.error);
     setSessionExpired(result.codigo === "sesion_vencida");
+    setChangedElsewhere(result.codigo === "personaje_cambiado");
     setServerIssues(toIssues(result.errors ?? []));
     setFolded(false);
     requestFocus(result.errors?.length ? "issues" : "error");
@@ -232,13 +250,25 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
   };
 
   const shownError = serverIssues.length > 0 ? null : saveError;
+  // Recargar trae la versión nueva; si hay cambios, antes pide confirmar (lo editado no se va sin avisar).
+  const reload = changedElsewhere && shownError
+    ? () =>
+        confirmLeave(
+          () => {
+            allowUnload();
+            window.location.reload();
+          },
+          { copy: RELOAD_COPY },
+        )
+    : null;
   const loginHref = sessionExpired ? `/ingresar?next=${ROUTES.misPersonajeEditar(characterId)}` : null;
   const savedHref = saved.justSaved ? `${ROUTES.misPersonajes}#personaje-${characterId}` : null;
 
   const status_of = (slot: EditorSlotId) => slotStatus(slot, draft, saved.draft, issues);
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
-  const startedEmpty = isNew && catalog.recommendedConeId === null;
+  const heading = editorHeading(saved.stored, recommendedId);
+  const { startedEmpty } = heading;
 
   const slot = (id: SlotId) => (
     <SlotButton
@@ -313,6 +343,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
               issues={issues}
               error={shownError}
               loginHref={loginHref}
+              onReload={reload}
               savedHref={status === "saved" ? savedHref : null}
               onShowIssues={showIssues}
             />
@@ -344,7 +375,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
           <div className="mx-auto w-full max-w-[40rem] min-w-0">
             <header className={`${PAGE_HEADER_CLASS} !flex-nowrap !items-start !gap-3 !pb-4`}>
               <div className="flex min-w-0 flex-col gap-2">
-                <p className="text-xs font-semibold tracking-wide text-brass uppercase">{isNew ? "Agregar personaje" : "Editar personaje"}</p>
+                <p className="text-xs font-semibold tracking-wide text-brass uppercase">{heading.eyebrow}</p>
                 <h1 className="font-display text-[clamp(1.6rem,7vw,2.2rem)] leading-[1.1] font-bold tracking-[-0.02em] break-words">
                   {character.name}
                 </h1>
@@ -396,9 +427,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
                   Este personaje todavía no tiene build recomendada en AstralMeta, así que empieza sin cono de luz ni reliquias.
                 </p>
               )}
-              <p className="text-sm leading-normal text-mute">
-                Tocá una ranura para corregirla. Empezás con el personaje al máximo; las reliquias todavía no se pueden editar acá: se guardan tal cual las tenés.
-              </p>
+              <p className="text-sm leading-normal text-mute">{heading.intro}</p>
               <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-soft" aria-label="Significado de las marcas">
                 <li className="flex items-center gap-1.5">
                   <PenIcon className="size-3.5 text-brass" />
@@ -445,6 +474,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
         error={shownError}
         retry={retry}
         loginHref={loginHref}
+        onReload={reload}
         issues={issues}
         blocked={blockers.length > 0}
         folded={folded}

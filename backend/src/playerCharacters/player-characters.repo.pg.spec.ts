@@ -595,6 +595,186 @@ describe.skipIf(!URL_PRUEBA)(
         }).toEqual(antes);
       });
 
+      it('versionEsperada: la fecha leída coincide aunque la base guarde microsegundos; una vieja da 409 sin escribir', async () => {
+        // `now()` guarda microsegundos; la vista y la comparación usan los milisegundos que lee pg.
+        await sembrarManual(ana, CAT.personaje);
+        const [{ micros }] = await ds.query(
+          `SELECT extract(microseconds FROM updated_at)::int % 1000 AS micros FROM player_characters WHERE user_id = $1`,
+          [ana],
+        );
+        const leida = (await personajes.listar(ana)).personajes[0]
+          .actualizadoEn;
+
+        const guardado = await personajes.guardar(ana, CAT.personaje, {
+          ...cuerpoA,
+          versionEsperada: leida,
+        });
+        const antes = { chars: await chars(ana), relics: await reliquias(ana) };
+        await expect(
+          personajes.guardar(ana, CAT.personaje, {
+            ...cuerpoB,
+            versionEsperada: leida,
+          }),
+        ).rejects.toMatchObject({
+          response: { codigo: 'personaje_cambiado' },
+        });
+
+        expect(typeof micros).toBe('number');
+        expect(guardado.personaje.nivel).toBe(20);
+        expect({
+          chars: await chars(ana),
+          relics: await reliquias(ana),
+        }).toEqual(antes);
+        // La fecha que devuelve un guardado sirve para el siguiente.
+        await expect(
+          personajes.guardar(ana, CAT.personaje, {
+            ...cuerpoB,
+            versionEsperada: guardado.personaje.actualizadoEn,
+          }),
+        ).resolves.toMatchObject({ personaje: { nivel: 30 } });
+      });
+
+      it.each(['.123999', '.999999', '.0005', '.000001', '.000'])(
+        'versionEsperada: un updated_at con fracción %s escrito por SQL coincide con lo que muestra la lista',
+        async (fraccion) => {
+          await sembrarManual(ana, CAT.personaje);
+          await ds.query(
+            `UPDATE player_characters SET updated_at = $2::timestamptz WHERE user_id = $1`,
+            [ana, `2026-12-31T10:20:30${fraccion}Z`],
+          );
+          const leida = (await personajes.listar(ana)).personajes[0]
+            .actualizadoEn;
+
+          await expect(
+            personajes.guardar(ana, CAT.personaje, {
+              ...cuerpoB,
+              versionEsperada: leida,
+            }),
+          ).resolves.toMatchObject({ personaje: { nivel: 30 } });
+        },
+      );
+
+      it('dos PUT simultáneos con la misma versionEsperada: uno guarda y el otro recibe 409, sin mezclar', async () => {
+        for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+          await ds.query('TRUNCATE player_characters CASCADE');
+          await sembrarManual(ana, CAT.personaje);
+          const leida = (await personajes.listar(ana)).personajes[0]
+            .actualizadoEn;
+
+          const resultados = await Promise.allSettled([
+            personajes.guardar(ana, CAT.personaje, {
+              ...cuerpoA,
+              versionEsperada: leida,
+            }),
+            personajes.guardar(ana, CAT.personaje, {
+              ...cuerpoB,
+              versionEsperada: leida,
+            }),
+          ]);
+
+          const ganadores = resultados.filter((r) => r.status === 'fulfilled');
+          const perdedores = resultados.filter((r) => r.status === 'rejected');
+          expect(ganadores).toHaveLength(1);
+          expect(perdedores).toHaveLength(1);
+          const motivo = (perdedores[0] as PromiseRejectedResult).reason;
+          expect(motivo).toMatchObject({
+            response: { codigo: 'personaje_cambiado' },
+          });
+          expect((motivo as HttpException).getStatus()).toBe(409);
+          const ganoA = resultados[0].status === 'fulfilled';
+          expect(await chars(ana)).toEqual([
+            {
+              character_id: CAT.personaje,
+              source: 'manual',
+              level: ganoA ? 20 : 30,
+            },
+          ]);
+          expect(await reliquias(ana)).toEqual([
+            ganoA
+              ? {
+                  character_id: CAT.personaje,
+                  slot: 'HEAD',
+                  source: 'manual',
+                  level: 3,
+                }
+              : {
+                  character_id: CAT.personaje,
+                  slot: 'HAND',
+                  source: 'manual',
+                  level: 6,
+                },
+          ]);
+        }
+      });
+
+      it('dos PUT simultáneos de un personaje nuevo con versionEsperada null: una sola fila y un 409', async () => {
+        for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+          await ds.query('TRUNCATE player_characters CASCADE');
+
+          const resultados = await Promise.allSettled([
+            personajes.guardar(ana, CAT.personaje, {
+              ...cuerpoA,
+              versionEsperada: null,
+            }),
+            personajes.guardar(ana, CAT.personaje, {
+              ...cuerpoB,
+              versionEsperada: null,
+            }),
+          ]);
+
+          expect(resultados.map((r) => r.status).sort()).toEqual([
+            'fulfilled',
+            'rejected',
+          ]);
+          const perdedor = resultados.find(
+            (r) => r.status === 'rejected',
+          ) as PromiseRejectedResult;
+          expect(perdedor.reason).toMatchObject({
+            response: { codigo: 'personaje_cambiado' },
+          });
+          expect((perdedor.reason as HttpException).getStatus()).toBe(409);
+          const ganoA = resultados[0].status === 'fulfilled';
+          expect(await chars(ana)).toEqual([
+            {
+              character_id: CAT.personaje,
+              source: 'manual',
+              level: ganoA ? 20 : 30,
+            },
+          ]);
+          const relics = await reliquias(ana);
+          expect(relics).toHaveLength(1);
+          expect(relics[0]).toMatchObject({ slot: ganoA ? 'HEAD' : 'HAND' });
+        }
+      });
+
+      it('una sincronización entre abrir el editor y guardar: 409 y lo de Enka queda intacto', async () => {
+        await verificar(ana, UID_A, { personajes: [], mostrados: false });
+        respuestas.set(
+          UID_A,
+          showcaseEnka(UID_A, { personajes: [personajeEnka(CAT.personaje)] }),
+        );
+        await servicio.sincronizar(ana);
+        const leida = (await personajes.listar(ana)).personajes[0]
+          .actualizadoEn;
+        // Otra pestaña sincroniza mientras el editor sigue abierto.
+        await servicio.sincronizar(ana);
+        const antes = { chars: await chars(ana), relics: await reliquias(ana) };
+
+        await expect(
+          personajes.guardar(ana, CAT.personaje, {
+            ...cuerpoB,
+            versionEsperada: leida,
+          }),
+        ).rejects.toMatchObject({
+          response: { codigo: 'personaje_cambiado' },
+        });
+
+        expect({
+          chars: await chars(ana),
+          relics: await reliquias(ana),
+        }).toEqual(antes);
+      });
+
       it('dos PUT simultáneos del mismo personaje nuevo: sin errores, una sola fila y reliquias de uno solo', async () => {
         for (let vuelta = 0; vuelta < 10; vuelta += 1) {
           await ds.query('TRUNCATE player_characters CASCADE');

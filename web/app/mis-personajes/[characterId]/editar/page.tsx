@@ -6,13 +6,12 @@ import { ServiceUnavailableError } from "../../../core/utils/service-unavailable
 import { CharacterEditor } from "../../../features/player-characters/components/CharacterEditor";
 import { loadEditorCatalog, loadEditorCones } from "../../../features/player-characters/services/editor.service";
 import { loadCharactersForEditor } from "../../../features/player-characters/services/game-account.service";
+import { parseCharacterRouteId } from "../../../features/player-characters/utils/route-id";
 
 export const metadata: Metadata = {
   title: "Editar personaje",
   robots: { index: false, follow: false },
 };
-
-const ID_PATTERN = /^\d{1,9}$/;
 
 interface PageProps {
   params: Promise<{ characterId: string }>;
@@ -24,8 +23,8 @@ interface PageProps {
  */
 export default async function EditarPersonajePage({ params }: PageProps) {
   const { characterId } = await params;
-  if (!ID_PATTERN.test(characterId)) notFound();
-  const id = Number(characterId);
+  const id = parseCharacterRouteId(characterId);
+  if (id === null) notFound();
 
   const login = `/ingresar?next=${ROUTES.misPersonajeEditar(id)}`;
   const token = await getSessionToken();

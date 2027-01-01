@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
-import type { ConfirmCopy } from "../../../core/components/ConfirmDialog";
 import { GuardedLink, useLeaveGuard } from "../../../core/components/UnsavedChanges";
 import { ROUTES } from "../../../core/utils/routes";
+import type { LeaveCopy } from "../../../core/utils/leave-guard";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { logoutAction } from "../actions/auth.actions";
 import type { SessionUser } from "../interfaces/auth.interface";
@@ -17,9 +17,9 @@ type SessionState = { status: "loading" } | { status: "ready"; user: SessionUser
 
 const CHIP = `inline-flex min-h-11 items-center rounded-xs border border-line-strong px-3.5 text-sm font-semibold text-ivory transition-colors hover:border-brass sm:min-h-10 ${FOCUS_RING}`;
 
-const LOGOUT_COPY: ConfirmCopy = {
+/** Sin descripción: el aviso dice lo que se pierde según la pantalla ("sin publicar" en el panel, "sin guardar" en el editor). */
+export const LOGOUT_COPY: LeaveCopy = {
   title: "¿Cerrar sesión?",
-  description: "Vas a perder los cambios sin publicar.",
   confirmLabel: "Cerrar sesión",
   cancelLabel: "Cancelar",
 };

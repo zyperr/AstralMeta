@@ -4,9 +4,13 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsISO8601,
   IsObject,
   IsOptional,
+  IsString,
+  Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -38,6 +42,12 @@ const idCatalogo = (campo: string): PropertyDecorator[] => [
   IsInt({ message: `${campo} debe ser un entero mayor o igual a 1` }),
   Min(1, { message: `${campo} debe ser un entero mayor o igual a 1` }),
 ];
+
+/** Fecha con hora, como `actualizadoEn` de la vista (`2027-01-10T12:00:00.000Z`). */
+const FECHA_CON_HORA =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+const MENSAJE_VERSION =
+  'versionEsperada debe ser una fecha ISO 8601 con hora, o null';
 
 const aplicar =
   (...decoradores: PropertyDecorator[]): PropertyDecorator =>
@@ -111,6 +121,17 @@ export class ReliquiaDto implements CuerpoReliquia {
 
 /** Cuerpo del `PUT /player-characters/:characterId`: solo `nivel` es obligatorio (R28). */
 export class GuardarPersonajeDto implements CuerpoBuild {
+  /**
+   * El `actualizadoEn` que leyó el editor, o `null` si todavía no estaba guardado. Si ya no
+   * coincide, responde 409 `personaje_cambiado` sin escribir. Sin el campo, no se compara.
+   */
+  @IsOptional()
+  @IsString({ message: MENSAJE_VERSION })
+  @MaxLength(40, { message: MENSAJE_VERSION })
+  @Matches(FECHA_CON_HORA, { message: MENSAJE_VERSION })
+  @IsISO8601({ strict: true }, { message: MENSAJE_VERSION })
+  versionEsperada?: string | null;
+
   @aplicar(...entero('nivel'))
   nivel: number;
 

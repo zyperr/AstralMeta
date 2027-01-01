@@ -70,6 +70,17 @@ describe("saveCharacterAction", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
+  it("reenvía versionEsperada (fecha o null) y traduce el 409 personaje_cambiado (JD-B-001)", async () => {
+    reply(200, { personaje: characterApi() });
+    await saveCharacterAction(1102, { ...BODY, versionEsperada: "2027-01-10T12:00:00.123Z" });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ ...BODY, versionEsperada: "2027-01-10T12:00:00.123Z" });
+
+    reply(409, { message: "x", codigo: "personaje_cambiado" });
+    const result = await saveCharacterAction(1102, { ...BODY, versionEsperada: null });
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body))).toEqual({ ...BODY, versionEsperada: null });
+    expect(result).toEqual({ ok: false, error: "Este personaje cambió en otra pestaña o con una sincronización. Recargá la página para ver la versión nueva; lo que editaste acá no se guardó.", codigo: "personaje_cambiado" });
+  });
+
   it("no reenvía lo que sobra en el cuerpo", async () => {
     reply(200, { personaje: characterApi() });
     await saveCharacterAction(1102, { ...BODY, origen: "enka", extra: 1 });
