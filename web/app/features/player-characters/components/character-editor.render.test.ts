@@ -1,0 +1,440 @@
+import { type ComponentProps, createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+// Solo interesa el HTML del servidor: las acciones no se ejecutan y el router no existe.
+vi.mock("../actions/save-character.action", () => ({}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/mis-personajes/1102/editar",
+}));
+
+import { UnsavedChangesProvider } from "../../../core/components/UnsavedChanges";
+import type { CharacterDraft, EditorCatalog, EditorCone, EditorTrace } from "../interfaces/character-editor.interface";
+import { characterApi, relicApi } from "../utils/__fixtures__/player-characters";
+import { initialDraft, toDraft } from "../utils/character-draft";
+import { toPlayerCharacter } from "../utils/player-character.adapter";
+import { CharacterEditor } from "./CharacterEditor";
+import { CharacterPicker } from "./CharacterPicker";
+import { ConeEditor, EidolonEditor, LevelPanel, TraceEditor, TrimNote } from "./EditorPanels";
+import { LevelField } from "./LevelField";
+import { SaveBar, SheetNotices } from "./SaveBar";
+
+const html = (element: ReactElement) => renderToStaticMarkup(element);
+const inProvider = (element: ReactElement) => html(createElement(UnsavedChangesProvider, null, element));
+
+const trace = (id: number, anchor: number, over: Partial<EditorTrace> = {}): EditorTrace => ({
+  id,
+  anchor,
+  preIds: [],
+  maxLevel: 1,
+  name: null,
+  desc: null,
+  params: [],
+  icon: null,
+  requiredPromotion: 0,
+  properties: [],
+  levels: [{ level: 0, promotion: 0 }],
+  ...over,
+});
+
+const TRACES: EditorTrace[] = [
+  trace(1102001, 1, { maxLevel: 6, levels: [0, 2, 3, 4, 5, 6].map((promotion) => ({ level: 0, promotion })) }),
+  trace(1102101, 6, { name: "Sombra nocturna", requiredPromotion: 2, levels: [{ level: 0, promotion: 2 }] }),
+  trace(1102202, 10, { preIds: [1102101], name: "Bonificación de Daño CRIT", requiredPromotion: 2, levels: [{ level: 0, promotion: 2 }] }),
+  trace(11102001, 1, { maxLevel: 6 }),
+  trace(11102101, 6, { name: "Sombra nocturna", requiredPromotion: 2, levels: [{ level: 0, promotion: 2 }] }),
+];
+
+const catalog = (over: Partial<EditorCatalog> = {}): EditorCatalog => ({
+  character: {
+    id: 1102,
+    name: "Seele",
+    path: "hunt",
+    apiPath: "Rogue",
+    element: "quantum",
+    rarity: 5,
+    icon: null,
+    portrait: null,
+    altIcon: null,
+    altPortrait: null,
+    isTrailblazer: false,
+  },
+  traces: TRACES,
+  eidolons: [{ rank: 1, name: "Cortina de sangre", desc: "x", params: [], icon: null }],
+  recommendedConeId: 23001,
+  ...over,
+});
+const CONES: EditorCone[] = [
+  { id: 23001, name: "En la noche", rarity: 5, icon: null },
+  { id: 21001, name: "Solo uno", rarity: 4, icon: null },
+];
+const stored = (over: Record<string, unknown> = {}) => toPlayerCharacter(characterApi(over))!;
+const editor = (props: Partial<Parameters<typeof CharacterEditor>[0]> = {}) =>
+  inProvider(createElement(CharacterEditor, { catalog: catalog(), cones: CONES, stored: null, savedCharacters: [], ...props }));
+
+describe("editor: personaje nuevo (R27, R37, R40)", () => {
+  const out = editor();
+
+  it("el nombre en un solo h1, agregar, el nivel a 80 y las diez ranuras con su nombre accesible", () => {
+    expect(out.match(/<h1/g)).toHaveLength(1);
+    expect(out).toContain("Seele");
+    expect(out).toContain("Agregar personaje");
+    expect(out).toContain("Nv 80");
+    expect(out).toContain("Asc. 6");
+    expect(out.match(/aria-haspopup="dialog"/g)).toHaveLength(10);
+    expect(out).toContain('aria-label="Nivel: nivel 80, ascensión 6"');
+    expect(out).toContain('aria-label="Eidolones: sin Eidolones"');
+    expect(out).toContain('aria-label="Trazas: 2 trazas activas"');
+  });
+
+  it("empieza con el cono recomendado; las reliquias vacías dicen Vacía", () => {
+    expect(out).toContain('aria-label="Cono de luz: En la noche, nivel 80, S1"');
+    expect(out).toContain('aria-label="Cabeza: vacía. Vacía"');
+    expect(out).toContain('aria-label="Cono de luz: En la noche, nivel 80, S1"');
+    expect(out).not.toContain("todavía no tiene build recomendada");
+  });
+
+  it("no insinúa que se aplicaron sets recomendados (eso es de T10b) y avisa que las reliquias no se editan", () => {
+    expect(out).not.toMatch(/set(s)? recomendad/i);
+    expect(out).not.toMatch(/reliquias recomendadas/i);
+    expect(out).toContain("las reliquias todavía no se pueden editar acá");
+  });
+
+  it("la barra de guardado: sin cambios todavía, 'Guardar personaje' activo y sin aviso de Enka", () => {
+    expect(out).toContain("Guardar personaje");
+    expect(out).toContain("Nada guardado todavía");
+    expect(out).not.toContain("viene de Enka");
+    expect(out).not.toMatch(/aria-disabled="true"[^>]*>(?:<svg.*?<\/svg>)?Guardar personaje/);
+  });
+
+  it("el texto no usa tuteo ni 'publicar' (el aviso de salida del editor dice guardar)", () => {
+    // El diálogo de salida cerrado es del proveedor; su texto "guardar" se prueba en leave-guard.test.ts.
+    expect(out.replace(/<dialog[\s\S]*?<\/dialog>/g, "")).not.toMatch(/publica/i);
+    expect(out).not.toMatch(/\bTienes\b|\bElige\b|\bToca\b/);
+  });
+});
+
+describe("editor: sin build recomendada (R37)", () => {
+  it("arranca sin cono ni reliquias y lo dice", () => {
+    const out = editor({ catalog: catalog({ recommendedConeId: null }) });
+    expect(out).toContain("todavía no tiene build recomendada en AstralMeta");
+    expect(out).toContain('aria-label="Cono de luz: sin cono. Vacía"');
+  });
+
+  it("un cono recomendado que no está en el catálogo de su vía tampoco se usa", () => {
+    const out = editor({ catalog: catalog({ recommendedConeId: 99999 }) });
+    expect(out).toContain('aria-label="Cono de luz: sin cono. Vacía"');
+  });
+});
+
+describe("editor: personaje ya guardado (R31, punto 1)", () => {
+  it("uno de Enka avisa antes de guardar que pasa a ser a mano, y muestra su origen", () => {
+    const out = editor({ stored: stored({ origen: "enka" }), cones: [{ id: 23001, name: "En la noche", rarity: 5, icon: null }] });
+    expect(out).toContain("Editar personaje");
+    expect(out).toContain("Este personaje viene de Enka");
+    expect(out).toContain("pasa a ser <b");
+    expect(out).toContain("Enka");
+    expect(out).toContain("Sin cambios");
+  });
+
+  it("uno a mano no avisa nada de eso", () => {
+    expect(editor({ stored: stored({ origen: "manual" }) })).not.toContain("viene de Enka");
+  });
+
+  it("las reliquias guardadas siguen en su ranura, sin control que pretenda editarlas", () => {
+    const out = editor({ stored: stored() });
+    expect(out).toContain('aria-label="Torso: Camisa de cazador, +15"');
+    expect(out).not.toMatch(/Cambiar el set|Quitar pieza|Copiar de otro/);
+  });
+
+  it("una pieza sin datos bloquea el guardado y lo explica, sin descartarla en silencio", () => {
+    const out = editor({ stored: stored({ reliquias: [relicApi({ sinDatos: true, nombre: null, rareza: null, icono: null, set: null })] }) });
+    expect(out).toContain("No se puede guardar todavía");
+    expect(out).toContain("Guardar el personaje las perdería");
+    expect(out).toContain("La pieza de Torso (BODY) (id 61061) todavía no está en el catálogo de AstralMeta.");
+    expect(out).toContain("Corregí esto:");
+  });
+
+  it("un cono que el catálogo de su vía no tiene se marca para corregir", () => {
+    const out = editor({ stored: stored({ conoDeLuz: { ...characterApi().conoDeLuz!, id: 99999, sinDatos: true, nombre: null, rareza: null, imagen: null } }) });
+    expect(out).toContain("No se puede guardar todavía");
+    expect(out).toContain("El cono de luz 99999 no está en el catálogo para la vía de este personaje.");
+    expect(out).toContain("Corregir");
+  });
+});
+
+describe("barra de guardado", () => {
+  const base: ComponentProps<typeof SaveBar> = {
+    status: "dirty",
+    saving: false,
+    error: null,
+    retry: false,
+    loginHref: null,
+    issues: [],
+    blocked: false,
+    folded: false,
+    savedHref: null,
+    onSave: vi.fn(),
+    onGoto: vi.fn(),
+    onFold: vi.fn(),
+    issuesRef: { current: null },
+    savedRef: { current: null },
+    errorRef: { current: null },
+  };
+  const bar = (over: Partial<ComponentProps<typeof SaveBar>> = {}) => inProvider(createElement(SaveBar, { ...base, ...over }));
+
+  it("mientras guarda, el botón queda aria-disabled y dice Guardando", () => {
+    expect(bar({ saving: true })).toMatch(/aria-disabled="true"[^>]*>(?:<span[^>]*><\/span>)?Guardando…/);
+  });
+
+  it("un error de guardado no se pierde: dice que no se perdió nada y deja reintentar", () => {
+    const out = bar({ error: "No pudimos guardar: el servicio no está disponible. No perdiste nada: probá de nuevo en unos minutos.", retry: true });
+    expect(out).toContain('role="alert"');
+    expect(out).toContain("No perdiste nada");
+    expect(out).toContain("Reintentar guardado");
+  });
+
+  it("sesión vencida: el borrador sigue ahí y se puede iniciar sesión en otra pestaña", () => {
+    const out = bar({ error: "Tu sesión venció. No perdiste nada: iniciá sesión en otra pestaña y volvé a tocar Guardar.", retry: true, loginHref: "/ingresar?next=/mis-personajes/1102/editar" });
+    expect(out).toMatch(/<a[^>]*href="\/ingresar\?next=\/mis-personajes\/1102\/editar"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>Iniciar sesión en otra pestaña/);
+    expect(out).toContain("No perdiste nada");
+  });
+
+  it("guardado y sin cambios: 'Guardado' (sin poder repetir) y el enlace a Mis personajes", () => {
+    const out = bar({ status: "saved", savedHref: "/mis-personajes#personaje-1102" });
+    expect(out).toMatch(/aria-disabled="true"[^>]*>(?:<svg.*?<\/svg>)?Guardado/);
+    expect(out).toContain("No hay cambios nuevos para guardar.");
+    expect(out).toMatch(/<a[^>]*href="\/mis-personajes#personaje-1102"[^>]*>Ver en Mis personajes/);
+    expect(out).toContain("Quedó como personaje a mano");
+  });
+
+  it("los problemas se pliegan a una línea con el conteo y 'Ver' (L18), y plegados siguen avisando", () => {
+    const issues = [
+      { campo: "nivel", mensaje: "El nivel tiene que estar entre 1 y 80.", slot: "level" as const },
+      { campo: "eidolon", mensaje: "El Eidolón va de 0 a 6.", slot: "eidolons" as const },
+    ];
+    const open = bar({ issues });
+    expect(open).toContain("No se puede guardar todavía");
+    expect(open).toContain("estas 2 cosas");
+    expect(open).toContain("El Eidolón va de 0 a 6.");
+    const folded = bar({ issues, folded: true });
+    expect(folded).toContain("2 cosas por corregir");
+    expect(folded).toMatch(/aria-expanded="false"/);
+    expect(folded).not.toContain("El Eidolón va de 0 a 6.");
+    expect(bar({ issues: issues.slice(0, 1), folded: true })).toContain("1 cosa por corregir");
+  });
+
+  it("el aviso de problemas tiene altura máxima: no tapa el editor", () => {
+    expect(bar({ error: "x" })).toContain("max-h-[38dvh]");
+  });
+});
+
+describe("avisos en la hoja del móvil (tapa la barra de guardado)", () => {
+  const notices = (over: Partial<ComponentProps<typeof SheetNotices>> = {}) =>
+    inProvider(createElement(SheetNotices, { slot: "cone", issues: [], error: null, loginHref: null, savedHref: null, onShowIssues: () => undefined, ...over }));
+
+  it("el conteo de problemas es un botón que lleva a la lista, y se lee el problema de la ranura abierta", () => {
+    const out = notices({
+      issues: [
+        { campo: "conoDeLuz.id", mensaje: "El cono no es de su vía.", slot: "cone" },
+        { campo: "nivel", mensaje: "El nivel no es válido.", slot: "level" },
+      ],
+    });
+    expect(out).toMatch(/<button[^>]*min-h-12[^>]*>[\s\S]*2 cosas por corregir[\s\S]*Ver[\s\S]*<\/button>/);
+    expect(out).toContain("El cono no es de su vía.");
+    expect(out).not.toContain("El nivel no es válido.");
+  });
+
+  it("un error de guardado y el acceso para iniciar sesión se ven sin cerrar la hoja", () => {
+    const out = notices({ error: "Tu sesión venció.", loginHref: "/ingresar" });
+    expect(out).toContain('role="alert"');
+    expect(out).toContain("Tu sesión venció.");
+    expect(out).toContain('href="/ingresar"');
+  });
+
+  it("guardado: el enlace a Mis personajes (L16); sin nada que avisar no ocupa lugar", () => {
+    expect(notices({ savedHref: "/mis-personajes#personaje-1102" })).toContain('href="/mis-personajes#personaje-1102"');
+    expect(html(createElement(SheetNotices, { slot: "cone", issues: [], error: null, loginHref: null, savedHref: null, onShowIssues: () => undefined }))).toBe("");
+  });
+});
+
+describe("paneles", () => {
+  const dispatch = vi.fn();
+  const draft = (over: Partial<CharacterDraft> = {}): CharacterDraft => ({
+    ...initialDraft({ characterId: 1102, nodes: TRACES, variantId: 1102, enhanced: false, coneId: 23001 }),
+    ...over,
+  });
+
+  it("nivel: campo escribible entre - y +, saltos a los topes y, en un nivel compartido, sin ascender o ascendido", () => {
+    const out = html(createElement(LevelPanel, { draft: draft({ level: 70, promotion: 6 }), dispatch, trailblazer: null, trimmed: [] }));
+    expect(out).toContain('aria-label="Nivel, de 1 a 80"');
+    expect(out).toContain('inputMode="numeric"');
+    expect(out).toContain('aria-label="Bajar nivel"');
+    expect(out).toContain('aria-label="Subir nivel"');
+    expect(out).toContain("Sin ascender");
+    expect(out).toContain("Ascendido");
+    for (const cap of [20, 30, 40, 50, 60, 70, 80]) expect(out).toContain(`>${cap}</button>`);
+    expect(out).not.toContain("Masculino");
+  });
+
+  it("nivel: fuera de un nivel compartido no hay elección de ascensión", () => {
+    const out = html(createElement(LevelPanel, { draft: draft(), dispatch, trailblazer: null, trimmed: [] }));
+    expect(out).not.toContain("Sin ascender");
+    expect(out).toContain("Ascensión 6");
+  });
+
+  it("nivel: el aviso de trazas recortadas va debajo de los controles, en un lugar de alto fijo", () => {
+    const out = html(createElement(LevelPanel, { draft: draft(), dispatch, trailblazer: null, trimmed: [{ pointId: 1102101, was: 1 }] }));
+    expect(out).toContain("Una traza se apagó o bajó");
+    expect(out.indexOf("Subir nivel")).toBeLessThan(out.indexOf("Una traza se apagó"));
+    expect(out).toContain("min-h-[5.5rem]");
+    expect(out).not.toMatch(/aria-live/);
+  });
+
+  it("nivel: solo el Trazacaminos elige masculino o femenino", () => {
+    const out = html(createElement(LevelPanel, { draft: draft(), dispatch, trailblazer: { characterId: 1102 }, trimmed: [] }));
+    expect(out).toContain("Masculino");
+    expect(out).toContain("Femenino");
+  });
+
+  it("el aviso de recorte no culpa al nivel de ahora: puede haberse vuelto a subir", () => {
+    const out = html(createElement(TrimNote, { changed: [{ pointId: 1, was: 1 }] }));
+    expect(out).not.toContain("de ahora no las alcanza");
+    expect(out).toContain("Todas al máximo");
+  });
+
+  it("el aviso de recorte cuenta bien en singular y plural", () => {
+    expect(html(createElement(TrimNote, { changed: [{ pointId: 1, was: 1 }, { pointId: 2, was: 1 }] }))).toContain("2 trazas se apagaron o bajaron");
+    expect(html(createElement(TrimNote, { changed: [] }))).toBe("");
+  });
+
+  it("Eidolones: seis botones, los activos marcados, con el nombre del catálogo", () => {
+    const out = html(createElement(EidolonEditor, { draft: draft({ eidolon: 2 }), dispatch, catalog: catalog(), gender: "male" }));
+    expect(out.match(/aria-pressed="true"/g)).toHaveLength(2);
+    expect(out.match(/aria-pressed="false"/g)).toHaveLength(4);
+    expect(out).toContain("Cortina de sangre");
+    expect(out).toContain("Tocá el último activo para bajarlo");
+  });
+
+  it("cono: sin cono y sin build recomendada lo dice; con una recomendada ofrece usarla", () => {
+    const cone = { id: 0, noData: false, name: null, rarity: null, icon: null, level: 80, promotion: 6, superimposition: 1 };
+    const none = html(createElement(ConeEditor, { draft: draft({ lightCone: null }), dispatch, cone: null, cones: CONES, recommendedId: null, startedEmpty: true, pathLabel: "Cacería" }));
+    expect(none).toContain("todavía no tiene build recomendada en AstralMeta");
+    expect(none).not.toContain("Usar el recomendado");
+    const withRec = html(createElement(ConeEditor, { draft: draft({ lightCone: null }), dispatch, cone: null, cones: CONES, recommendedId: 23001, startedEmpty: false, pathLabel: "Cacería" }));
+    expect(withRec).toContain("Usar el recomendado: En la noche");
+    expect(cone.id).toBe(0);
+  });
+
+  it("cono: nivel escribible, ascensión, superposición S1 a S5, cambiar y quitar", () => {
+    const draftWith = draft({ lightCone: { id: 21001, level: 20, promotion: 1, superimposition: 3 } });
+    const out = html(
+      createElement(ConeEditor, {
+        draft: draftWith,
+        dispatch,
+        cone: { id: 21001, noData: false, name: "Solo uno", rarity: 4, icon: null, level: 20, promotion: 1, superimposition: 3 },
+        cones: CONES,
+        recommendedId: 23001,
+        startedEmpty: false,
+        pathLabel: "Cacería",
+      }),
+    );
+    expect(out).toContain("Solo uno");
+    expect(out).toContain('aria-label="Nivel del cono, de 1 a 80"');
+    expect(out).toContain("Sin ascender");
+    for (const n of [1, 2, 3, 4, 5]) expect(out).toContain(`>S${n}</button>`);
+    expect(out).toContain("Cambiar");
+    expect(out).toContain("Quitar cono");
+    expect(out).toContain("Restaurar recomendado");
+  });
+
+  it("cono sin datos: no se puede guardar así y se dice, sin inventar el nombre", () => {
+    const out = html(
+      createElement(ConeEditor, {
+        draft: draft({ lightCone: { id: 999, level: 80, promotion: 6, superimposition: 1 } }),
+        dispatch,
+        cone: { id: 999, noData: true, name: null, rarity: null, icon: null, level: 80, promotion: 6, superimposition: 1 },
+        cones: CONES,
+        recommendedId: null,
+        startedEmpty: false,
+        pathLabel: "Cacería",
+      }),
+    );
+    expect(out).toContain("Sin datos todavía");
+    expect(out).toContain("no tiene este cono de luz (id 999)");
+  });
+
+  it("trazas: aviso de alto fijo arriba, 'Todas al máximo', y la versión mejorada solo si el personaje la tiene", () => {
+    const withEnhanced = html(createElement(TraceEditor, { draft: draft(), dispatch, catalog: catalog(), gender: "male", name: "Seele", trimmed: [] }));
+    expect(withEnhanced).toContain("Todas al máximo");
+    expect(withEnhanced).toContain("Versión mejorada");
+    expect(withEnhanced).toContain("min-h-[5.5rem]");
+    expect(withEnhanced).toContain("Tocá una para encenderla o apagarla.");
+    const without = html(
+      createElement(TraceEditor, { draft: draft(), dispatch, catalog: catalog({ traces: TRACES.filter((t) => t.id < 10_000_000) }), gender: "male", name: "Seele", trimmed: [] }),
+    );
+    expect(without).not.toContain("Versión mejorada");
+  });
+
+  it("trazas: el aviso de recorte ocupa el mismo lugar que la ayuda", () => {
+    const out = html(createElement(TraceEditor, { draft: draft(), dispatch, catalog: catalog(), gender: "male", name: "Seele", trimmed: [{ pointId: 1102101, was: 1 }] }));
+    expect(out).toContain("Una traza se apagó o bajó");
+    expect(out).not.toContain("Todas arrancan al máximo");
+  });
+
+  it("campo numérico: valor, rango en el nombre accesible y botones de 48 px", () => {
+    const out = html(createElement(LevelField, { label: "Nivel de la pieza", value: 15, min: 0, max: 15, prefix: "+", onCommit: vi.fn() }));
+    expect(out).toContain('value="15"');
+    expect(out).toContain('aria-label="Nivel de la pieza, de 0 a 15"');
+    expect(out.match(/size-12/g)).toHaveLength(2);
+    expect(out).toContain('aria-disabled="true"');
+  });
+
+  it("el borrador de un personaje guardado alcanza para armar el editor", () => {
+    expect(toDraft(stored()).lightCone).toMatchObject({ id: 23001 });
+  });
+});
+
+describe("selector de personajes (R36, R27)", () => {
+  const list = [
+    { id: 1102, name: "Seele", rarity: 5, element: "quantum" as const, path: "hunt" as const, icon: null },
+    { id: 1101, name: "Bronya", rarity: 5, element: "wind" as const, path: "harmony" as const, icon: null },
+    { id: 1001, name: "Hook", rarity: 4, element: "fire" as const, path: "destruction" as const, icon: null },
+  ];
+  const picker = (filters = {}) =>
+    html(createElement(CharacterPicker, { characters: list, ownedIds: [1102], initialFilters: { query: "", path: null, element: null, rarity: null, ...filters } }));
+
+  it("un h1, los tres filtros con conteos, el total y una barra propia desactivada hasta elegir", () => {
+    const out = picker();
+    expect(out.match(/<h1/g)).toHaveLength(1);
+    expect(out).toContain("Elegí un personaje");
+    expect(out).toContain('aria-label="Filtrar por vía"');
+    expect(out).toContain('aria-label="Filtrar por elemento"');
+    expect(out).toContain('aria-label="Filtrar por rareza"');
+    expect(out).toContain("3 personajes");
+    expect(out).toContain("Todavía no elegiste ninguno.");
+    expect(out).toMatch(/aria-disabled="true"[^>]*>Elegí un personaje/);
+    expect(out).toContain("fixed inset-x-0 bottom-0");
+  });
+
+  it("el que ya se tiene lo dice en su nombre accesible", () => {
+    const out = picker();
+    expect(out).toContain('aria-label="Seele, 5 estrellas, Cacería, Cuántico, ya guardado"');
+    expect(out).toContain('aria-label="Hook, 4 estrellas, Destrucción, Fuego"');
+    // El texto también lo dice, no solo el ícono (R27).
+    expect(out.match(/Ya lo tenés/g)).toHaveLength(1);
+  });
+
+  it("los filtros de la URL se aplican y dicen cuántos quedan", () => {
+    const out = picker({ rarity: 4 });
+    expect(out).toContain("1 personaje con estos filtros");
+    expect(out).toContain("Restablecer filtros");
+    expect(out).not.toContain("Seele, 5");
+  });
+
+  it("sin coincidencias: estado vacío diseñado", () => {
+    const out = picker({ path: "hunt", rarity: 4 });
+    expect(out).toContain("Ningún personaje cumple esos filtros.");
+  });
+});

@@ -142,13 +142,13 @@ function toLightCone(value: unknown): PlayerLightCone | null | undefined {
 
 /** Una vía o elemento desconocido no descarta al personaje: queda sin su insignia. */
 /** El Trazacaminos llega con el marcador `{NICKNAME}`: se nombra con su vía, porque hay uno por vía. */
-function characterName(name: string | null, path: PathId | null): string | null {
+export function characterName(name: string | null, path: PathId | null): string | null {
   if (name === null) return null;
   const shown = displayName(name);
   return shown !== name && path ? `${shown} (${PATHS[path].label})` : shown;
 }
 
-function lookup<T extends string>(table: Record<string, T>, value: string | null, what: string): T | null {
+export function lookup<T extends string>(table: Record<string, T>, value: string | null, what: string): T | null {
   if (value === null) return null;
   const found = Object.hasOwn(table, value) ? table[value] : undefined;
   if (!found) console.warn(`${what} desconocido en /player-characters: ${value}`);
@@ -216,6 +216,19 @@ export function toPlayerCharacter(value: unknown): PlayerCharacter | null {
     lightCone,
     relics: relics as PlayerRelic[],
   };
+}
+
+/**
+ * ¿Está guardado pero no se puede leer? El editor lo abriría como nuevo y, como guardar reemplaza todo, perdería
+ * sus reliquias. Uno sin id legible podría ser cualquiera, así que también cuenta.
+ */
+export function hasUnreadableCharacter(body: unknown, characterId: number): boolean {
+  if (!isRecord(body) || !Array.isArray(body.personajes)) return false;
+  return body.personajes.some((item) => {
+    if (toPlayerCharacter(item)) return false;
+    const id = isRecord(item) ? item.characterId : undefined;
+    return !intIn(id, 1, Number.MAX_SAFE_INTEGER) || id === characterId;
+  });
 }
 
 /** GET /player-characters → `{ personajes }`. Los malformados se omiten; un cuerpo desconocido da null. */

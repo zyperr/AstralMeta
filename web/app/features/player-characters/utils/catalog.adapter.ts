@@ -17,7 +17,7 @@ const numbers = (value: unknown): number[] =>
 /** Dígitos finales del id de un nodo del árbol tras el prefijo del personaje. */
 const NODE_ID_DIGITS = 3;
 
-function toTrace(value: unknown): CatalogTrace | null {
+export function toTrace(value: unknown): CatalogTrace | null {
   if (!isRecord(value) || !int(value.id) || typeof value.anchor !== "string") return null;
   const match = /^Point(\d+)$/.exec(value.anchor);
   if (!match) {
@@ -42,11 +42,17 @@ function toTrace(value: unknown): CatalogTrace | null {
     params: Array.isArray(value.params) ? numbers(value.params[0]) : [],
     icon: assetUrl(typeof value.icon === "string" ? value.icon : null),
     requiredPromotion: int(first.promotion) ? first.promotion : 0,
+    levels: Array.isArray(value.levels)
+      ? value.levels.map((l) => ({
+          level: isRecord(l) && int(l.level) ? l.level : 0,
+          promotion: isRecord(l) && int(l.promotion) ? l.promotion : 0,
+        }))
+      : [],
     properties,
   };
 }
 
-function toEidolon(value: unknown): CatalogEidolon | null {
+export function toEidolon(value: unknown): CatalogEidolon | null {
   if (!isRecord(value) || !int(value.rank) || value.rank < 1 || value.rank > 6) return null;
   const name = text(value.name);
   const desc = text(value.desc);

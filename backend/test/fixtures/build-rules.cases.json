@@ -1,0 +1,1063 @@
+{
+  "descripcion": "Casos compartidos de las reglas de \"Diseño T9\": backend/src/playerCharacters/validar-build.ts y web/app/features/player-characters/utils/build-rules.ts. Un cambio de regla se hace en los dos lados y en este archivo.",
+  "catalogo": {
+    "personajes": {
+      "1001": {
+        "name": "Caso uno",
+        "path": "Warrior",
+        "altIcon": null
+      },
+      "1002": {
+        "name": "Caso dos",
+        "path": "Mage",
+        "altIcon": null
+      },
+      "8001": {
+        "name": "{NICKNAME}",
+        "path": "Knight",
+        "altIcon": "alt.png"
+      }
+    },
+    "conos": {
+      "20001": "Warrior",
+      "20002": "Mage",
+      "20003": "Knight"
+    },
+    "arboles": {
+      "1001": [
+        {
+          "id": 1001001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        },
+        {
+          "id": 1001002,
+          "max_level": 10,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 1
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        },
+        {
+          "id": 1001007,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            }
+          ]
+        },
+        {
+          "id": 1001101,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 2
+            }
+          ]
+        },
+        {
+          "id": 1001102,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 4
+            }
+          ]
+        },
+        {
+          "id": 1001201,
+          "max_level": 1,
+          "pre_points": [
+            1001101
+          ],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 2
+            }
+          ]
+        },
+        {
+          "id": 1001202,
+          "max_level": 1,
+          "pre_points": [
+            1001201
+          ],
+          "levels": [
+            {
+              "level": 75,
+              "promotion": 0
+            }
+          ]
+        },
+        {
+          "id": 1001203,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 1,
+              "promotion": 0
+            }
+          ]
+        },
+        {
+          "id": 11001001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        },
+        {
+          "id": 11001101,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 2
+            }
+          ]
+        },
+        {
+          "id": 11001201,
+          "max_level": 1,
+          "pre_points": [
+            11001101
+          ],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 3
+            }
+          ]
+        }
+      ],
+      "1002": [
+        {
+          "id": 1002001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        }
+      ],
+      "8001": [
+        {
+          "id": 8001001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "casos": [
+    {
+      "nombre": "todo al máximo a nivel 80",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 10
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001102,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001202,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001203,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 10
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001102,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001202,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001203,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 21 sin trazas: se agregan las iniciales",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 21,
+        "ascension": 1
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 20 con ascensión 0 es válido (nivel compartido)",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 0
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 20 con ascensión 1 es válido (nivel compartido)",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 1
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 20 con ascensión 2",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 2
+      },
+      "esperado": {
+        "campos": [
+          "ascension"
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 81",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 81,
+        "ascension": 6
+      },
+      "esperado": {
+        "campos": [
+          "nivel"
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 0",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 0,
+        "ascension": 6
+      },
+      "esperado": {
+        "campos": [
+          "nivel"
+        ]
+      }
+    },
+    {
+      "nombre": "ascensión 7",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 7
+      },
+      "esperado": {
+        "campos": [
+          "ascension"
+        ]
+      }
+    },
+    {
+      "nombre": "Eidolón 6 es el máximo",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "eidolon": 6
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Eidolón 7",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "eidolon": 7
+      },
+      "esperado": {
+        "campos": [
+          "eidolon"
+        ]
+      }
+    },
+    {
+      "nombre": "versión mejorada con sus nodos",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "mejoradoId": 1,
+        "trazas": [
+          {
+            "pointId": 11001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 11001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 11001201,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 11001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 11001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 11001201,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "mejoradoId 2",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "mejoradoId": 2
+      },
+      "esperado": {
+        "campos": [
+          "mejoradoId"
+        ]
+      }
+    },
+    {
+      "nombre": "mejoradoId 1 en un personaje sin versión mejorada",
+      "personaje": 1002,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "mejoradoId": 1
+      },
+      "esperado": {
+        "campos": [
+          "mejoradoId"
+        ]
+      }
+    },
+    {
+      "nombre": "traza de la versión mejorada sin pedirla",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 11001001,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.11001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza que no es del personaje",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 999,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.999"
+        ]
+      }
+    },
+    {
+      "nombre": "traza repetida",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001001,
+            "nivel": 2
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza en nivel 0",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 0
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza sobre su nivel máximo",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 7
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza que pide una ascensión que no se alcanzó",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 40,
+        "ascension": 2,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 6
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza que pide un nivel de personaje que no se alcanzó",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 70,
+        "ascension": 5,
+        "trazas": [
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001202,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001202"
+        ]
+      }
+    },
+    {
+      "nombre": "traza sin su previa",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001201"
+        ]
+      }
+    },
+    {
+      "nombre": "traza con su previa",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "cono de su vía",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 5
+        }
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "cono de otra vía",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20002,
+          "nivel": 80,
+          "ascension": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.id"
+        ]
+      }
+    },
+    {
+      "nombre": "cono que no está en el catálogo",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 29999,
+          "nivel": 80,
+          "ascension": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.id"
+        ]
+      }
+    },
+    {
+      "nombre": "superposición 6",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.superposicion"
+        ]
+      }
+    },
+    {
+      "nombre": "superposición 0",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 0
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.superposicion"
+        ]
+      }
+    },
+    {
+      "nombre": "cono nivel 20 con ascensión 2",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 20,
+          "ascension": 2
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.ascension"
+        ]
+      }
+    },
+    {
+      "nombre": "cono nivel 20 con ascensión 1",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 20,
+          "ascension": 1
+        }
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "cono nivel 81",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 81,
+          "ascension": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.nivel"
+        ]
+      }
+    },
+    {
+      "nombre": "Trazacaminos con la variante par",
+      "personaje": 8001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "varianteId": 8002
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 8001001,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Trazacaminos con una variante que no es suya",
+      "personaje": 8001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "varianteId": 8003
+      },
+      "esperado": {
+        "campos": [
+          "varianteId"
+        ]
+      }
+    },
+    {
+      "nombre": "variante par en un personaje que no es el Trazacaminos",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "varianteId": 1002
+      },
+      "esperado": {
+        "campos": [
+          "varianteId"
+        ]
+      }
+    },
+    {
+      "nombre": "varios problemas juntos",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 2,
+        "eidolon": 9,
+        "conoDeLuz": {
+          "id": 20002,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 9
+        }
+      },
+      "esperado": {
+        "campos": [
+          "ascension",
+          "conoDeLuz.id",
+          "conoDeLuz.superposicion",
+          "eidolon"
+        ]
+      }
+    }
+  ]
+}

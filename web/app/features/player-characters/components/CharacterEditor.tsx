@@ -1,0 +1,502 @@
+"use client";
+
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from "react";
+import { ModalDialog } from "../../../core/components/ModalDialog";
+import { PAGE_HEADER_CLASS } from "../../../core/components/filters/PageHeader";
+import { PathGlyph } from "../../../core/components/PathGlyph";
+import { SkyOrbits } from "../../../core/components/SkyOrbits";
+import { Stars } from "../../../core/components/Stars";
+import { InfoIcon, WarnIcon } from "../../../core/components/StatusIcons";
+import { GuardedLink, useUnsavedChanges } from "../../../core/components/UnsavedChanges";
+import { useMediaQuery } from "../../../core/hooks/useMediaQuery";
+import { ELEMENTS, PATHS } from "../../../core/utils/game.meta";
+import type { LeaveCopies } from "../../../core/utils/leave-guard";
+import { ROUTES } from "../../../core/utils/routes";
+import { FOCUS_RING } from "../../../core/utils/ui";
+import { saveCharacterAction } from "../actions/save-character.action";
+import type { CharacterDraft, DraftAction, DraftContext, EditorCatalog, EditorCone, EditorState } from "../interfaces/character-editor.interface";
+import type { PlayerCharacter } from "../interfaces/player-character.interface";
+import { checkBuild, isEnhancedNode, versionNodes } from "../utils/build-rules";
+import { draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, reduceDraft, toDraft, toPutBody } from "../utils/character-draft";
+import { type EditorIssue, toIssues } from "../utils/editor-issues";
+import { slotStatus, toEditorView } from "../utils/editor-view";
+import { EDITOR_SLOT_TITLE, type EditorSlotId, editorSlotSummary, neighborEditorSlot, type SlotId } from "../utils/slots";
+import { ArrowIcon, PenIcon, PlusIcon } from "./GameIcons";
+import { DESKTOP, LEFT, Portrait, RIGHT, SlotButton, SlotPanel, STRIP } from "./CharacterStage";
+import { ConeEditor, EidolonEditor, LevelPanel, TraceEditor } from "./EditorPanels";
+import { EnkaCredit } from "./EnkaCredit";
+import { SaveBar, SaveButton, SaveFooter, type SaveStatus, SheetNotices } from "./SaveBar";
+import { RelicPanel } from "./SlotPanels";
+import { SourceTag } from "./SourceTag";
+
+/** El aviso al salir con cambios dice "guardar", no "publicar" como el del panel de administración. */
+const SAVE_COPIES: LeaveCopies = {
+  leave: {
+    title: "¿Salir sin guardar?",
+    description: "Tenés cambios sin guardar en este personaje. Si salís ahora, se pierden.",
+    confirmLabel: "Salir sin guardar",
+    cancelLabel: "Seguir editando",
+  },
+  busy: {
+    title: "¿Salir mientras se guarda?",
+    description: "Se está guardando. Si salís ahora, puede que se guarde o no.",
+    confirmLabel: "Salir igual",
+    cancelLabel: "Seguir editando",
+  },
+};
+
+type Action = DraftAction | { type: "reset"; to: CharacterDraft };
+
+interface CharacterEditorProps {
+  catalog: EditorCatalog;
+  /** Solo los conos de la vía del personaje. */
+  cones: EditorCone[];
+  /** El personaje guardado, si ya lo tenía; si no, se agrega. */
+  stored: PlayerCharacter | null;
+  /** Otros personajes guardados: de ahí sale el sexo por defecto del Trazacaminos. */
+  savedCharacters: PlayerCharacter[];
+}
+
+interface SavedRef {
+  draft: CharacterDraft;
+  stored: PlayerCharacter | null;
+  /** Recién guardado y sin cambios desde entonces. */
+  justSaved: boolean;
+}
+
+const EDITOR_STRIP: SlotId[] = STRIP;
+const NETWORK_ERROR = "No pudimos guardar. No perdiste nada: probá de nuevo en unos minutos.";
+
+/**
+ * Editor de un personaje (T10a, R27-R28, R35, R37-R40): el personaje al centro y sus ranuras alrededor. Tocar
+ * una abre su panel sin salir del editor. El borrador vive acá, aparte de las props: un refresco del servidor no
+ * lo pisa. Las reliquias van tal cual se guardaron (T10b las edita sobre el mismo borrador).
+ */
+export function CharacterEditor({ catalog, cones, stored, savedCharacters }: CharacterEditorProps) {
+  const { character } = catalog;
+  const characterId = character.id;
+  const hasEnhanced = useMemo(() => catalog.traces.some((t) => isEnhancedNode(characterId, t.id)), [catalog.traces, characterId]);
+  const ctx = useMemo<DraftContext>(() => ({ characterId, nodes: catalog.traces }), [characterId, catalog.traces]);
+  const recommendedId = cones.some((c) => c.id === catalog.recommendedConeId) ? catalog.recommendedConeId : null;
+  const isNew = stored === null;
+
+  const reducer = useCallback(
+    (state: EditorState, action: Action): EditorState =>
+      action.type === "reset" ? { draft: action.to, trimmed: [] } : reduceDraft(state, action, ctx),
+    [ctx],
+  );
+  const [state, dispatch] = useReducer(reducer, undefined, (): EditorState => ({
+    draft: stored
+      ? toDraft(stored)
+      : initialDraft({
+          ...ctx,
+          variantId: character.isTrailblazer ? draftDefaultVariant(characterId, savedCharacters) : characterId,
+          enhanced: hasEnhanced,
+          coneId: recommendedId,
+        }),
+    trimmed: [],
+  }));
+  const { draft } = state;
+  const [saved, setSaved] = useState<SavedRef>(() => ({ draft: state.draft, stored, justSaved: false }));
+
+  const [open, setOpen] = useState<EditorSlotId | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [serverIssues, setServerIssues] = useState<EditorIssue[]>([]);
+  const [folded, setFolded] = useState(false);
+  const focusRequest = useRef<"issues" | "saved" | "error" | null>(null);
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+
+  const desktop = useMediaQuery(DESKTOP);
+  const slotRefs = useRef<Partial<Record<EditorSlotId, HTMLButtonElement | null>>>({});
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const panelHeadingRef = useRef<HTMLHeadingElement>(null);
+  const issuesRef = useRef<HTMLDivElement>(null);
+  const savedRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const inFlight = useRef(false);
+  const titleId = useId();
+
+  const view = useMemo(() => toEditorView({ draft, catalog, cones, stored: saved.stored }), [draft, catalog, cones, saved.stored]);
+  const nodes = useMemo(() => versionNodes(catalog.traces, characterId, draft.enhancedId !== null), [catalog.traces, characterId, draft.enhancedId]);
+
+  const localProblems = checkBuild({
+    characterId,
+    variantId: draft.variantId,
+    isTrailblazer: character.isTrailblazer,
+    level: draft.level,
+    promotion: draft.promotion,
+    eidolon: draft.eidolon,
+    enhancedId: draft.enhancedId,
+    traces: draft.traces,
+    cone: draft.lightCone,
+    nodes: catalog.traces,
+    coneIds: new Set(cones.map((c) => c.id)),
+  });
+  const blockers = draftBlockers(draft);
+  // Lo que se puede comprobar acá frena el guardado; lo que dijo el servidor se muestra, pero guardar reintenta.
+  const blocking = toIssues([...blockers, ...localProblems]);
+  const issues = toIssues([...blockers, ...localProblems, ...serverIssues]);
+  const dirty = isDraftDirty(draft, saved.draft);
+  const trimmed = pendingTrim(state, nodes);
+
+  const retry = saveError !== null || serverIssues.length > 0;
+  const status: SaveStatus = dirty ? "dirty" : saved.justSaved ? "saved" : saved.stored ? "clean" : "new";
+  const becomesManual = saved.stored?.source === "enka";
+
+  const discard = useCallback(() => dispatch({ type: "reset", to: saved.draft }), [saved.draft]);
+  useUnsavedChanges(dirty, discard, saving, SAVE_COPIES);
+
+  // Un cambio invalida lo que el servidor dijo de la versión anterior y el "guardado".
+  const edit = useCallback((action: DraftAction) => {
+    setServerIssues([]);
+    setSaveError(null);
+    setSaved((current) => (current.justSaved ? { ...current, justSaved: false } : current));
+    dispatch(action);
+  }, []);
+
+  // El foco vuelve a la ranura que quedó abierta (con las flechas puede ser otra que la que se tocó).
+  useEffect(() => {
+    if (open) restoreRef.current = slotRefs.current[open] ?? null;
+  }, [open]);
+  useEffect(() => {
+    if (open && desktop) panelHeadingRef.current?.focus();
+  }, [open, desktop]);
+
+  // El foco pasa al aviso recién mostrado (guardado, error o problemas), cuando ya está en pantalla.
+  useEffect(() => {
+    const kind = focusRequest.current;
+    if (!kind) return;
+    focusRequest.current = null;
+    ({ issues: issuesRef, saved: savedRef, error: errorRef })[kind].current?.focus({ preventScroll: true });
+  });
+  const requestFocus = (kind: "issues" | "saved" | "error") => {
+    focusRequest.current = kind;
+    rerender();
+  };
+
+  const close = () => {
+    const slot = open;
+    setOpen(null);
+    if (slot && desktop) slotRefs.current[slot]?.focus();
+  };
+
+  async function send() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
+    setSaveError(null);
+    setSessionExpired(false);
+    const sent = draft;
+    let result: Awaited<ReturnType<typeof saveCharacterAction>>;
+    try {
+      result = await saveCharacterAction(characterId, toPutBody(sent));
+    } catch {
+      result = { ok: false, error: NETWORK_ERROR, codigo: "no_disponible" };
+    }
+    inFlight.current = false;
+    setSaving(false);
+    if (result.ok) {
+      setSaved({ draft: sent, stored: result.data, justSaved: true });
+      setServerIssues([]);
+      requestFocus("saved");
+      return;
+    }
+    setSaveError(result.error);
+    setSessionExpired(result.codigo === "sesion_vencida");
+    setServerIssues(toIssues(result.errors ?? []));
+    setFolded(false);
+    requestFocus(result.errors?.length ? "issues" : "error");
+  }
+
+  function onSave() {
+    if (blocking.length > 0) {
+      setFolded(false);
+      requestFocus("issues");
+      return;
+    }
+    void send();
+  }
+
+  const goto = (issue: EditorIssue) => {
+    setFolded(true);
+    setOpen(issue.slot);
+  };
+
+  /** Desde la hoja del móvil: la cierra y lleva el foco a la lista completa, en la barra. */
+  const showIssues = () => {
+    setOpen(null);
+    setFolded(false);
+    requestFocus("issues");
+  };
+
+  const shownError = serverIssues.length > 0 ? null : saveError;
+  const loginHref = sessionExpired ? `/ingresar?next=${ROUTES.misPersonajeEditar(characterId)}` : null;
+  const savedHref = saved.justSaved ? `${ROUTES.misPersonajes}#personaje-${characterId}` : null;
+
+  const status_of = (slot: EditorSlotId) => slotStatus(slot, draft, saved.draft, issues);
+  const element = ELEMENTS[character.element];
+  const path = PATHS[character.path];
+  const startedEmpty = isNew && catalog.recommendedConeId === null;
+
+  const slot = (id: SlotId) => (
+    <SlotButton
+      key={id}
+      id={id}
+      character={view}
+      selected={open === id}
+      status={status_of(id)}
+      summary={editorSlotSummary(view, id)}
+      buttonRef={(el) => {
+        slotRefs.current[id] = el;
+      }}
+      onOpen={() => setOpen(id)}
+    />
+  );
+
+  const saveButton = (
+    <SaveButton status={status} saving={saving} retry={retry} issues={issues} onSave={onSave} />
+  );
+
+  let body: ReactNode = null;
+  if (open === "level") {
+    body = <LevelPanel draft={draft} dispatch={edit} trailblazer={character.isTrailblazer ? { characterId } : null} trimmed={trimmed} />;
+  } else if (open === "cone") {
+    body = (
+      <ConeEditor
+        draft={draft}
+        dispatch={edit}
+        cone={view.lightCone}
+        cones={cones}
+        recommendedId={recommendedId}
+        startedEmpty={startedEmpty}
+        pathLabel={path.label}
+      />
+    );
+  } else if (open === "traces") {
+    body = <TraceEditor draft={draft} dispatch={edit} catalog={catalog} gender={view.gender} name={character.name} trimmed={trimmed} />;
+  } else if (open === "eidolons") {
+    body = <EidolonEditor draft={draft} dispatch={edit} catalog={catalog} gender={view.gender} />;
+  } else if (open) {
+    body = (
+      <div className="flex flex-col gap-4">
+        <p className="border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
+          Por ahora las reliquias solo se ven: se guardan tal cual las tenés. Todavía no se pueden editar acá.
+        </p>
+        <RelicPanel relic={view.relics.find((r) => r.slot === open)} />
+      </div>
+    );
+  }
+
+  const panel = open && (
+    <SlotPanel
+      title={EDITOR_SLOT_TITLE[open]}
+      titleId={titleId}
+      headingRef={panelHeadingRef}
+      onClose={close}
+      nav={
+        desktop
+          ? null
+          : {
+              prev: EDITOR_SLOT_TITLE[neighborEditorSlot(open, -1)],
+              next: EDITOR_SLOT_TITLE[neighborEditorSlot(open, 1)],
+              go: (delta) => setOpen(neighborEditorSlot(open, delta)),
+            }
+      }
+      // La hoja del móvil es modal y tapa la barra: el botón de guardar queda a mano también acá.
+      footer={
+        desktop ? null : (
+          <SaveFooter>
+            <SheetNotices
+              slot={open}
+              issues={issues}
+              error={shownError}
+              loginHref={loginHref}
+              savedHref={status === "saved" ? savedHref : null}
+              onShowIssues={showIssues}
+            />
+            {saveButton}
+          </SaveFooter>
+        )
+      }
+    >
+      {body}
+    </SlotPanel>
+  );
+
+  return (
+    <div className="relative isolate flex flex-1 flex-col overflow-clip">
+      <SkyOrbits />
+      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-3 pb-[calc(var(--save-bar-h,7rem)+1.5rem)] md:pt-8">
+        <div className="flex items-center justify-between gap-3">
+          <GuardedLink
+            href={ROUTES.misPersonajes}
+            className={`-ml-2 inline-flex min-h-12 items-center gap-1 px-2 text-sm font-semibold text-brass ${FOCUS_RING}`}
+          >
+            <ArrowIcon direction="back" />
+            Mis personajes
+          </GuardedLink>
+          {saved.stored && <SourceTag source={saved.stored.source} updatedAt={saved.stored.updatedAt} />}
+        </div>
+
+        <div className="mt-2 grid gap-x-10 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <div className="mx-auto w-full max-w-[40rem] min-w-0">
+            <header className={`${PAGE_HEADER_CLASS} !flex-nowrap !items-start !gap-3 !pb-4`}>
+              <div className="flex min-w-0 flex-col gap-2">
+                <p className="text-xs font-semibold tracking-wide text-brass uppercase">{isNew ? "Agregar personaje" : "Editar personaje"}</p>
+                <h1 className="font-display text-[clamp(1.6rem,7vw,2.2rem)] leading-[1.1] font-bold tracking-[-0.02em] break-words">
+                  {character.name}
+                </h1>
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-soft">
+                  <span className="flex items-center gap-1.5">
+                    <span aria-hidden="true" className="size-2.5 rotate-45" style={{ background: element.color }} />
+                    {element.label}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <PathGlyph path={character.path} className="size-4" />
+                    {path.label}
+                  </span>
+                  <Stars count={character.rarity} size={14} className="text-gold" />
+                </p>
+              </div>
+              <LevelButton
+                level={draft.level}
+                promotion={draft.promotion}
+                label={`${EDITOR_SLOT_TITLE.level}: ${editorSlotSummary(view, "level")}`}
+                selected={open === "level"}
+                status={status_of("level")}
+                buttonRef={(el) => {
+                  slotRefs.current.level = el;
+                }}
+                onOpen={() => setOpen("level")}
+              />
+            </header>
+
+            {becomesManual && (
+              <p className="mt-5 flex items-start gap-2.5 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
+                <InfoIcon className="mt-0.5 size-4 shrink-0 text-brass" />
+                <span>
+                  Este personaje viene de Enka. Al guardarlo pasa a ser <b className="font-semibold">a mano</b>: la próxima sincronización no lo pisa y te pregunta si hay diferencias.
+                </span>
+              </p>
+            )}
+
+            <div className="mt-6 grid grid-cols-[72px_minmax(0,1fr)_72px] items-stretch gap-2.5 md:grid-cols-[88px_minmax(0,1fr)_88px] md:gap-4">
+              <div className="flex flex-col justify-between gap-2.5">{LEFT.map(slot)}</div>
+              <Portrait character={view} title={character.name} elementColor={element.color} />
+              <div className="flex flex-col justify-between gap-2.5">{RIGHT.map(slot)}</div>
+            </div>
+            <div className="mt-3.5 grid grid-cols-3 gap-2.5 md:mx-auto md:max-w-[22rem] md:gap-4">{EDITOR_STRIP.map(slot)}</div>
+
+            <div className="mt-5 flex flex-col gap-3">
+              {startedEmpty && (
+                <p className="flex items-start gap-2.5 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
+                  <InfoIcon className="mt-0.5 size-4 shrink-0 text-brass" />
+                  Este personaje todavía no tiene build recomendada en AstralMeta, así que empieza sin cono de luz ni reliquias.
+                </p>
+              )}
+              <p className="text-sm leading-normal text-mute">
+                Tocá una ranura para corregirla. Empezás con el personaje al máximo; las reliquias todavía no se pueden editar acá: se guardan tal cual las tenés.
+              </p>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-soft" aria-label="Significado de las marcas">
+                <li className="flex items-center gap-1.5">
+                  <PenIcon className="size-3.5 text-brass" />
+                  Editada
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <PlusIcon className="size-3.5 text-mute" />
+                  Vacía
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <WarnIcon className="size-3.5 text-error" />
+                  Corregir
+                </li>
+              </ul>
+              <EnkaCredit />
+            </div>
+          </div>
+
+          {/* Escritorio: panel al costado, siempre en su lugar para que nada se corra. */}
+          <aside
+            aria-label="Editor de la ranura"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && open) {
+                event.preventDefault();
+                close();
+              }
+            }}
+            className="sticky top-4 hidden max-h-[calc(100dvh-2rem-var(--save-bar-h,0px))] min-h-[24rem] self-start border border-line-strong bg-hull md:flex md:flex-col"
+          >
+            {desktop && panel ? (
+              panel
+            ) : (
+              <p className="p-5 text-sm leading-normal text-mute">
+                Elegí una ranura para corregirla: el nivel, el cono de luz, las trazas o los Eidolones. Las reliquias solo se ven.
+              </p>
+            )}
+          </aside>
+        </div>
+      </main>
+
+      <SaveBar
+        status={status}
+        saving={saving}
+        error={shownError}
+        retry={retry}
+        loginHref={loginHref}
+        issues={issues}
+        blocked={blockers.length > 0}
+        folded={folded}
+        savedHref={savedHref}
+        onSave={onSave}
+        onGoto={goto}
+        onFold={setFolded}
+        issuesRef={issuesRef}
+        savedRef={savedRef}
+        errorRef={errorRef}
+      />
+
+      <ModalDialog open={!desktop && open !== null} variant="sheet" labelledBy={titleId} restoreFocusRef={restoreRef} onClose={close}>
+        {!desktop && panel}
+      </ModalDialog>
+    </div>
+  );
+}
+
+function LevelButton({
+  level,
+  promotion,
+  label,
+  selected,
+  status,
+  buttonRef,
+  onOpen,
+}: {
+  level: number;
+  promotion: number;
+  label: string;
+  selected: boolean;
+  status: ReturnType<typeof slotStatus>;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onOpen: () => void;
+}) {
+  const statusText = status === "bad" ? "Corregir" : status === "edited" ? "Editada" : null;
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={selected}
+      aria-label={`${label}${statusText ? `. ${statusText}` : ""}`}
+      onClick={onOpen}
+      className={`flex min-h-12 shrink-0 items-center gap-2 border px-3 font-mono text-sm font-semibold text-brass transition-colors hover:border-brass ${
+        selected ? "border-brass bg-hull-2" : status === "bad" ? "border-error" : "border-line-strong"
+      } ${FOCUS_RING}`}
+    >
+      Nv {level}
+      <span className="text-xs font-medium text-soft">Asc. {promotion}</span>
+      {status === "bad" ? <WarnIcon className="size-4 text-error" /> : <PenIcon className="size-4" />}
+    </button>
+  );
+}

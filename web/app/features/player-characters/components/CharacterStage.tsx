@@ -14,9 +14,11 @@ import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { CharacterCatalog, PlayerCharacter } from "../interfaces/player-character.interface";
 import { displayName } from "../utils/player-character.utils";
+import type { SlotStatus } from "../utils/editor-view";
 import { neighborSlot, SLOT_LABEL, SLOT_TITLE, type SlotId, slotSummary } from "../utils/slots";
 import { CatalogImage } from "./CatalogImage";
-import { ArrowIcon, CloseIcon, ConeIcon, RelicIcon, TreeIcon } from "./GameIcons";
+import { ArrowIcon, CloseIcon, ConeIcon, PenIcon, PlusIcon, RelicIcon, TreeIcon } from "./GameIcons";
+import { WarnIcon } from "../../../core/components/StatusIcons";
 import { ConePanel, EidolonPanel, RelicPanel, TracesPanel } from "./SlotPanels";
 import { SourceTag } from "./SourceTag";
 import { EnkaCredit } from "./EnkaCredit";
@@ -27,10 +29,10 @@ interface CharacterStageProps {
   catalog: CharacterCatalog | null;
 }
 
-const LEFT: SlotId[] = ["HEAD", "HAND", "BODY"];
-const RIGHT: SlotId[] = ["FOOT", "NECK", "OBJECT"];
-const STRIP: SlotId[] = ["cone", "traces", "eidolons"];
-const DESKTOP = "(min-width: 48rem)";
+export const LEFT: SlotId[] = ["HEAD", "HAND", "BODY"];
+export const RIGHT: SlotId[] = ["FOOT", "NECK", "OBJECT"];
+export const STRIP: SlotId[] = ["cone", "traces", "eidolons"];
+export const DESKTOP = "(min-width: 48rem)";
 
 /**
  * Detalle de un personaje guardado, solo lectura (R21): el personaje al centro y sus nueve ranuras
@@ -80,14 +82,22 @@ export function CharacterStage({ character, catalog }: CharacterStageProps) {
 
   const panel = open && (
     <SlotPanel
-      slot={open}
-      character={character}
-      catalog={catalog}
+      title={SLOT_TITLE[open]}
       titleId={titleId}
       headingRef={panelHeadingRef}
       onClose={close}
-      onNavigate={desktop ? null : (delta) => setOpen(neighborSlot(open, delta))}
-    />
+      nav={
+        desktop
+          ? null
+          : {
+              prev: SLOT_TITLE[neighborSlot(open, -1)],
+              next: SLOT_TITLE[neighborSlot(open, 1)],
+              go: (delta) => setOpen(neighborSlot(open, delta)),
+            }
+      }
+    >
+      <SlotBody slot={open} character={character} catalog={catalog} />
+    </SlotPanel>
   );
 
   return (
@@ -102,7 +112,16 @@ export function CharacterStage({ character, catalog }: CharacterStageProps) {
             <ArrowIcon direction="back" />
             Mis personajes
           </Link>
-          <SourceTag source={character.source} updatedAt={character.updatedAt} />
+          <div className="flex items-center gap-3">
+            <SourceTag source={character.source} updatedAt={character.updatedAt} />
+            <Link
+              href={ROUTES.misPersonajeEditar(character.id)}
+              className={`inline-flex min-h-12 items-center gap-2 rounded-xs border border-brass px-4 text-sm font-semibold text-brass transition-colors hover:bg-brass hover:text-void ${FOCUS_RING}`}
+            >
+              <PenIcon className="size-4" />
+              Editar
+            </Link>
+          </div>
         </div>
 
         <div className="mt-2 grid gap-x-10 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
@@ -143,7 +162,7 @@ export function CharacterStage({ character, catalog }: CharacterStageProps) {
             <div className="mt-3.5 grid grid-cols-3 gap-2.5 md:mx-auto md:max-w-[22rem] md:gap-4">{STRIP.map(slot)}</div>
 
             <p className="mt-5 text-sm leading-normal text-mute">
-              Tocá una ranura para ver su detalle. Esto es lo que guardamos; no se puede editar todavía.
+              Tocá una ranura para ver su detalle. Esto es lo que guardamos: con &quot;Editar&quot; corregís el nivel, los Eidolones, las trazas y el cono.
             </p>
             <div className="mt-2">
               <EnkaCredit />
@@ -185,7 +204,7 @@ export function CharacterStage({ character, catalog }: CharacterStageProps) {
   );
 }
 
-function Portrait({
+export function Portrait({
   character,
   title,
   elementColor,
@@ -230,9 +249,29 @@ interface SlotButtonProps {
   selected: boolean;
   buttonRef: (element: HTMLButtonElement | null) => void;
   onOpen: () => void;
+  /** Solo en el editor: la marca de la ranura (corregir, vacía o editada). Va con texto y con ícono, no solo con color. */
+  status?: SlotStatus | null;
+  /** Lo que dice la ranura para el nombre accesible; por defecto, lo de la vista de solo lectura. */
+  summary?: string;
 }
 
-function SlotButton({ id, character, selected, buttonRef, onOpen }: SlotButtonProps) {
+const STATUS_TEXT: Record<SlotStatus, string> = { bad: "Corregir", empty: "Vacía", edited: "Editada" };
+
+function StatusMark({ status }: { status: SlotStatus }) {
+  const Icon = status === "bad" ? WarnIcon : status === "edited" ? PenIcon : PlusIcon;
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute top-1 right-1 grid size-[18px] place-items-center rounded-full border bg-void ${
+        status === "bad" ? "border-error text-error" : status === "edited" ? "border-brass text-brass" : "border-line-strong text-mute"
+      }`}
+    >
+      <Icon className="size-2.5" />
+    </span>
+  );
+}
+
+export function SlotButton({ id, character, selected, buttonRef, onOpen, status = null, summary }: SlotButtonProps) {
   const relic = character.relics.find((r) => r.slot === id);
   const cone = character.lightCone;
   const isRelic = id !== "cone" && id !== "traces" && id !== "eidolons";
@@ -252,7 +291,7 @@ function SlotButton({ id, character, selected, buttonRef, onOpen }: SlotButtonPr
       type="button"
       aria-haspopup="dialog"
       aria-expanded={selected}
-      aria-label={`${SLOT_TITLE[id]}: ${slotSummary(character, id)}`}
+      aria-label={`${SLOT_TITLE[id]}: ${summary ?? slotSummary(character, id)}${status ? `. ${STATUS_TEXT[status]}` : ""}`}
       onClick={onOpen}
       className={`group flex w-full flex-col items-center gap-1.5 rounded-xs text-soft ${FOCUS_RING}`}
     >
@@ -265,6 +304,7 @@ function SlotButton({ id, character, selected, buttonRef, onOpen }: SlotButtonPr
         />
         <span aria-hidden="true" className={`chamfer absolute inset-px -z-10 ${selected ? "bg-hull-2" : empty ? "bg-void" : "bg-hull"}`} />
         {glyph}
+        {status && <StatusMark status={status} />}
         {level !== null && (
           <span className="absolute right-1 bottom-1 border border-line-strong bg-void px-1 font-mono text-[11px] leading-4 font-medium text-ivory">
             {id === "cone" ? level : `+${level}`}
@@ -277,60 +317,53 @@ function SlotButton({ id, character, selected, buttonRef, onOpen }: SlotButtonPr
 }
 
 interface SlotPanelProps {
-  slot: SlotId;
-  character: PlayerCharacter;
-  catalog: CharacterCatalog | null;
+  title: string;
   titleId: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
-  /** Flechas anterior y siguiente; null en el panel de escritorio. */
-  onNavigate: ((delta: 1 | -1) => void) | null;
+  /** Flechas anterior y siguiente con el título de cada vecina; null en el panel de escritorio. */
+  nav: { prev: string; next: string; go: (delta: 1 | -1) => void } | null;
+  children: ReactNode;
+  /** Fijo abajo de la hoja (el editor repite ahí "Guardar", que la hoja modal tapa). */
+  footer?: ReactNode;
 }
 
 const ICON_BUTTON = `grid size-12 shrink-0 place-items-center rounded-xs border border-transparent text-soft transition-colors hover:border-brass hover:text-brass ${FOCUS_RING}`;
 
-function SlotPanel({ slot, character, catalog, titleId, headingRef, onClose, onNavigate }: SlotPanelProps) {
+/** Hoja o panel de una ranura: título, flechas ‹ › y cerrar. El contenido lo pone quien la usa. */
+export function SlotPanel({ title, titleId, headingRef, onClose, nav, children, footer }: SlotPanelProps) {
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-labelledby={titleId}>
       <div className="flex shrink-0 items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
         <h2 id={titleId} ref={headingRef} tabIndex={-1} className="mr-auto font-body text-lg font-semibold outline-none">
-          {SLOT_TITLE[slot]}
+          {title}
         </h2>
-        {onNavigate && (
+        {nav && (
           <>
-            <button
-              type="button"
-              onClick={() => onNavigate(-1)}
-              aria-label={`Anterior: ${SLOT_TITLE[neighborSlot(slot, -1)]}`}
-              className={ICON_BUTTON}
-            >
+            <button type="button" onClick={() => nav.go(-1)} aria-label={`Anterior: ${nav.prev}`} className={ICON_BUTTON}>
               <ArrowIcon direction="left" />
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate(1)}
-              aria-label={`Siguiente: ${SLOT_TITLE[neighborSlot(slot, 1)]}`}
-              className={ICON_BUTTON}
-            >
+            <button type="button" onClick={() => nav.go(1)} aria-label={`Siguiente: ${nav.next}`} className={ICON_BUTTON}>
               <ArrowIcon direction="right" />
             </button>
           </>
         )}
-        <button type="button" onClick={onClose} aria-label={`Cerrar ${SLOT_TITLE[slot]}`} className={`${ICON_BUTTON} border-line-strong`}>
+        <button type="button" onClick={onClose} aria-label={`Cerrar ${title}`} className={`${ICON_BUTTON} border-line-strong`}>
           <CloseIcon />
         </button>
       </div>
       {/* Cambiar de ranura vuelve a montar el cuerpo: el scroll arranca arriba. */}
       <div
-        key={slot}
+        key={title}
         tabIndex={0}
-        aria-label={`Detalle de ${SLOT_TITLE[slot]}`}
+        aria-label={`Detalle de ${title}`}
         className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] ${FOCUS_RING} focus-visible:outline-offset-[-2px]`}
       >
-        <SlotBody slot={slot} character={character} catalog={catalog} />
+        {children}
       </div>
+      {footer}
       <p role="status" className="sr-only">
-        {SLOT_TITLE[slot]}
+        {title}
       </p>
     </section>
   );

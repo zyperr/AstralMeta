@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { neighborSlot, SLOT_ORDER, slotSummary, SLOT_TITLE } from "./slots";
+import { EDITOR_SLOT_ORDER, EDITOR_SLOT_TITLE, neighborEditorSlot, neighborSlot, SLOT_ORDER, slotSummary, SLOT_TITLE } from "./slots";
 import { toPlayerCharacters } from "./player-character.adapter";
 import { characterApi, relicApi } from "./__fixtures__/player-characters";
 
@@ -42,5 +42,21 @@ describe("slotSummary (nombre accesible de la ranura)", () => {
     expect(slotSummary(make({ trazas: [] }), "traces")).toBe("sin trazas guardadas");
     expect(slotSummary(make({ eidolon: 1 }), "eidolons")).toBe("Eidolón 1 de 6");
     expect(slotSummary(make({ eidolon: 0 }), "eidolons")).toBe("sin Eidolones");
+  });
+});
+
+describe("ranuras del editor (T10a)", () => {
+  it("el nivel es una ranura más, antes del cono, y las flechas dan la vuelta", () => {
+    expect(EDITOR_SLOT_ORDER).toEqual(["level", "cone", "HEAD", "HAND", "BODY", "FOOT", "NECK", "OBJECT", "traces", "eidolons"]);
+    expect(neighborEditorSlot("level", -1)).toBe("eidolons");
+    expect(neighborEditorSlot("eidolons", 1)).toBe("level");
+    expect(neighborEditorSlot("cone", 1)).toBe("HEAD");
+    expect(EDITOR_SLOT_TITLE.level).toBe("Nivel");
+    expect(EDITOR_SLOT_TITLE.cone).toBe("Cono de luz");
+  });
+
+  it("la vista de solo lectura sigue con sus nueve ranuras", () => {
+    expect(SLOT_ORDER).toHaveLength(9);
+    expect(neighborSlot("cone", -1)).toBe("OBJECT");
   });
 });

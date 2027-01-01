@@ -68,3 +68,40 @@ export function guardNavigation(guard: LeaveGuard, event: NavigateEventLike, go:
   event.preventDefault();
   guard.request(go);
 }
+
+/** Los dos textos del aviso de salida de un editor: con cambios, y mientras se está enviando. */
+export interface LeaveCopies {
+  leave: ConfirmCopy;
+  /** Mientras se envía no se sabe si los cambios se guardan: el aviso no puede decir que se pierden. */
+  busy: ConfirmCopy;
+}
+
+/** Los del panel de administración. */
+export const PUBLISH_COPIES: LeaveCopies = {
+  leave: {
+    title: "¿Salir sin publicar?",
+    description: "Los cambios de esta pantalla se pierden.",
+    confirmLabel: "Salir sin publicar",
+    cancelLabel: "Seguir editando",
+  },
+  busy: {
+    title: "¿Salir mientras se publica?",
+    description: "Se está publicando. Si salís ahora, puede que se guarde o no.",
+    confirmLabel: "Salir igual",
+    cancelLabel: "Seguir editando",
+  },
+};
+
+/** El texto que muestra el aviso: el de la salida pedida si lo trae y, mientras se envía, la descripción de "enviando". */
+export function pickLeaveCopy({
+  pending,
+  busy,
+  copies,
+}: {
+  pending: PendingLeave | null;
+  busy: boolean;
+  copies: LeaveCopies;
+}): ConfirmCopy {
+  const copy = pending?.copy ?? (busy ? copies.busy : copies.leave);
+  return busy ? { ...copy, description: copies.busy.description } : copy;
+}

@@ -108,7 +108,14 @@ export interface PersonajeVistaApi {
 /** Resultado de una Server Action: los datos nuevos, o el mensaje listo para mostrar. */
 export type ActionOutcome<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string; codigo?: string; retryAfter?: number };
+  | {
+      ok: false;
+      error: string;
+      codigo?: string;
+      retryAfter?: number;
+      /** Un `build_invalida` del servidor: cada problema con el campo que hay que corregir. */
+      errors?: { campo: string; mensaje: string }[];
+    };
 
 /* ---------- Modelo de pantalla ---------- */
 
@@ -231,6 +238,8 @@ export interface CatalogTrace {
   icon: string | null;
   /** Ascensión mínima para desbloquearlo. */
   requiredPromotion: number;
+  /** Requisito de cada nivel (`levels[n - 1]`), para el editor. */
+  levels?: { level: number; promotion: number }[];
   properties: { type: string; value: number }[];
 }
 

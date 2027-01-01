@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useIsPanel } from "../hooks/useIsPanel";
-import { isAuthFlowPath } from "../utils/routes";
+import { hasOwnActionBar, isAuthFlowPath } from "../utils/routes";
 
 interface SiteChromeProps {
   header: ReactNode;
@@ -21,8 +21,10 @@ export function SiteChrome({ header, panelBar, bottomNav, children }: SiteChrome
   const isPanel = useIsPanel();
   // Los flujos de cuenta llevan su propia barra de acción fija abajo (US-24): sin la navegación inferior.
   // El panel tampoco la lleva: taparía la barra de publicación; en móvil navega con la fila del encabezado.
-  const isAuthFlow = isAuthFlowPath(usePathname());
-  const showBottomNav = !isPanel && !isAuthFlow;
+  const pathname = usePathname();
+  const isAuthFlow = isAuthFlowPath(pathname);
+  // El selector de "Agregar" y el editor de personajes guardan con su barra fija (L33): una sola abajo.
+  const showBottomNav = !isPanel && !isAuthFlow && !hasOwnActionBar(pathname);
 
   return (
     <>

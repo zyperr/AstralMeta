@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLeaveGuard, guardNavigation, type PendingLeave } from "./leave-guard";
+import { createLeaveGuard, guardNavigation, pickLeaveCopy, PUBLISH_COPIES, type PendingLeave } from "./leave-guard";
 
 function setup(dirty: boolean) {
   const shown: (PendingLeave | null)[] = [];
@@ -127,5 +127,43 @@ describe("confirmar", () => {
     unregister();
     expect(shown.at(-1)).toBeNull();
     expect(guard.hasUnsaved()).toBe(false);
+  });
+});
+
+describe("pickLeaveCopy: el texto del aviso de salida", () => {
+  const SAVE = {
+    leave: { title: "¿Salir sin guardar?", description: "Los cambios se pierden.", confirmLabel: "Salir sin guardar", cancelLabel: "Seguir editando" },
+    busy: { title: "¿Salir mientras se guarda?", description: "Se está guardando.", confirmLabel: "Salir igual", cancelLabel: "Seguir editando" },
+  };
+
+  it("el panel de administración sigue diciendo publicar", () => {
+    expect(pickLeaveCopy({ pending: null, busy: false, copies: PUBLISH_COPIES })).toEqual({
+      title: "¿Salir sin publicar?",
+      description: "Los cambios de esta pantalla se pierden.",
+      confirmLabel: "Salir sin publicar",
+      cancelLabel: "Seguir editando",
+    });
+    expect(pickLeaveCopy({ pending: null, busy: true, copies: PUBLISH_COPIES })).toEqual({
+      title: "¿Salir mientras se publica?",
+      description: "Se está publicando. Si salís ahora, puede que se guarde o no.",
+      confirmLabel: "Salir igual",
+      cancelLabel: "Seguir editando",
+    });
+  });
+
+  it("el editor de personajes dice guardar, no publicar", () => {
+    const leave = pickLeaveCopy({ pending: null, busy: false, copies: SAVE });
+    expect(leave.title).toBe("¿Salir sin guardar?");
+    expect(JSON.stringify(leave)).not.toContain("publica");
+    const busy = pickLeaveCopy({ pending: null, busy: true, copies: SAVE });
+    expect(busy.description).toBe("Se está guardando.");
+  });
+
+  it("una salida con texto propio manda en el título, pero mientras se envía el aviso no promete que se pierde", () => {
+    const own = { title: "Otro", description: "Otra", confirmLabel: "Sí", cancelLabel: "No" };
+    expect(pickLeaveCopy({ pending: { action: () => undefined, copy: own }, busy: false, copies: SAVE })).toEqual(own);
+    const busy = pickLeaveCopy({ pending: { action: () => undefined, copy: own }, busy: true, copies: SAVE });
+    expect(busy.title).toBe("Otro");
+    expect(busy.description).toBe("Se está guardando.");
   });
 });

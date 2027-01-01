@@ -5,7 +5,7 @@ import { Fragment, type ReactNode, type RefObject, useId, useRef, useState } fro
 import { PAGE_HEADER_CLASS } from "../../../core/components/filters/PageHeader";
 import { Notice, type NoticeTone } from "../../../core/components/Notice";
 import { SkyOrbits } from "../../../core/components/SkyOrbits";
-import { SECONDARY_BUTTON } from "../../../core/utils/form-ui";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../../core/utils/form-ui";
 import { ROUTES } from "../../../core/utils/routes";
 import { removeCharacterAction, syncCharactersAction } from "../actions/game-account.actions";
 import { useRefreshWhileMounted } from "../hooks/useRefreshWhileMounted";
@@ -21,7 +21,7 @@ import {
 } from "../utils/player-character.utils";
 import { CharacterCard } from "./CharacterCard";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { LinkIcon } from "./GameIcons";
+import { LinkIcon, PlusIcon } from "./GameIcons";
 import { EnkaCredit } from "./EnkaCredit";
 import { LocalTime } from "./LocalTime";
 import { OrbitArt } from "./OrbitArt";
@@ -55,6 +55,16 @@ function RemovalText({ kind, name }: { kind: "manual" | "gone" | "returns"; name
       <b className="font-semibold text-ivory">vuelve en la próxima sincronización</b>. Si no querés que vuelva, quitalo
       de la vitrina del juego.
     </p>
+  );
+}
+
+/** La entrada al selector de "Agregar" (R27, R36): siempre a la vista, con o sin UID vinculado. */
+function AddLink({ className = "" }: { className?: string }) {
+  return (
+    <Link href={ROUTES.misPersonajesAgregar} className={`${PRIMARY_BUTTON} ${className}`.trim()}>
+      <PlusIcon className="size-4" />
+      Agregar personaje
+    </Link>
   );
 }
 
@@ -168,10 +178,13 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
           title="Todavía no tenés personajes"
           text="Vinculá tu UID en tu cuenta y sincronizá: traemos los personajes que mostrás en el juego."
         />
-        <Link href={ROUTES.cuentaJuego} className={`${SECONDARY_BUTTON} sm:w-auto sm:self-center`}>
-          <LinkIcon />
-          Vincular mi UID
-        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <AddLink className="sm:w-auto" />
+          <Link href={ROUTES.cuentaJuego} className={`${SECONDARY_BUTTON} sm:w-auto`}>
+            <LinkIcon />
+            Vincular mi UID
+          </Link>
+        </div>
       </>
     );
   } else if (visible.length === 0) {
@@ -179,7 +192,8 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
       <>
         {syncBlock}
         {!message && <Notice tone="info">{HIDDEN_SHOWCASE_TEXT}</Notice>}
-        <EmptyState headingRef={headingRef} title="Sin personajes por ahora" text="Cuando muestres personajes en el juego, sincronizá y los traemos acá." small />
+        <EmptyState headingRef={headingRef} title="Sin personajes por ahora" text="Cuando muestres personajes en el juego, sincronizá y los traemos acá. Mientras tanto, podés agregar uno a mano." small />
+        <AddLink className="sm:w-auto sm:self-center" />
         <EnkaCredit />
       </>
     );
@@ -239,6 +253,7 @@ export function CharactersView({ account, characters }: CharactersViewProps) {
               {characters.length === 0 && visible.length === 0 ? "Tus personajes del juego, guardados en AstralMeta." : characterCounts(visible)}
             </p>
           </div>
+          {visible.length > 0 && <AddLink className="sm:w-auto" />}
         </header>
         <div className="mt-6 flex flex-col gap-5">{body}</div>
       </main>

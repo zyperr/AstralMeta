@@ -17,26 +17,14 @@ import {
 import {
   createLeaveGuard,
   guardNavigation,
+  pickLeaveCopy,
+  PUBLISH_COPIES,
+  type LeaveCopies,
   type LeaveGuard,
   type LeaveOptions,
   type PendingLeave,
 } from "../utils/leave-guard";
-import { ConfirmDialog, type ConfirmCopy } from "./ConfirmDialog";
-
-const LEAVE_COPY: ConfirmCopy = {
-  title: "¿Salir sin publicar?",
-  description: "Los cambios de esta pantalla se pierden.",
-  confirmLabel: "Salir sin publicar",
-  cancelLabel: "Seguir editando",
-};
-
-/** Mientras se publica no se sabe si los cambios se guardan: el aviso no puede decir que se pierden. */
-const PUBLISHING_COPY: ConfirmCopy = {
-  title: "¿Salir mientras se publica?",
-  description: "Se está publicando. Si salís ahora, puede que se guarde o no.",
-  confirmLabel: "Salir igual",
-  cancelLabel: "Seguir editando",
-};
+import { ConfirmDialog } from "./ConfirmDialog";
 
 /** Lo mínimo de la Navigation API: TypeScript todavía no trae sus tipos. */
 interface TraverseEvent extends Event {
@@ -49,8 +37,8 @@ interface PanelNavigation extends EventTarget {
 }
 
 interface UnsavedChangesValue {
-  /** Da de alta un editor con cambios; devuelve cómo darlo de baja. */
-  register: (discard: () => void) => () => void;
+  /** Da de alta un editor con cambios (con su propio texto de aviso, si no es el del panel); devuelve cómo darlo de baja. */
+  register: (discard: () => void, copies?: LeaveCopies) => () => void;
   setPublishing: (publishing: boolean) => void;
   hasUnsaved: () => boolean;
   confirmLeave: (action: () => void, options?: LeaveOptions) => void;
@@ -73,18 +61,23 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   const [dirty, setDirty] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [pending, setPending] = useState<PendingLeave | null>(null);
+  const [copies, setCopies] = useState<LeaveCopies>(PUBLISH_COPIES);
   const [guard] = useState(() => createLeaveGuard(setPending));
 
   const register = useCallback(
-    (discard: () => void) => {
+    (discard: () => void, own?: LeaveCopies) => {
       const unregister = guard.register(discard);
+      setCopies(own ?? PUBLISH_COPIES);
       // Un permiso para salir vale solo para la salida confirmada, no para los cambios siguientes.
       unloadAllowed.current = false;
       allowedKey.current = null;
       setDirty(true);
       return () => {
         unregister();
-        if (!guard.hasUnsaved()) setDirty(false);
+        if (!guard.hasUnsaved()) {
+          setDirty(false);
+          setCopies(PUBLISH_COPIES);
+        }
       };
     },
     [guard],
@@ -135,8 +128,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
     [register, hasUnsaved, confirmLeave, allowUnload, guard],
   );
 
-  const copy = pending?.copy ?? (publishing ? PUBLISHING_COPY : LEAVE_COPY);
-  const description = publishing ? PUBLISHING_COPY.description : copy.description;
+  const copy = pickLeaveCopy({ pending, busy: publishing, copies });
 
   return (
     <UnsavedChangesContext.Provider value={value}>
@@ -144,7 +136,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
       <ConfirmDialog
         open={pending !== null}
         title={copy.title}
-        description={description}
+        description={copy.description}
         confirmLabel={copy.confirmLabel}
         cancelLabel={copy.cancelLabel}
         onConfirm={guard.confirm}
@@ -154,11 +146,15 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Lo llama el editor activo. `onDiscard` evita que un borrador descartado reaparezca. */
+/**
+ * Lo llama el editor activo. `onDiscard` evita que un borrador descartado reaparezca. `copies` es el texto
+ * del aviso cuando no es el del panel ("publicar"): el editor de personajes dice "guardar". Debe ser estable.
+ */
 export function useUnsavedChanges(
   dirty: boolean,
   onDiscard: () => void,
   publishing: boolean,
+  copies?: LeaveCopies,
 ): void {
   const { register, setPublishing } = useUnsavedChangesContext();
   const discardRef = useRef(onDiscard);
@@ -169,8 +165,8 @@ export function useUnsavedChanges(
 
   useLayoutEffect(() => {
     if (!dirty) return;
-    return register(() => discardRef.current());
-  }, [dirty, register]);
+    return register(() => discardRef.current(), copies);
+  }, [dirty, register, copies]);
 
   useLayoutEffect(() => {
     if (!publishing) return;

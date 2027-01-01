@@ -45,6 +45,8 @@ export function buildTraceTree(
   catalog: readonly CatalogTrace[],
   saved: readonly { pointId: number; level: number }[],
   promotion: number,
+  /** El editor decide con el nivel y la ascensión; sin esto, solo cuenta la ascensión del primer nivel. */
+  isLocked: (trace: CatalogTrace) => boolean = (trace) => promotion < trace.requiredPromotion,
 ): TraceTree {
   const levelOf = new Map(saved.map((s) => [s.pointId, s.level]));
   const nodes = catalog
@@ -109,7 +111,7 @@ export function buildTraceTree(
       row,
       level: kind === "skill" ? (saved ?? null) : null,
       maxLevel: trace.maxLevel,
-      state: active ? "active" : promotion < trace.requiredPromotion ? "locked" : "off",
+      state: active ? "active" : isLocked(trace) ? "locked" : "off",
       trace,
     };
   });
