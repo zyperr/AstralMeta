@@ -66,12 +66,14 @@ pnpm sync           # con el backend levantado, carga los datos del juego en la 
 
 ### Crear un administrador
 
-No hay registro público ni credenciales por defecto. Agrega `JWT_SECRET` al `.env` de la raíz (genéralo con `openssl rand -hex 32`), reinicia el backend y crea la cuenta:
+Los jugadores se registran solos en `/registro`, pero esas cuentas son de rol `user`: un administrador solo se crea con este comando. No hay credenciales por defecto. Agrega `JWT_SECRET` al `.env` de la raíz (genéralo con `openssl rand -hex 32`), reinicia el backend y crea la cuenta:
 
 ```bash
-pnpm admin:usuario crear --email tu@email.com --rol admin   # pide la contraseña sin mostrarla
-pnpm admin:usuario --help                                   # cambiar clave o rol, activar, desactivar
+pnpm admin:usuario crear --email tu@email.com --rol admin --usuario tu_nombre   # pide la contraseña sin mostrarla
+pnpm admin:usuario --help                                                       # cambiar clave, rol o nombre de usuario, activar, desactivar
 ```
+
+`--usuario` (de 3 a 20 caracteres: `a-z`, `0-9`, `_` y `-`) es opcional con `--rol admin` y obligatorio con `--rol user`. Para ponerle nombre a un administrador que ya existe: `pnpm admin:usuario usuario --email tu@email.com --usuario tu_nombre`.
 
 Después entra en `http://localhost:4000/admin/login`.
 
