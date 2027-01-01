@@ -8,6 +8,8 @@ export interface SegmentedOption<T extends string> {
   name?: string;
   /** Opción sin datos: sigue siendo elegible, pero se ve atenuada (texto `faint`, nunca solo opacidad). */
   muted?: boolean;
+  /** No se puede elegir ahora: queda `aria-disabled` (sigue en el orden del teclado y no pierde el foco) y el clic no hace nada. */
+  disabled?: boolean;
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -19,6 +21,8 @@ interface SegmentedControlProps<T extends string> {
   className: string;
   /** Id de la región que controla (aria-controls). */
   controls?: string;
+  /** Id del texto que explica por qué hay opciones deshabilitadas. */
+  describedBy?: string;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -30,6 +34,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   className,
   controls,
+  describedBy,
   ref,
 }: SegmentedControlProps<T>) {
   return (
@@ -41,9 +46,13 @@ export function SegmentedControl<T extends string>({
           aria-pressed={option.value === value}
           aria-label={option.name}
           aria-controls={controls}
+          aria-disabled={option.disabled ? true : undefined}
+          aria-describedby={option.disabled ? describedBy : undefined}
           data-muted={option.muted ? "true" : undefined}
-          onClick={() => onChange(option.value)}
-          className={`relative min-h-11 min-w-11 border-l border-line px-2 py-1 font-display text-[15px] leading-tight font-semibold text-mute first:border-l-0 hover:text-ivory focus-visible:z-10 data-[muted=true]:not-aria-pressed:text-faint aria-pressed:bg-ivory aria-pressed:text-void ${FOCUS_RING}`}
+          onClick={() => {
+            if (!option.disabled) onChange(option.value);
+          }}
+          className={`relative min-h-11 min-w-11 border-l border-line px-2 py-1 font-display text-[15px] leading-tight font-semibold text-mute first:border-l-0 hover:text-ivory focus-visible:z-10 data-[muted=true]:not-aria-pressed:text-faint aria-pressed:bg-ivory aria-pressed:text-void aria-disabled:cursor-default aria-disabled:not-aria-pressed:text-faint aria-disabled:not-aria-pressed:hover:text-faint ${FOCUS_RING}`}
         >
           {option.text}
         </button>

@@ -2,8 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { apiGet, apiGetOrNull } from "../../../core/utils/api";
 import { CACHE_TAGS } from "../../../core/utils/cache-tags";
-import type { EditorCatalog, EditorCone, PickerCharacter } from "../interfaces/character-editor.interface";
+import type { EditorCatalog, EditorCone, PickerCharacter, RelicCatalog } from "../interfaces/character-editor.interface";
 import { toEditorCatalog, toEditorCones, toPickerCharacters } from "../utils/editor.adapter";
+import { toRelicCatalog } from "../utils/relic-catalog.adapter";
 
 /**
  * Catálogo público para el editor y el selector, compactado en el servidor: al navegador solo llega lo que
@@ -36,6 +37,25 @@ export const loadEditorCones = cache(async (apiPath: string): Promise<EditorLoad
     return data ? { status: "ok", data } : UNAVAILABLE;
   } catch {
     console.error("No se pudo leer el catálogo de conos de luz.");
+    return UNAVAILABLE;
+  }
+});
+
+/**
+ * Piezas, sets y afijos de las reliquias (T10b), compactados: solo llegan a la ruta de edición. Van con el tag
+ * de personajes porque la sincronización de reliquias lo invalida (`POST /relics/sync`).
+ */
+export const loadRelicCatalog = cache(async (): Promise<EditorLoad<RelicCatalog>> => {
+  try {
+    const [relics, sets, affixes] = await Promise.all([
+      apiGet<unknown>("relics", CACHE_TAGS.characters, "Error al pedir las reliquias"),
+      apiGet<unknown>("relics/sets?limit=500", CACHE_TAGS.characters, "Error al pedir los sets de reliquias"),
+      apiGet<unknown>("relics/affixes", CACHE_TAGS.characters, "Error al pedir los stats de las reliquias"),
+    ]);
+    const data = toRelicCatalog(relics, sets, affixes);
+    return data ? { status: "ok", data } : UNAVAILABLE;
+  } catch {
+    console.error("No se pudo leer el catálogo de reliquias.");
     return UNAVAILABLE;
   }
 });

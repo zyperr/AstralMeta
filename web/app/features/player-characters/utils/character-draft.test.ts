@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CharacterDraft, DraftContext, EditorState } from "../interfaces/character-editor.interface";
+import type { CharacterDraft, DraftContext, DraftRelic, EditorState, RecommendedRelics, RelicCatalog } from "../interfaces/character-editor.interface";
 import { characterApi, relicApi } from "./__fixtures__/player-characters";
+import { AFFIXES_API, RELICS_API, SETS_API } from "./__fixtures__/relic-catalog";
+import { toRelicCatalog } from "./relic-catalog.adapter";
 import { maxTraces, versionNodes, type RuleNode } from "./build-rules";
 import {
   draftBlockers,
@@ -27,7 +29,14 @@ const NODES: RuleNode[] = shared.catalogo.arboles["1001"].map(
     levels: n.levels,
   }),
 );
+const RELIC_CATALOG: RelicCatalog = toRelicCatalog(RELICS_API, SETS_API, AFFIXES_API)!;
+const RECOMMENDED: RecommendedRelics = {
+  cavern: { setId: 108, name: "Genio de las estrellas relucientes", priority: "S" },
+  planar: { setId: 309, name: "Arena rutilante", priority: "S" },
+  mainStats: { BODY: ["CriticalDamageBase"], NECK: ["QuantumAddedRatio"] },
+};
 const CTX: DraftContext = { characterId: 1001, nodes: NODES };
+const RCTX: DraftContext = { ...CTX, relicCatalog: RELIC_CATALOG, recommended: RECOMMENDED };
 const BASE = versionNodes(NODES, 1001, false);
 
 const state = (over: Partial<CharacterDraft> = {}): EditorState => ({
@@ -51,7 +60,12 @@ describe("cargar y guardar sin editar: el personaje queda equivalente (punto 2)"
     const character = toPlayerCharacter(round.vista);
     expect(character).not.toBeNull();
     expect(toPutBody(toDraft(character!))).toEqual(round.cuerpo);
-    expect(draftBlockers(toDraft(character!))).toEqual([]);
+    // Con sus piezas en el catálogo, nada bloquea el guardado.
+    const known: RelicCatalog = {
+      ...RELIC_CATALOG,
+      pieces: character!.relics.map((r) => ({ id: r.id, setId: 1, slot: r.slot, rarity: 5, maxLevel: 15, mainGroup: null, subGroup: null, name: "x", icon: null })),
+    };
+    expect(draftBlockers(toDraft(character!), known)).toEqual([]);
   });
 
   it("un personaje con reliquias, cono y trazas de los fixtures de la web también", () => {
@@ -96,24 +110,22 @@ describe("piezas que no se pueden mandar tal cual (punto 1)", () => {
   const withRelic = (over: Parameters<typeof relicApi>[0]) =>
     toDraft(toPlayerCharacter(characterApi({ reliquias: [relicApi(over)] }))!);
 
-  it("una pieza sin datos bloquea el guardado y dice cuál es", () => {
-    const blockers = draftBlockers(withRelic({ sinDatos: true, nombre: null }));
+  it("una pieza que el catálogo no tiene bloquea el guardado y dice cuál es", () => {
+    const blockers = draftBlockers(withRelic({ sinDatos: true, nombre: null }), RELIC_CATALOG);
     expect(blockers).toHaveLength(1);
     expect(blockers[0]).toMatchObject({ campo: "reliquias.BODY.id" });
     expect(blockers[0].mensaje).toContain("Torso");
     expect(blockers[0].mensaje).toContain("61061");
   });
 
-  it("un stat principal o un substat sin datos también", () => {
-    const relic = relicApi();
-    const main = draftBlockers(withRelic({ principal: { ...relic.principal, sinDatos: true } }));
-    expect(main.map((b) => b.campo)).toEqual(["reliquias.BODY.principal"]);
-    const sub = draftBlockers(withRelic({ substats: [{ ...relic.substats[0], sinDatos: true }] }));
-    expect(sub.map((b) => b.campo)).toEqual(["reliquias.BODY.substats.1"]);
+  it("las piezas del catálogo no bloquean (sus stats los revisan las reglas)", () => {
+    expect(draftBlockers(withRelic({ id: 61083 }), RELIC_CATALOG)).toEqual([]);
   });
 
-  it("las piezas con datos no bloquean", () => {
-    expect(draftBlockers(withRelic({}))).toEqual([]);
+  it("el borrador de una pieza guardada: id, nivel, principal y substats con sus pasos", () => {
+    expect(withRelic({}).relics).toEqual([
+      { slot: "BODY", id: 61061, level: 15, main: 1, subs: [{ affixId: 1, count: 2, steps: 1 }, { affixId: 2, count: 1, steps: 0 }] },
+    ]);
   });
 });
 
@@ -295,5 +307,131 @@ describe("cambios sin guardar", () => {
     expect(isDraftDirty(saved, saved)).toBe(false);
     expect(isDraftDirty(run(state(), { type: "eidolon", rank: 1 }).draft, saved)).toBe(true);
     expect(isDraftDirty(run(state(), { type: "eidolon", rank: 1 }, { type: "eidolon", rank: 1 }).draft, saved)).toBe(false);
+  });
+});
+
+describe("reliquias: build recomendada, set, rareza, nivel y substats (T10b)", () => {
+  const relicRun = (start: EditorState, ...actions: Parameters<typeof reduceDraft>[1][]) =>
+    actions.reduce((current, action) => reduceDraft(current, action, RCTX), start);
+  const empty = (): EditorState => ({ draft: { ...state().draft, relics: [] }, trimmed: [] });
+  const bodyOf = (s: EditorState) => s.draft.relics.find((r) => r.slot === "BODY");
+
+  it("con la build recomendada arranca con sus reliquias (L37, L48)", () => {
+    const relics: DraftRelic[] = [{ slot: "BODY", id: 61083, level: 15, main: 5, subs: [] }];
+    expect(initialDraft({ ...CTX, variantId: 1001, enhanced: false, coneId: 20001, relics }).relics).toEqual(relics);
+    expect(initialDraft({ ...CTX, variantId: 1001, enhanced: false, coneId: 20001 }).relics).toEqual([]);
+  });
+
+  it("elegir un set en una ranura vacía crea la pieza: rareza 5, nivel al tope, principal recomendado, sin substats", () => {
+    const next = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 });
+    expect(bodyOf(next)).toEqual({ slot: "BODY", id: 61083, level: 15, main: 5, subs: [] });
+  });
+
+  it("las piezas quedan en el orden de las ranuras", () => {
+    const next = relicRun(empty(), { type: "relic-set", slot: "NECK", setId: 309 }, { type: "relic-set", slot: "HEAD", setId: 108 });
+    expect(next.draft.relics.map((r) => r.slot)).toEqual(["HEAD", "NECK"]);
+  });
+
+  it("un set planar no va en una ranura de caverna ni al revés", () => {
+    const start = empty();
+    expect(relicRun(start, { type: "relic-set", slot: "BODY", setId: 309 })).toBe(start);
+    expect(relicRun(start, { type: "relic-set", slot: "NECK", setId: 108 })).toBe(start);
+  });
+
+  it("nivel de la pieza con el tope de su rareza", () => {
+    const base = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 });
+    expect(bodyOf(relicRun(base, { type: "relic-level", slot: "BODY", level: 99 }))?.level).toBe(15);
+    expect(bodyOf(relicRun(base, { type: "relic-level", slot: "BODY", level: -3 }))?.level).toBe(0);
+    expect(bodyOf(relicRun(base, { type: "relic-level", slot: "BODY", level: 9 }))?.level).toBe(9);
+  });
+
+  it("el principal solo entre los de esa pieza", () => {
+    const base = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 });
+    expect(bodyOf(relicRun(base, { type: "relic-main", slot: "BODY", affixId: 4 }))?.main).toBe(4);
+    expect(relicRun(base, { type: "relic-main", slot: "BODY", affixId: 99 })).toBe(base);
+  });
+
+  it("substats: hasta 4, sin repetir y sin el principal; + y - recorren valores posibles; Mejoras 0 a 5", () => {
+    let s = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 });
+    s = relicRun(s, { type: "relic-sub", slot: "BODY", index: 0, affixId: 8 });
+    expect(bodyOf(s)?.subs).toEqual([{ affixId: 8, count: 1, steps: 0 }]);
+    // Repetido, o el mismo que el principal (Daño CRIT): no se agrega.
+    expect(relicRun(s, { type: "relic-sub", slot: "BODY", index: 1, affixId: 8 })).toBe(s);
+    expect(relicRun(s, { type: "relic-sub", slot: "BODY", index: 1, affixId: 9 })).toBe(s);
+    s = relicRun(s, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 }, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 });
+    expect(bodyOf(s)?.subs[0]).toEqual({ affixId: 8, count: 1, steps: 2 });
+    s = relicRun(s, { type: "relic-sub-upgrades", slot: "BODY", index: 0, upgrades: 2 });
+    expect(bodyOf(s)?.subs[0]).toEqual({ affixId: 8, count: 3, steps: 6 });
+    for (const affixId of [7, 1, 2]) s = relicRun(s, { type: "relic-sub", slot: "BODY", index: 9, affixId });
+    expect(bodyOf(s)?.subs.map((x) => x.affixId)).toEqual([8, 7, 1, 2]);
+    expect(relicRun(s, { type: "relic-sub", slot: "BODY", index: 4, affixId: 3 })).toBe(s);
+    // Cambiar el stat de un substat conserva sus mejoras.
+    const swapped = relicRun(s, { type: "relic-sub", slot: "BODY", index: 0, affixId: 10 });
+    expect(bodyOf(swapped)?.subs[0]).toEqual({ affixId: 10, count: 3, steps: 6 });
+    expect(bodyOf(relicRun(s, { type: "relic-sub-remove", slot: "BODY", index: 1 }))?.subs.map((x) => x.affixId)).toEqual([8, 1, 2]);
+  });
+
+  it("+ y Re Pág frenan en el tope de mejoras de la pieza; - y Av Pág siempre bajan (L50)", () => {
+    // Una pieza de 5 estrellas a +0 no admite mejoras: a +3 admite 0 (4 apariciones iniciales + 1); a +15, 5.
+    let s = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 }, { type: "relic-level", slot: "BODY", level: 3 });
+    s = relicRun(s, { type: "relic-sub", slot: "BODY", index: 0, affixId: 8 });
+    // Nivel 3: total 5 apariciones, 4 substats, 1 mejora.
+    s = relicRun(s, { type: "relic-sub-upgrades", slot: "BODY", index: 0, upgrades: 4 });
+    expect(bodyOf(s)?.subs[0].count).toBe(2);
+    const jumped = relicRun(s, { type: "relic-sub-jump", slot: "BODY", index: 0, delta: 1 });
+    expect(jumped).toBe(s);
+    // + dentro de la misma cantidad sí; el que cruza a la siguiente no.
+    let walk = s;
+    for (let i = 0; i < 10; i += 1) walk = relicRun(walk, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 });
+    expect(bodyOf(walk)?.subs[0]).toEqual({ affixId: 8, count: 2, steps: 4 });
+    // Sube el nivel: hay margen y ahora sigue.
+    const more = relicRun(walk, { type: "relic-level", slot: "BODY", level: 6 }, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 });
+    expect(bodyOf(more)?.subs[0]).toEqual({ affixId: 8, count: 3, steps: 0 });
+    const down = relicRun(more, { type: "relic-sub-jump", slot: "BODY", index: 0, delta: -1 });
+    expect(bodyOf(down)?.subs[0].count).toBe(2);
+  });
+
+  it("una pieza ya pasada del tope (por ejemplo la del servidor o una recortada) no sube pero siempre baja", () => {
+    const over: DraftRelic = { slot: "BODY", id: 61083, level: 15, main: 5, subs: [{ affixId: 8, count: 5, steps: 0 }, { affixId: 7, count: 3, steps: 0 }] };
+    const s: EditorState = { draft: { ...state().draft, relics: [over] }, trimmed: [] };
+    expect(relicRun(s, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 }).draft.relics[0].subs[0]).toMatchObject({ count: 5, steps: 1 });
+    expect(relicRun(s, { type: "relic-sub-upgrades", slot: "BODY", index: 0, upgrades: 5 }).draft.relics[0].subs[0].count).toBe(5);
+    expect(relicRun(s, { type: "relic-sub-step", slot: "BODY", index: 0, delta: -1 }).draft.relics[0].subs[0].count).toBe(4);
+    expect(relicRun(s, { type: "relic-sub-jump", slot: "BODY", index: 0, delta: -1 }).draft.relics[0].subs[0].count).toBe(4);
+  });
+
+  it("cambiar la rareza recorta y deja el aviso; cambiar el set o quitar la pieza lo borra", () => {
+    let s = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 }, { type: "relic-sub", slot: "BODY", index: 0, affixId: 8 });
+    s = relicRun(s, { type: "relic-sub-upgrades", slot: "BODY", index: 0, upgrades: 4 });
+    const lower = relicRun(s, { type: "relic-rarity", slot: "BODY", rarity: 4 });
+    expect(bodyOf(lower)).toMatchObject({ id: 51083, level: 12 });
+    expect(lower.relicTrims?.BODY).toEqual({ rarity: 4, level: { from: 15, to: 12 }, subs: 0, upgrades: 1, main: false });
+    expect(relicRun(lower, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 }).relicTrims?.BODY).toBeDefined();
+    expect(relicRun(lower, { type: "relic-set", slot: "BODY", setId: 101 }).relicTrims?.BODY).toBeUndefined();
+    expect(relicRun(lower, { type: "relic-remove", slot: "BODY" }).relicTrims?.BODY).toBeUndefined();
+  });
+
+  it("quitar, restaurar la recomendada y copiar otra pieza (independiente, R41)", () => {
+    const full = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 101 });
+    const removed = relicRun(full, { type: "relic-remove", slot: "BODY" });
+    expect(bodyOf(removed)).toBeUndefined();
+    expect(bodyOf(relicRun(full, { type: "relic-recommended", slot: "BODY" }))).toEqual({ slot: "BODY", id: 61083, level: 15, main: 5, subs: [] });
+    const source: DraftRelic = { slot: "BODY", id: 61083, level: 12, main: 4, subs: [{ affixId: 9, count: 2, steps: 1 }] };
+    const copied = relicRun(removed, { type: "relic-copy", slot: "BODY", relic: source });
+    expect(bodyOf(copied)).toEqual(source);
+    expect(bodyOf(copied)?.subs[0]).not.toBe(source.subs[0]);
+    expect(relicRun(removed, { type: "relic-copy", slot: "HEAD", relic: source })).toBe(removed);
+  });
+
+  it("sin catálogo de reliquias las acciones no hacen nada", () => {
+    const start = empty();
+    expect(reduceDraft(start, { type: "relic-set", slot: "BODY", setId: 108 }, CTX)).toBe(start);
+  });
+
+  it("lo editado va en el cuerpo del PUT, con los pasos como `mejoras`", () => {
+    const s = relicRun(empty(), { type: "relic-set", slot: "BODY", setId: 108 }, { type: "relic-sub", slot: "BODY", index: 0, affixId: 8 });
+    const edited = relicRun(s, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 });
+    expect(toPutBody(edited.draft).reliquias).toEqual([{ ranura: "BODY", id: 61083, nivel: 15, principal: 5, substats: [{ afijoId: 8, cantidad: 1, mejoras: 1 }] }]);
+    expect(isDraftDirty(edited.draft, s.draft)).toBe(true);
   });
 });

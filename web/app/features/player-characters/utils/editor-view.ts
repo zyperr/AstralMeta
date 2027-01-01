@@ -1,7 +1,9 @@
-import type { CharacterDraft, EditorCatalog, EditorCone } from "../interfaces/character-editor.interface";
+import { RELIC_SLOT_LABEL, type RelicSlot } from "../../../core/utils/game.meta";
+import type { CharacterDraft, EditorCatalog, EditorCone, RecommendedCone, RecommendedRelics, RelicCatalog } from "../interfaces/character-editor.interface";
 import type { PlayerCharacter, PlayerLightCone } from "../interfaces/player-character.interface";
 import { toPutBody } from "./character-draft";
 import type { EditorIssue } from "./editor-issues";
+import { isPlanarSlot, RELIC_SLOTS, toRelicView } from "./relic-rules";
 import type { EditorSlotId } from "./slots";
 
 interface ViewInput {
@@ -9,6 +11,8 @@ interface ViewInput {
   catalog: EditorCatalog;
   /** Los conos de la vía del personaje. */
   cones: readonly EditorCone[];
+  /** El catálogo de reliquias: nombres, sets y valores de las piezas. */
+  relicCatalog: RelicCatalog;
   /** El personaje como estaba guardado, si ya existía. */
   stored: PlayerCharacter | null;
 }
@@ -17,7 +21,7 @@ interface ViewInput {
  * El borrador con la forma que ya usan el escenario y los paneles de solo lectura. Un cono que el catálogo
  * de su vía no tiene se ve como "sin datos": nunca se inventa su nombre.
  */
-export function toEditorView({ draft, catalog, cones, stored }: ViewInput): PlayerCharacter {
+export function toEditorView({ draft, catalog, cones, relicCatalog, stored }: ViewInput): PlayerCharacter {
   const { character } = catalog;
   const female = draft.variantId % 2 === 0;
   const cone = draft.lightCone;
@@ -55,13 +59,13 @@ export function toEditorView({ draft, catalog, cones, stored }: ViewInput): Play
           superimposition: cone.superimposition,
         }
       : null,
-    relics: draft.relics,
+    relics: draft.relics.map((relic) => toRelicView(relicCatalog, relic, stored?.relics.find((r) => r.slot === relic.slot))),
   };
 }
 
 export type SlotStatus = "bad" | "empty" | "edited";
 
-/** Lo que cambió una ranura respecto de lo cargado o lo último guardado. Las reliquias no se editan todavía (T10b). */
+/** Lo que cambió una ranura respecto de lo cargado o lo último guardado. */
 function changed(slot: EditorSlotId, draft: CharacterDraft, base: CharacterDraft): boolean {
   const a = toPutBody(draft);
   const b = toPutBody(base);
@@ -75,7 +79,7 @@ function changed(slot: EditorSlotId, draft: CharacterDraft, base: CharacterDraft
     case "eidolons":
       return a.eidolon !== b.eidolon;
     default:
-      return false;
+      return JSON.stringify(a.reliquias.find((r) => r.ranura === slot)) !== JSON.stringify(b.reliquias.find((r) => r.ranura === slot));
   }
 }
 
@@ -91,26 +95,78 @@ export interface EditorHeading {
   /** Todavía no está guardado: ni al abrir ni después de un guardado. */
   isNew: boolean;
   eyebrow: string;
-  /** Sin guardar y sin cono recomendado de su vía: arranca sin cono ni reliquias y se avisa (R37). */
+  /** Sin guardar y sin nada recomendado (ni cono de su vía ni reliquias): arranca vacío y se avisa (R37). */
   startedEmpty: boolean;
   intro: string;
 }
 
+/** Con qué arrancó un personaje nuevo: el cono recomendado de su vía y cuántas piezas recomendadas. */
+export interface EditorStart {
+  coneId: number | null;
+  relics: number;
+}
+
 /**
  * El encabezado sigue a lo guardado, no a cómo se abrió: tras agregar uno nuevo pasa a "Editar" y deja de
- * hablar de la build recomendada (JD-A-002). `recommendedId` es el recomendado ya filtrado por su vía (JD-A-003).
+ * hablar de la build recomendada (JD-A-002). `start.coneId` es el recomendado ya filtrado por su vía (JD-A-003).
  */
-export function editorHeading(saved: PlayerCharacter | null, recommendedId: number | null): EditorHeading {
+export function editorHeading(saved: PlayerCharacter | null, start: EditorStart): EditorHeading {
   const isNew = saved === null;
-  const relics = "las reliquias todavía no se pueden editar acá: se guardan tal cual las tenés.";
   return {
     isNew,
     eyebrow: isNew ? "Agregar personaje" : "Editar personaje",
-    startedEmpty: isNew && recommendedId === null,
+    startedEmpty: isNew && start.coneId === null && start.relics === 0,
     intro: isNew
-      ? `Tocá una ranura para corregirla. Empezás con el personaje al máximo; ${relics}`
-      : `Tocá una ranura para corregirla. Ves lo que tenés guardado; ${relics}`,
+      ? "Tocá una ranura para corregirla. Empezás con el personaje al máximo; los substats de las reliquias quedan vacíos para que cargues los tuyos."
+      : "Tocá una ranura para corregirla. Ves lo que tenés guardado.",
   };
+}
+
+const listOf = (items: string[]): string =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+
+/**
+ * El cono recomendado que se usa al agregar (L50): el mejor (S, A, B y por posición) entre los que están en el
+ * catálogo de su vía. Uno de otra vía o que el catálogo no tiene no cuenta; si no queda ninguno, arranca sin cono.
+ */
+export function pickRecommendedCone(recommended: readonly RecommendedCone[], cones: readonly EditorCone[]): RecommendedCone | null {
+  const known = new Set(cones.map((c) => c.id));
+  return recommended.find((r) => known.has(r.id)) ?? null;
+}
+
+interface NoteInput {
+  /** El cono recomendado con el que arrancó y su prioridad; null si arrancó sin cono. */
+  cone: { name: string; priority: string } | null;
+  recommended: RecommendedRelics;
+  /** Las ranuras que arrancaron con su pieza recomendada. */
+  filled: readonly RelicSlot[];
+}
+
+/**
+ * Qué build recomendada se usó al agregar (L37, L48): el cono, los sets y qué opción se tomó cuando hay
+ * varias (S, A o B). Las ranuras de un set recomendado que quedaron vacías se nombran. Sin nada, null.
+ */
+export function recommendationNote({ cone, recommended, filled }: NoteInput): string | null {
+  const { cavern, planar } = recommended;
+  if (!cavern && !planar) {
+    return cone
+      ? `Empezás con el cono recomendado, ${cone.name} (prioridad ${cone.priority}). Este personaje todavía no tiene sets recomendados en AstralMeta, así que empieza sin reliquias.`
+      : null;
+  }
+  const parts = [
+    cone && `el cono ${cone.name} (prioridad ${cone.priority})`,
+    cavern && `el set ${cavern.name} (prioridad ${cavern.priority})`,
+    planar && `el ornamento ${planar.name} (prioridad ${planar.priority})`,
+  ].filter((part): part is string => Boolean(part));
+  const empty = RELIC_SLOTS.filter((slot) => (isPlanarSlot(slot) ? planar : cavern) && !filled.includes(slot)).map((slot) => RELIC_SLOT_LABEL[slot]);
+  return [
+    `Empezás con la build recomendada de AstralMeta: ${listOf(parts)}.`,
+    "Si hay varias opciones, tomamos la de mayor prioridad y la primera de su lista.",
+    empty.length > 0 ? `${listOf(empty)} ${empty.length === 1 ? "queda vacía: no tiene" : "quedan vacías: no tienen"} stat principal recomendado.` : null,
+    "Los substats quedan vacíos: cargá los tuyos.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /**

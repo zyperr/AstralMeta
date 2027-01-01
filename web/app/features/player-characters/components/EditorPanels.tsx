@@ -6,7 +6,7 @@ import { Stars } from "../../../core/components/Stars";
 import { OkIcon } from "../../../core/components/StatusIcons";
 import { gameTextToPlain } from "../../../core/utils/game-text";
 import { FOCUS_RING } from "../../../core/utils/ui";
-import type { CharacterDraft, DraftAction, EditorCatalog, EditorCone } from "../interfaces/character-editor.interface";
+import type { BuildPriority, CharacterDraft, DraftAction, EditorCatalog, EditorCone } from "../interfaces/character-editor.interface";
 import type { PlayerCharacter } from "../interfaces/player-character.interface";
 import {
   activationPlan,
@@ -25,22 +25,22 @@ import { LevelField } from "./LevelField";
 import { SECONDARY_BUTTON } from "../../../core/utils/form-ui";
 import { TraceTree, type TraceEdit } from "./TraceTree";
 
-const NO_DATA = "Sin datos todavía";
+export const NO_DATA = "Sin datos todavía";
 const ROW = "flex min-h-14 w-full items-center gap-3 border border-line bg-hull px-3 py-2.5 text-left";
-const ROW_BUTTON = `${ROW} transition-colors hover:border-brass aria-pressed:border-brass ${FOCUS_RING}`;
+export const ROW_BUTTON = `${ROW} transition-colors hover:border-brass aria-pressed:border-brass ${FOCUS_RING}`;
 /** Alto fijo del lugar de los avisos: un aviso nunca mueve los controles que se están tocando (L11). */
-const NOTE_SLOT = "min-h-[5.5rem]";
+export const NOTE_SLOT = "min-h-[5.5rem]";
 
 interface Dispatching {
   draft: CharacterDraft;
   dispatch: (action: DraftAction) => void;
 }
 
-function Hint({ children }: { children: ReactNode }) {
+export function Hint({ children }: { children: ReactNode }) {
   return <p className="text-sm leading-normal text-mute">{children}</p>;
 }
 
-function Note({ children }: { children: ReactNode }) {
+export function Note({ children }: { children: ReactNode }) {
   return <p className="border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">{children}</p>;
 }
 
@@ -168,15 +168,18 @@ interface ConeEditorProps extends Dispatching {
   cones: readonly EditorCone[];
   /** El primer cono S de sus builds, si está en el catálogo de su vía. */
   recommendedId: number | null;
+  /** La prioridad (S, A o B) de ese cono en la build recomendada. */
+  recommendedPriority: BuildPriority | null;
   /** Personaje nuevo sin build recomendada: arrancó sin cono y se dice (R37). */
   startedEmpty: boolean;
   pathLabel: string;
 }
 
 /** Cono de luz: solo los de su vía, nivel, ascensión, superposición y quitar. */
-export function ConeEditor({ draft, dispatch, cone, cones, recommendedId, startedEmpty, pathLabel }: ConeEditorProps) {
+export function ConeEditor({ draft, dispatch, cone, cones, recommendedId, recommendedPriority, startedEmpty, pathLabel }: ConeEditorProps) {
   const [picking, setPicking] = useState(false);
   const recommended = cones.find((c) => c.id === recommendedId) ?? null;
+  const recommendedText = recommended ? `${recommended.name}${recommendedPriority ? ` (prioridad ${recommendedPriority})` : ""}` : "";
   const choices = promotionChoices(draft.lightCone?.level ?? 80);
 
   if (picking) {
@@ -209,7 +212,9 @@ export function ConeEditor({ draft, dispatch, cone, cones, recommendedId, starte
                       <span className="block text-[15px] leading-tight font-semibold break-words">{c.name}</span>
                       <Stars count={c.rarity} size={12} className="text-gold" />
                     </span>
-                    {c.id === recommendedId && <span className="border border-line-strong px-2 py-0.5 text-xs text-brass">Recomendado</span>}
+                    {c.id === recommendedId && (
+                      <span className="border border-line-strong px-2 py-0.5 text-xs text-brass">Recomendado{recommendedPriority ? ` ${recommendedPriority}` : ""}</span>
+                    )}
                     {current && <OkIcon className="size-4 text-brass" />}
                   </button>
                 </li>
@@ -235,7 +240,7 @@ export function ConeEditor({ draft, dispatch, cone, cones, recommendedId, starte
             onClick={() => dispatch({ type: "cone-set", coneId: recommended.id })}
             className={SECONDARY_BUTTON}
           >
-            Usar el recomendado: {recommended.name}
+            Usar el recomendado: {recommendedText}
           </button>
         )}
         <button type="button" onClick={() => setPicking(true)} className={SECONDARY_BUTTON}>
@@ -299,7 +304,7 @@ export function ConeEditor({ draft, dispatch, cone, cones, recommendedId, starte
             }}
             className={SECONDARY_BUTTON}
           >
-            Restaurar recomendado
+            Restaurar recomendado: {recommendedText}
           </button>
         )}
         <button type="button" onClick={() => dispatch({ type: "cone-remove" })} className={SECONDARY_BUTTON}>

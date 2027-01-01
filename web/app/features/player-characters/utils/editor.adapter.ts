@@ -4,9 +4,10 @@ import {
   type ElementId,
   type PathId,
 } from "../../../core/utils/game.meta";
-import type { EditorCatalog, EditorCharacter, EditorCone, EditorTrace, PickerCharacter } from "../interfaces/character-editor.interface";
+import type { BuildPriority, EditorCatalog, EditorCharacter, EditorCone, EditorTrace, PickerCharacter, RecommendedCone } from "../interfaces/character-editor.interface";
 import { toEidolon, toTrace } from "./catalog.adapter";
 import { assetUrl, characterName, lookup } from "./player-character.adapter";
+import { toRecommendedRelics } from "./relic-catalog.adapter";
 
 /**
  * Lo que el editor y el selector leen del catálogo público: GET /characters/:id (árbol con requisitos por
@@ -26,15 +27,18 @@ const TRAILBLAZER_MARKER = "{NICKNAME}";
 /** Dígitos finales del id de un nodo tras el prefijo del personaje. */
 const NODE_ID_DIGITS = 3;
 
-/** El primer cono S de las builds recomendadas, por posición (no por el orden de la lista). */
-function recommendedCone(builds: unknown): number | null {
-  if (!isRecord(builds) || !Array.isArray(builds.light_cones)) return null;
-  const sTier = builds.light_cones.flatMap((entry) => {
-    if (!isRecord(entry) || entry.priority !== "S" || !int(entry.position) || !isRecord(entry.light_cone)) return [];
+const PRIORITIES: readonly BuildPriority[] = ["S", "A", "B"];
+
+/** Todos los conos de las builds recomendadas, de mejor a peor: S, A y B, por posición y después por id. */
+function recommendedCones(builds: unknown): RecommendedCone[] {
+  if (!isRecord(builds) || !Array.isArray(builds.light_cones)) return [];
+  const found = builds.light_cones.flatMap((entry): RecommendedCone[] => {
+    if (!isRecord(entry) || !int(entry.position) || !isRecord(entry.light_cone)) return [];
+    const priority = PRIORITIES.find((p) => p === entry.priority);
     const id = entry.light_cone.id;
-    return int(id) && id > 0 ? [{ id, position: entry.position }] : [];
+    return priority && int(id) && id > 0 ? [{ id, priority, position: entry.position }] : [];
   });
-  return sTier.sort((a, b) => a.position - b.position)[0]?.id ?? null;
+  return found.sort((a, b) => PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority) || a.position - b.position || a.id - b.id);
 }
 
 export function toEditorCatalog(body: unknown, characterId: number): EditorCatalog | null {
@@ -74,7 +78,13 @@ export function toEditorCatalog(body: unknown, characterId: number): EditorCatal
       })
     : [];
 
-  return { character, traces, eidolons: eidolons.sort((a, b) => a.rank - b.rank), recommendedConeId: recommendedCone(body.builds) };
+  return {
+    character,
+    traces,
+    eidolons: eidolons.sort((a, b) => a.rank - b.rank),
+    recommendedCones: recommendedCones(body.builds),
+    recommendedRelics: toRecommendedRelics(body.builds),
+  };
 }
 
 /** Los conos de una vía (`apiPath`: `Rogue`). Lo demás de cada cono (pasivas, promociones) no sale del servidor. */

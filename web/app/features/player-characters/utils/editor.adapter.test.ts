@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ASSET_BASE } from "../../../core/utils/assets";
+import { BUILDS_API } from "./__fixtures__/relic-catalog";
 import { toEditorCatalog, toEditorCones, toPickerCharacters } from "./editor.adapter";
 
 const node = (id: number, anchor: string, over: Record<string, unknown> = {}) => ({
@@ -64,16 +65,29 @@ describe("catálogo del editor (GET /characters/:id)", () => {
     expect(catalog.traces[0].levels).toEqual([0, 2, 3, 4, 5, 6].map((promotion) => ({ level: 0, promotion })));
     expect(catalog.traces[3]).toMatchObject({ preIds: [1102202], levels: [{ level: 75, promotion: 0 }], maxLevel: 1 });
     expect(catalog.eidolons).toHaveLength(1);
-    // El primer S por posición, no el primero de la lista.
-    expect(catalog.recommendedConeId).toBe(23002);
+    // Todos los recomendados, de mejor a peor: S, A y B, y por posición (no por el orden de la lista).
+    expect(catalog.recommendedCones).toEqual([
+      { id: 23002, priority: "S", position: 2 },
+      { id: 23003, priority: "S", position: 3 },
+      { id: 21001, priority: "A", position: 1 },
+    ]);
   });
 
-  it("sin builds, o sin ningún cono S, no hay cono recomendado", () => {
-    expect(toEditorCatalog(body({ builds: null }), 1102)!.recommendedConeId).toBeNull();
-    expect(toEditorCatalog(body({ builds: { light_cones: [{ priority: "A", position: 1, light_cone: { id: 1 } }] } }), 1102)!.recommendedConeId).toBeNull();
+  it("sin builds no hay conos recomendados; uno solo de prioridad A o B también cuenta (L50)", () => {
+    expect(toEditorCatalog(body({ builds: null }), 1102)!.recommendedCones).toEqual([]);
+    expect(toEditorCatalog(body({ builds: { light_cones: [{ priority: "B", position: 1, light_cone: { id: 1 } }] } }), 1102)!.recommendedCones).toEqual([{ id: 1, priority: "B", position: 1 }]);
+    expect(toEditorCatalog(body({ builds: { light_cones: [{ priority: "Z", position: 1, light_cone: { id: 1 } }] } }), 1102)!.recommendedCones).toEqual([]);
     const without: Record<string, unknown> = body();
     delete without.builds;
-    expect(toEditorCatalog(without, 1102)!.recommendedConeId).toBeNull();
+    expect(toEditorCatalog(without, 1102)!.recommendedCones).toEqual([]);
+    expect(toEditorCatalog(without, 1102)!.recommendedRelics).toEqual({ cavern: null, planar: null, mainStats: {} });
+  });
+
+  it("los sets y stats principales recomendados salen de las mismas builds (T10b)", () => {
+    const catalog = toEditorCatalog(body({ builds: BUILDS_API }), 1102)!;
+    expect(catalog.recommendedRelics.cavern).toMatchObject({ setId: 101, priority: "S" });
+    expect(catalog.recommendedRelics.planar).toMatchObject({ setId: 309 });
+    expect(catalog.recommendedRelics.mainStats.FOOT).toEqual(["SpeedDelta", "AttackAddedRatio"]);
   });
 
   it("el Trazacaminos: se reconoce por su arte femenino y se nombra con su vía", () => {

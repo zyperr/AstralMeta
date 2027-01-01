@@ -161,7 +161,7 @@ export function SaveBar(props: SaveBarProps) {
                   <b className="font-semibold">No se puede guardar todavía.</b> Corregí {issues.length === 1 ? "esto" : `estas ${issues.length} cosas`}:
                   {blocked && (
                     <p className="mt-1 text-soft">
-                      Hay piezas que AstralMeta todavía no conoce. Guardar el personaje las perdería, así que no se guarda hasta que estén en el catálogo.
+                      Hay piezas que AstralMeta todavía no conoce y el personaje no se puede guardar con ellas. Cambiá esas piezas o quitalas, o esperá a que estén en el catálogo.
                     </p>
                   )}
                   <ul className="mt-1 flex flex-col">

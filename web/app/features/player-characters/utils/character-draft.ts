@@ -1,13 +1,16 @@
-import { RELIC_SLOT_LABEL } from "../../../core/utils/game.meta";
+import type { RelicSlot } from "../../../core/utils/game.meta";
 import type {
   CharacterDraft,
   DraftAction,
   DraftCone,
   DraftContext,
+  DraftRelic,
   EditorState,
   PutBody,
+  RelicCatalog,
+  RelicTrim,
 } from "../interfaces/character-editor.interface";
-import type { PlayerCharacter } from "../interfaces/player-character.interface";
+import type { PlayerCharacter, PlayerRelic } from "../interfaces/player-character.interface";
 import {
   activationPlan,
   dependentsOf,
@@ -25,17 +28,43 @@ import {
   MAX_PROMOTION,
   promotionChoices,
 } from "./build-rules";
+import {
+  changeRelicRarity,
+  changeRelicSet,
+  copyRelic,
+  MAX_SUBSTATS,
+  mainOptions,
+  newRelic,
+  pieceOf,
+  RELIC_SLOTS,
+  recommendedRelic,
+  setOf,
+  isPlanarSlot,
+  jumpSub,
+  stepSub,
+  subRoom,
+  stripBase,
+  subOptions,
+  unknownPieceProblem,
+  withUpgrades,
+} from "./relic-rules";
 
-/**
- * Estado del editor: funciones puras, sin React, que T10b extiende con las reliquias sobre el mismo
- * `CharacterDraft` (hoy `relics` viaja tal cual se guardó).
- */
+/** Estado del editor: funciones puras, sin React. Las reliquias (T10b) van sobre el mismo `CharacterDraft`. */
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const NEW_CONE = { level: MAX_LEVEL, promotion: MAX_PROMOTION, superimposition: 1 } as const;
 
 const byPointId = <T extends { pointId: number }>(a: T, b: T) => a.pointId - b.pointId;
+
+/** Una pieza guardada (la de este personaje o la de otro, para copiarla) como va en el borrador. */
+export const toDraftRelic = (relic: PlayerRelic): DraftRelic => ({
+  slot: relic.slot,
+  id: relic.id,
+  level: relic.level,
+  main: relic.main.affixId,
+  subs: relic.subs.map((sub) => ({ affixId: sub.affixId, count: sub.count, steps: sub.upgrades })),
+});
 
 /** El borrador de un personaje ya guardado: lo mismo que devuelve la API, listo para reenviarse. */
 export function toDraft(character: PlayerCharacter): CharacterDraft {
@@ -51,7 +80,7 @@ export function toDraft(character: PlayerCharacter): CharacterDraft {
     lightCone: cone
       ? { id: cone.id, level: cone.level, promotion: cone.promotion, superimposition: cone.superimposition }
       : null,
-    relics: character.relics,
+    relics: character.relics.map(toDraftRelic),
   };
 }
 
@@ -61,10 +90,12 @@ interface InitialOptions extends DraftContext {
   enhanced: boolean;
   /** El cono recomendado; null si no hay build o su cono no está en el catálogo. */
   coneId: number | null;
+  /** Las piezas recomendadas (`recommendedRelics`): sin substats, que dependen de cada jugador. */
+  relics?: DraftRelic[];
 }
 
 /** Un personaje nuevo (R37, R40): nivel 80, ascensión 6, Eidolón 0, trazas al máximo y lo recomendado. */
-export function initialDraft({ characterId, nodes, variantId, enhanced, coneId }: InitialOptions): CharacterDraft {
+export function initialDraft({ characterId, nodes, variantId, enhanced, coneId, relics = [] }: InitialOptions): CharacterDraft {
   const version = versionNodes(nodes, characterId, enhanced);
   const useEnhanced = enhanced && version.length > 0;
   return {
@@ -76,7 +107,7 @@ export function initialDraft({ characterId, nodes, variantId, enhanced, coneId }
     enhancedId: useEnhanced ? 1 : null,
     traces: maxTraces(useEnhanced ? version : versionNodes(nodes, characterId, false), MAX_LEVEL, MAX_PROMOTION),
     lightCone: coneId === null ? null : { id: coneId, ...NEW_CONE },
-    relics: [],
+    relics,
   };
 }
 
@@ -109,8 +140,114 @@ function changeCone(state: EditorState, change: (cone: DraftCone) => DraftCone):
   return cone ? { ...state, draft: { ...state.draft, lightCone: change(cone) } } : state;
 }
 
+const bySlot = (a: DraftRelic, b: DraftRelic) => RELIC_SLOTS.indexOf(a.slot) - RELIC_SLOTS.indexOf(b.slot);
+
+/**
+ * Pone (o quita, con null) la pieza de una ranura. `trim` reemplaza el aviso de rareza de esa ranura:
+ * `undefined` lo conserva, `null` lo borra.
+ */
+function putRelic(state: EditorState, slot: RelicSlot, relic: DraftRelic | null, trim?: RelicTrim | null): EditorState {
+  const current = state.draft.relics.find((r) => r.slot === slot);
+  if (relic === current || (!relic && !current)) return state;
+  const relics = state.draft.relics.filter((r) => r.slot !== slot);
+  if (relic) relics.push(relic);
+  let relicTrims = state.relicTrims;
+  if (trim !== undefined) {
+    const rest = { ...state.relicTrims };
+    delete rest[slot];
+    relicTrims = trim ? { ...rest, [slot]: trim } : rest;
+  }
+  return { ...state, draft: { ...state.draft, relics: relics.sort(bySlot) }, relicTrims };
+}
+
+type RelicAction = Extract<DraftAction, { slot: RelicSlot }>;
+type DraftSubOf = DraftRelic["subs"][number];
+
+/** Acciones de reliquias: sin pieza en la ranura (cuando hace falta) o con un dato imposible, no hacen nada. */
+function reduceRelic(state: EditorState, action: RelicAction, catalog: RelicCatalog, ctx: DraftContext): EditorState {
+  const { slot } = action;
+  if (!RELIC_SLOTS.includes(slot)) return state;
+  const relic = state.draft.relics.find((r) => r.slot === slot);
+  const piece = relic ? pieceOf(catalog, relic.id) : undefined;
+  const changeSub = (index: number, change: (sub: DraftSubOf) => DraftSubOf | null): EditorState => {
+    const sub = relic?.subs[index];
+    if (!relic || !sub) return state;
+    const next = change(sub);
+    if (next === sub) return state;
+    const subs = next ? relic.subs.map((s, i) => (i === index ? next : s)) : relic.subs.filter((_, i) => i !== index);
+    return putRelic(state, slot, { ...relic, subs });
+  };
+
+  switch (action.type) {
+    case "relic-set": {
+      const set = setOf(catalog, action.setId);
+      if (!set || set.isPlanar !== isPlanarSlot(slot)) return state;
+      const next = relic ? changeRelicSet(catalog, relic, action.setId, ctx.recommended) : newRelic(catalog, slot, action.setId, ctx.recommended);
+      return next && next !== relic ? putRelic(state, slot, next, null) : state;
+    }
+    case "relic-rarity": {
+      if (!relic) return state;
+      const { relic: next, trim } = changeRelicRarity(catalog, relic, action.rarity);
+      return next === relic ? state : putRelic(state, slot, next, trim);
+    }
+    case "relic-level": {
+      if (!relic || !piece || !Number.isFinite(action.level)) return state;
+      const level = clamp(Math.round(action.level), 0, piece.maxLevel);
+      return level === relic.level ? state : putRelic(state, slot, { ...relic, level });
+    }
+    case "relic-main": {
+      if (!relic || !piece || relic.main === action.affixId) return state;
+      return mainOptions(catalog, piece).some((m) => m.affixId === action.affixId) ? putRelic(state, slot, { ...relic, main: action.affixId }) : state;
+    }
+    case "relic-sub": {
+      if (!relic || !piece || !Number.isInteger(action.index) || action.index < 0) return state;
+      const affix = subOptions(catalog, piece).find((a) => a.affixId === action.affixId);
+      const main = mainOptions(catalog, piece).find((m) => m.affixId === relic.main);
+      const taken = relic.subs.some((s, i) => i !== action.index && s.affixId === action.affixId);
+      if (!affix || taken || (main && stripBase(main.property) === affix.property)) return state;
+      if (action.index < relic.subs.length) {
+        return changeSub(action.index, (sub) =>
+          sub.affixId === affix.affixId ? sub : { affixId: affix.affixId, count: sub.count, steps: Math.min(sub.steps, affix.stepsPerUpgrade * sub.count) },
+        );
+      }
+      if (relic.subs.length >= MAX_SUBSTATS) return state;
+      return putRelic(state, slot, { ...relic, subs: [...relic.subs, { affixId: affix.affixId, count: 1, steps: 0 }] });
+    }
+    case "relic-sub-remove":
+      return changeSub(action.index, () => null);
+    case "relic-sub-step":
+    case "relic-sub-jump":
+    case "relic-sub-upgrades": {
+      const affix = relic && piece ? subOptions(catalog, piece).find((a) => a.affixId === relic.subs[action.index]?.affixId) : undefined;
+      if (!relic || !piece || !affix) return state;
+      // El tope de la pieza entera, no solo el de este substat (L50).
+      const room = subRoom(piece.rarity, relic.level, relic.subs, action.index);
+      return changeSub(action.index, (sub) => {
+        const next =
+          action.type === "relic-sub-step"
+            ? stepSub(sub, affix, action.delta, room)
+            : action.type === "relic-sub-jump"
+              ? jumpSub(sub, affix, action.delta, room)
+              : withUpgrades(sub, affix, action.upgrades, room);
+        return next.count === sub.count && next.steps === sub.steps ? sub : next;
+      });
+    }
+    case "relic-remove":
+      return putRelic(state, slot, null, null);
+    case "relic-copy": {
+      const copy = copyRelic(catalog, slot, action.relic);
+      return copy ? putRelic(state, slot, copy, null) : state;
+    }
+    case "relic-recommended": {
+      const next = recommendedRelic(catalog, slot, ctx.recommended);
+      return next ? putRelic(state, slot, next, null) : state;
+    }
+  }
+}
+
 export function reduceDraft(state: EditorState, action: DraftAction, ctx: DraftContext): EditorState {
   const { draft } = state;
+  if ("slot" in action) return ctx.relicCatalog ? reduceRelic(state, action, ctx.relicCatalog, ctx) : state;
   switch (action.type) {
     case "level": {
       if (!Number.isFinite(action.level)) return state;
@@ -219,8 +356,8 @@ export function toPutBody(draft: CharacterDraft): PutBody {
       ranura: relic.slot,
       id: relic.id,
       nivel: relic.level,
-      principal: relic.main.affixId,
-      substats: relic.subs.map((sub) => ({ afijoId: sub.affixId, cantidad: sub.count, mejoras: sub.upgrades })),
+      principal: relic.main,
+      substats: relic.subs.map((sub) => ({ afijoId: sub.affixId, cantidad: sub.count, mejoras: sub.steps })),
     })),
   };
 }
@@ -230,26 +367,10 @@ export const isDraftDirty = (draft: CharacterDraft, saved: CharacterDraft): bool
   JSON.stringify(toPutBody(draft)) !== JSON.stringify(toPutBody(saved));
 
 /**
- * Lo guardado que no se puede reenviar fielmente: una pieza, o un stat de una pieza, que el catálogo
- * todavía no tiene. El PUT reemplaza todo, así que mandarla sin datos la perdería o el servidor la
- * rechazaría: se avisa y se bloquea el guardado (nunca se descarta en silencio).
+ * Lo guardado que no se puede reenviar fielmente: una pieza que el catálogo todavía no tiene. El PUT
+ * reemplaza todo, así que mandarla la haría rechazar: se avisa y se bloquea el guardado hasta cambiarla o
+ * quitarla (nunca se descarta en silencio). Sus stats los revisan las reglas (`checkRelics`).
  */
-export function draftBlockers(draft: CharacterDraft): BuildProblem[] {
-  return draft.relics.flatMap((relic) => {
-    const where = `${RELIC_SLOT_LABEL[relic.slot]} (${relic.slot})`;
-    const campo = `reliquias.${relic.slot}`;
-    if (relic.noData) {
-      return [{ campo: `${campo}.id`, mensaje: `La pieza de ${where} (id ${relic.id}) todavía no está en el catálogo de AstralMeta.` }];
-    }
-    const found: BuildProblem[] = [];
-    if (relic.main.noData) {
-      found.push({ campo: `${campo}.principal`, mensaje: `El stat principal de ${where} (afijo ${relic.main.affixId}) todavía no está en el catálogo.` });
-    }
-    for (const sub of relic.subs) {
-      if (sub.noData) {
-        found.push({ campo: `${campo}.substats.${sub.affixId}`, mensaje: `Un substat de ${where} (afijo ${sub.affixId}) todavía no está en el catálogo.` });
-      }
-    }
-    return found;
-  });
+export function draftBlockers(draft: CharacterDraft, catalog: RelicCatalog): BuildProblem[] {
+  return draft.relics.flatMap((relic) => (pieceOf(catalog, relic.id) ? [] : [unknownPieceProblem(relic.slot, relic.id)]));
 }

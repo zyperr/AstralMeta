@@ -9,17 +9,18 @@ import { Stars } from "../../../core/components/Stars";
 import { InfoIcon, WarnIcon } from "../../../core/components/StatusIcons";
 import { GuardedLink, useLeaveGuard, useUnsavedChanges } from "../../../core/components/UnsavedChanges";
 import { useMediaQuery } from "../../../core/hooks/useMediaQuery";
-import { ELEMENTS, PATHS } from "../../../core/utils/game.meta";
+import { ELEMENTS, PATHS, type RelicSlot } from "../../../core/utils/game.meta";
 import type { LeaveCopies, LeaveCopy } from "../../../core/utils/leave-guard";
 import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { saveCharacterAction } from "../actions/save-character.action";
-import type { CharacterDraft, DraftAction, DraftContext, EditorCatalog, EditorCone, EditorState } from "../interfaces/character-editor.interface";
+import type { CharacterDraft, DraftAction, DraftContext, EditorCatalog, EditorCone, EditorState, RelicCatalog } from "../interfaces/character-editor.interface";
 import type { PlayerCharacter } from "../interfaces/player-character.interface";
 import { checkBuild, isEnhancedNode, versionNodes } from "../utils/build-rules";
-import { draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, reduceDraft, toDraft, toPutBody } from "../utils/character-draft";
+import { draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, reduceDraft, toDraft, toDraftRelic, toPutBody } from "../utils/character-draft";
 import { type EditorIssue, toIssues } from "../utils/editor-issues";
-import { editorHeading, expectedVersion, slotStatus, toEditorView } from "../utils/editor-view";
+import { editorHeading, expectedVersion, pickRecommendedCone, recommendationNote, slotStatus, toEditorView } from "../utils/editor-view";
+import { checkRelics, RELIC_SLOTS, recommendedRelics } from "../utils/relic-rules";
 import { useRefreshWhileMounted } from "../hooks/useRefreshWhileMounted";
 import { EDITOR_SLOT_TITLE, type EditorSlotId, editorSlotSummary, neighborEditorSlot, type SlotId } from "../utils/slots";
 import { ArrowIcon, PenIcon, PlusIcon } from "./GameIcons";
@@ -27,7 +28,7 @@ import { DESKTOP, LEFT, Portrait, RIGHT, SlotButton, SlotPanel, STRIP } from "./
 import { ConeEditor, EidolonEditor, LevelPanel, TraceEditor } from "./EditorPanels";
 import { EnkaCredit } from "./EnkaCredit";
 import { SaveBar, SaveButton, SaveFooter, type SaveStatus, SheetNotices } from "./SaveBar";
-import { RelicPanel } from "./SlotPanels";
+import { type CopySource, RelicEditor } from "./RelicEditor";
 import { SourceTag } from "./SourceTag";
 
 /** El aviso al salir con cambios dice "guardar", no "publicar" como el del panel de administración. */
@@ -60,9 +61,11 @@ interface CharacterEditorProps {
   catalog: EditorCatalog;
   /** Solo los conos de la vía del personaje. */
   cones: EditorCone[];
+  /** Piezas, sets y afijos de las reliquias (T10b). */
+  relicCatalog: RelicCatalog;
   /** El personaje guardado, si ya lo tenía; si no, se agrega. */
   stored: PlayerCharacter | null;
-  /** Otros personajes guardados: de ahí sale el sexo por defecto del Trazacaminos. */
+  /** Otros personajes guardados: el sexo por defecto del Trazacaminos y las piezas para copiar (R41). */
   savedCharacters: PlayerCharacter[];
 }
 
@@ -77,16 +80,23 @@ const EDITOR_STRIP: SlotId[] = STRIP;
 const NETWORK_ERROR = "No pudimos guardar. No perdiste nada: probá de nuevo en unos minutos.";
 
 /**
- * Editor de un personaje (T10a, R27-R28, R35, R37-R40): el personaje al centro y sus ranuras alrededor. Tocar
- * una abre su panel sin salir del editor. El borrador vive acá, aparte de las props: un refresco del servidor no
- * lo pisa. Las reliquias van tal cual se guardaron (T10b las edita sobre el mismo borrador).
+ * Editor de un personaje (T10a y T10b, R27-R29, R35, R37-R41): el personaje al centro y sus ranuras alrededor.
+ * Tocar una abre su panel sin salir del editor. El borrador vive acá, aparte de las props: un refresco del
+ * servidor no lo pisa. Uno nuevo arranca con la build recomendada (cono, sets y stats principales).
  */
-export function CharacterEditor({ catalog, cones, stored, savedCharacters }: CharacterEditorProps) {
+export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCharacters }: CharacterEditorProps) {
   const { character } = catalog;
   const characterId = character.id;
   const hasEnhanced = useMemo(() => catalog.traces.some((t) => isEnhancedNode(characterId, t.id)), [catalog.traces, characterId]);
-  const ctx = useMemo<DraftContext>(() => ({ characterId, nodes: catalog.traces }), [characterId, catalog.traces]);
-  const recommendedId = cones.some((c) => c.id === catalog.recommendedConeId) ? catalog.recommendedConeId : null;
+  const ctx = useMemo<DraftContext>(
+    () => ({ characterId, nodes: catalog.traces, relicCatalog, recommended: catalog.recommendedRelics }),
+    [characterId, catalog.traces, relicCatalog, catalog.recommendedRelics],
+  );
+  // El mejor cono recomendado (S, A o B) entre los de su vía (L50).
+  const recommendedCone = useMemo(() => pickRecommendedCone(catalog.recommendedCones, cones), [catalog.recommendedCones, cones]);
+  const recommendedId = recommendedCone?.id ?? null;
+  // Con qué arranca uno nuevo (L37, L48): se calcula una vez, para el borrador y para decir qué se usó.
+  const [startRelics] = useState(() => (stored ? [] : recommendedRelics(relicCatalog, catalog.recommendedRelics)));
 
   const reducer = useCallback(
     (state: EditorState, action: Action): EditorState =>
@@ -101,6 +111,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
           variantId: character.isTrailblazer ? draftDefaultVariant(characterId, savedCharacters) : characterId,
           enhanced: hasEnhanced,
           coneId: recommendedId,
+          relics: startRelics,
         }),
     trimmed: [],
   }));
@@ -130,7 +141,23 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
   const inFlight = useRef(false);
   const titleId = useId();
 
-  const view = useMemo(() => toEditorView({ draft, catalog, cones, stored: saved.stored }), [draft, catalog, cones, saved.stored]);
+  const view = useMemo(
+    () => toEditorView({ draft, catalog, cones, relicCatalog, stored: saved.stored }),
+    [draft, catalog, cones, relicCatalog, saved.stored],
+  );
+  // Piezas de otros personajes guardados para copiar (R41): se copian al borrador, nunca se comparten.
+  const copySources = useMemo(() => {
+    const bySlot = new Map<RelicSlot, CopySource[]>();
+    for (const other of savedCharacters) {
+      if (other.id === characterId) continue;
+      for (const relic of other.relics) {
+        const list = bySlot.get(relic.slot) ?? [];
+        list.push({ characterId: other.id, name: other.name ?? `Personaje ${other.id}`, icon: other.icon, relic, draft: toDraftRelic(relic) });
+        bySlot.set(relic.slot, list);
+      }
+    }
+    return bySlot;
+  }, [savedCharacters, characterId]);
   const nodes = useMemo(() => versionNodes(catalog.traces, characterId, draft.enhancedId !== null), [catalog.traces, characterId, draft.enhancedId]);
 
   const localProblems = checkBuild({
@@ -146,10 +173,11 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
     nodes: catalog.traces,
     coneIds: new Set(cones.map((c) => c.id)),
   });
-  const blockers = draftBlockers(draft);
+  const relicProblems = checkRelics(relicCatalog, draft.relics);
+  const blockers = draftBlockers(draft, relicCatalog);
   // Lo que se puede comprobar acá frena el guardado; lo que dijo el servidor se muestra, pero guardar reintenta.
-  const blocking = toIssues([...blockers, ...localProblems]);
-  const issues = toIssues([...blockers, ...localProblems, ...serverIssues]);
+  const blocking = toIssues([...blockers, ...localProblems, ...relicProblems]);
+  const issues = toIssues([...blockers, ...localProblems, ...relicProblems, ...serverIssues]);
   const dirty = isDraftDirty(draft, saved.draft);
   const trimmed = pendingTrim(state, nodes);
 
@@ -267,8 +295,15 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
   const status_of = (slot: EditorSlotId) => slotStatus(slot, draft, saved.draft, issues);
   const element = ELEMENTS[character.element];
   const path = PATHS[character.path];
-  const heading = editorHeading(saved.stored, recommendedId);
+  const heading = editorHeading(saved.stored, { coneId: recommendedId, relics: startRelics.length });
   const { startedEmpty } = heading;
+  const startNote = heading.isNew
+    ? recommendationNote({
+        cone: recommendedCone ? { name: cones.find((c) => c.id === recommendedCone.id)?.name ?? "", priority: recommendedCone.priority } : null,
+        recommended: catalog.recommendedRelics,
+        filled: startRelics.map((r) => r.slot),
+      })
+    : null;
 
   const slot = (id: SlotId) => (
     <SlotButton
@@ -300,6 +335,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
         cone={view.lightCone}
         cones={cones}
         recommendedId={recommendedId}
+        recommendedPriority={recommendedCone?.priority ?? null}
         startedEmpty={startedEmpty}
         pathLabel={path.label}
       />
@@ -308,14 +344,20 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
     body = <TraceEditor draft={draft} dispatch={edit} catalog={catalog} gender={view.gender} name={character.name} trimmed={trimmed} />;
   } else if (open === "eidolons") {
     body = <EidolonEditor draft={draft} dispatch={edit} catalog={catalog} gender={view.gender} />;
-  } else if (open) {
+  } else if (open && RELIC_SLOTS.includes(open)) {
+    const relicSlot = open as RelicSlot;
     body = (
-      <div className="flex flex-col gap-4">
-        <p className="border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
-          Por ahora las reliquias solo se ven: se guardan tal cual las tenés. Todavía no se pueden editar acá.
-        </p>
-        <RelicPanel relic={view.relics.find((r) => r.slot === open)} />
-      </div>
+      <RelicEditor
+        key={relicSlot}
+        slot={relicSlot}
+        relic={draft.relics.find((r) => r.slot === relicSlot)}
+        view={view.relics.find((r) => r.slot === relicSlot)}
+        catalog={relicCatalog}
+        recommended={catalog.recommendedRelics}
+        trim={state.relicTrims?.[relicSlot]}
+        sources={copySources.get(relicSlot) ?? []}
+        dispatch={edit}
+      />
     );
   }
 
@@ -427,6 +469,12 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
                   Este personaje todavía no tiene build recomendada en AstralMeta, así que empieza sin cono de luz ni reliquias.
                 </p>
               )}
+              {startNote && (
+                <p className="flex items-start gap-2.5 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
+                  <InfoIcon className="mt-0.5 size-4 shrink-0 text-brass" />
+                  <span>{startNote}</span>
+                </p>
+              )}
               <p className="text-sm leading-normal text-mute">{heading.intro}</p>
               <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-soft" aria-label="Significado de las marcas">
                 <li className="flex items-center gap-1.5">
@@ -461,7 +509,7 @@ export function CharacterEditor({ catalog, cones, stored, savedCharacters }: Cha
               panel
             ) : (
               <p className="p-5 text-sm leading-normal text-mute">
-                Elegí una ranura para corregirla: el nivel, el cono de luz, las trazas o los Eidolones. Las reliquias solo se ven.
+                Elegí una ranura para corregirla: el nivel, el cono de luz, las reliquias, las trazas o los Eidolones.
               </p>
             )}
           </aside>

@@ -10,8 +10,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { UnsavedChangesProvider } from "../../../core/components/UnsavedChanges";
-import type { CharacterDraft, EditorCatalog, EditorCone, EditorTrace } from "../interfaces/character-editor.interface";
+import type { CharacterDraft, EditorCatalog, EditorCone, EditorTrace, RecommendedRelics } from "../interfaces/character-editor.interface";
 import { characterApi, relicApi } from "../utils/__fixtures__/player-characters";
+import { AFFIXES_API, RELICS_API, SETS_API } from "../utils/__fixtures__/relic-catalog";
+import { toRelicCatalog } from "../utils/relic-catalog.adapter";
 import { initialDraft, toDraft } from "../utils/character-draft";
 import { toPlayerCharacter } from "../utils/player-character.adapter";
 import { CharacterEditor } from "./CharacterEditor";
@@ -62,16 +64,24 @@ const catalog = (over: Partial<EditorCatalog> = {}): EditorCatalog => ({
   },
   traces: TRACES,
   eidolons: [{ rank: 1, name: "Cortina de sangre", desc: "x", params: [], icon: null }],
-  recommendedConeId: 23001,
+  recommendedCones: [{ id: 23001, priority: "S", position: 1 }],
+  recommendedRelics: NO_REC,
   ...over,
 });
+const NO_REC: RecommendedRelics = { cavern: null, planar: null, mainStats: {} };
+const RELICS = toRelicCatalog(RELICS_API, SETS_API, AFFIXES_API)!;
+const REC: RecommendedRelics = {
+  cavern: { setId: 108, name: "Genio de las estrellas relucientes", priority: "S" },
+  planar: { setId: 309, name: "Arena rutilante", priority: "A" },
+  mainStats: { BODY: ["CriticalDamageBase"], NECK: ["QuantumAddedRatio"], OBJECT: ["AttackAddedRatio"] },
+};
 const CONES: EditorCone[] = [
   { id: 23001, name: "En la noche", rarity: 5, icon: null },
   { id: 21001, name: "Solo uno", rarity: 4, icon: null },
 ];
 const stored = (over: Record<string, unknown> = {}) => toPlayerCharacter(characterApi(over))!;
 const editor = (props: Partial<Parameters<typeof CharacterEditor>[0]> = {}) =>
-  inProvider(createElement(CharacterEditor, { catalog: catalog(), cones: CONES, stored: null, savedCharacters: [], ...props }));
+  inProvider(createElement(CharacterEditor, { catalog: catalog(), cones: CONES, relicCatalog: RELICS, stored: null, savedCharacters: [], ...props }));
 
 describe("editor: personaje nuevo (R27, R37, R40)", () => {
   const out = editor();
@@ -95,10 +105,11 @@ describe("editor: personaje nuevo (R27, R37, R40)", () => {
     expect(out).not.toContain("todavía no tiene build recomendada");
   });
 
-  it("no insinúa que se aplicaron sets recomendados (eso es de T10b) y avisa que las reliquias no se editan", () => {
-    expect(out).not.toMatch(/set(s)? recomendad/i);
-    expect(out).not.toMatch(/reliquias recomendadas/i);
-    expect(out).toContain("las reliquias todavía no se pueden editar acá");
+  it("sin sets recomendados no insinúa que los hay y lo dice; las reliquias ya se editan", () => {
+    expect(out).toContain("todavía no tiene sets recomendados en AstralMeta, así que empieza sin reliquias");
+    expect(out).not.toContain("Empezás con la build recomendada");
+    expect(out).not.toContain("no se pueden editar");
+    expect(out).not.toContain("solo se ven");
   });
 
   it("la barra de guardado: sin cambios todavía, 'Guardar personaje' activo y sin aviso de Enka", () => {
@@ -115,15 +126,69 @@ describe("editor: personaje nuevo (R27, R37, R40)", () => {
   });
 });
 
+describe("editor: personaje nuevo con build recomendada (L37, L48)", () => {
+  const out = editor({ catalog: catalog({ recommendedRelics: REC }) });
+
+  it("arranca con las piezas recomendadas en su ranura: rareza 5, +15 y el principal recomendado", () => {
+    expect(out).toContain('aria-label="Cabeza: Lentes del genio, +15"');
+    expect(out).toContain('aria-label="Torso: Traje del genio, +15"');
+    // Sin principal recomendado para los pies (y con varios posibles), no se inventa: queda vacía.
+    expect(out).toContain('aria-label="Pies: vacía. Vacía"');
+    expect(out).toContain('aria-label="Esfera planar: Esfera de la arena, +15"');
+    expect(out).toContain('aria-label="Cuerda de enlace: Cuerda de la arena, +15"');
+  });
+
+  it("dice qué build usó y qué opción tomó, y que los substats quedan vacíos", () => {
+    expect(out).toContain("Empezás con la build recomendada de AstralMeta: el cono En la noche (prioridad S), el set Genio de las estrellas relucientes (prioridad S) y el ornamento Arena rutilante (prioridad A).");
+    expect(out).toContain("Si hay varias opciones, tomamos la de mayor prioridad y la primera de su lista.");
+    expect(out).toContain("Pies queda vacía: no tiene stat principal recomendado.");
+    expect(out).toContain("Los substats quedan vacíos: cargá los tuyos.");
+    expect(out).not.toContain("todavía no tiene build recomendada");
+  });
+
+  it("las piezas recomendadas no están incompletas por error: sin problemas que frenen el guardado", () => {
+    expect(out).not.toContain("No se puede guardar todavía");
+  });
+});
+
+describe("editor: cono recomendado de prioridad A o B (L50)", () => {
+  it("toma el mejor que haya entre los de su vía y el aviso dice qué prioridad tomó", () => {
+    const out = editor({
+      catalog: catalog({ recommendedCones: [{ id: 99999, priority: "S", position: 1 }, { id: 21001, priority: "A", position: 1 }, { id: 23001, priority: "B", position: 1 }], recommendedRelics: REC }),
+    });
+    expect(out).toContain('aria-label="Cono de luz: Solo uno, nivel 80, S1"');
+    expect(out).toContain("el cono Solo uno (prioridad A)");
+    expect(out).not.toContain("todavía no tiene build recomendada");
+  });
+
+  it("solo con un cono B y sin sets: lo usa, lo dice con su prioridad y no avisa que no hay build", () => {
+    const out = editor({ catalog: catalog({ recommendedCones: [{ id: 21001, priority: "B", position: 1 }] }) });
+    expect(out).toContain('aria-label="Cono de luz: Solo uno, nivel 80, S1"');
+    expect(out).toContain("Empezás con el cono recomendado, Solo uno (prioridad B).");
+    expect(out).not.toContain("todavía no tiene build recomendada en AstralMeta");
+  });
+
+  it("el aviso de 'empieza sin cono' solo sale si no aplica ninguna prioridad (R37)", () => {
+    const out = editor({ catalog: catalog({ recommendedCones: [{ id: 99999, priority: "A", position: 1 }] }) });
+    expect(out).toContain("todavía no tiene build recomendada en AstralMeta");
+  });
+
+  it("sin stat principal recomendado y con varios posibles, la ranura queda vacía y la nota lo dice (R37, L50)", () => {
+    const out = editor({ catalog: catalog({ recommendedRelics: { ...REC, mainStats: { BODY: ["CriticalDamageBase"], NECK: ["QuantumAddedRatio"], OBJECT: ["AttackAddedRatio"] } } }) });
+    expect(out).toContain('aria-label="Pies: vacía. Vacía"');
+    expect(out).toContain("Pies queda vacía: no tiene stat principal recomendado.");
+  });
+});
+
 describe("editor: sin build recomendada (R37)", () => {
   it("arranca sin cono ni reliquias y lo dice", () => {
-    const out = editor({ catalog: catalog({ recommendedConeId: null }) });
+    const out = editor({ catalog: catalog({ recommendedCones: [] }) });
     expect(out).toContain("todavía no tiene build recomendada en AstralMeta");
     expect(out).toContain('aria-label="Cono de luz: sin cono. Vacía"');
   });
 
   it("un cono recomendado que no está en el catálogo de su vía tampoco se usa, y también lo dice (JD-A-003)", () => {
-    const out = editor({ catalog: catalog({ recommendedConeId: 99999 }) });
+    const out = editor({ catalog: catalog({ recommendedCones: [{ id: 99999, priority: "S", position: 1 }] }) });
     expect(out).toContain('aria-label="Cono de luz: sin cono. Vacía"');
     expect(out).toContain("todavía no tiene build recomendada en AstralMeta");
   });
@@ -140,7 +205,7 @@ describe("editor: personaje ya guardado (R31, punto 1)", () => {
   });
 
   it("no dice que empieza al máximo ni que no tiene build recomendada (JD-A-002)", () => {
-    const out = editor({ stored: stored({ origen: "manual" }), catalog: catalog({ recommendedConeId: null }) });
+    const out = editor({ stored: stored({ origen: "manual" }), catalog: catalog({ recommendedCones: [] }) });
     expect(out).toContain("Editar personaje");
     expect(out).not.toContain("Empezás con el personaje al máximo");
     expect(out).toContain("Ves lo que tenés guardado");
@@ -151,16 +216,17 @@ describe("editor: personaje ya guardado (R31, punto 1)", () => {
     expect(editor({ stored: stored({ origen: "manual" }) })).not.toContain("viene de Enka");
   });
 
-  it("las reliquias guardadas siguen en su ranura, sin control que pretenda editarlas", () => {
-    const out = editor({ stored: stored() });
-    expect(out).toContain('aria-label="Torso: Camisa de cazador, +15"');
-    expect(out).not.toMatch(/Cambiar el set|Quitar pieza|Copiar de otro/);
+  it("las reliquias guardadas siguen en su ranura con su id, y el panel invita a editarlas", () => {
+    const out = editor({ stored: stored({ reliquias: [relicApi({ id: 61083, nombre: "Traje del genio", principal: { ...relicApi().principal, afijoId: 5 } })] }) });
+    expect(out).toContain('aria-label="Torso: Traje del genio, +15"');
+    expect(out).toContain("el cono de luz, las reliquias, las trazas o los Eidolones");
+    expect(out).not.toContain("Empezás con la build recomendada");
   });
 
   it("una pieza sin datos bloquea el guardado y lo explica, sin descartarla en silencio", () => {
     const out = editor({ stored: stored({ reliquias: [relicApi({ sinDatos: true, nombre: null, rareza: null, icono: null, set: null })] }) });
     expect(out).toContain("No se puede guardar todavía");
-    expect(out).toContain("Guardar el personaje las perdería");
+    expect(out).toContain("Cambiá esas piezas o quitalas");
     expect(out).toContain("La pieza de Torso (BODY) (id 61061) todavía no está en el catálogo de AstralMeta.");
     expect(out).toContain("Corregí esto:");
   });
@@ -342,11 +408,11 @@ describe("paneles", () => {
 
   it("cono: sin cono y sin build recomendada lo dice; con una recomendada ofrece usarla", () => {
     const cone = { id: 0, noData: false, name: null, rarity: null, icon: null, level: 80, promotion: 6, superimposition: 1 };
-    const none = html(createElement(ConeEditor, { draft: draft({ lightCone: null }), dispatch, cone: null, cones: CONES, recommendedId: null, startedEmpty: true, pathLabel: "Cacería" }));
+    const none = html(createElement(ConeEditor, { draft: draft({ lightCone: null }), dispatch, cone: null, cones: CONES, recommendedId: null, recommendedPriority: null, startedEmpty: true, pathLabel: "Cacería" }));
     expect(none).toContain("todavía no tiene build recomendada en AstralMeta");
     expect(none).not.toContain("Usar el recomendado");
-    const withRec = html(createElement(ConeEditor, { draft: draft({ lightCone: null }), dispatch, cone: null, cones: CONES, recommendedId: 23001, startedEmpty: false, pathLabel: "Cacería" }));
-    expect(withRec).toContain("Usar el recomendado: En la noche");
+    const withRec = html(createElement(ConeEditor, { draft: draft({ lightCone: null }), dispatch, cone: null, cones: CONES, recommendedId: 23001, recommendedPriority: "A", startedEmpty: false, pathLabel: "Cacería" }));
+    expect(withRec).toContain("Usar el recomendado: En la noche (prioridad A)");
     expect(cone.id).toBe(0);
   });
 
@@ -359,6 +425,7 @@ describe("paneles", () => {
         cone: { id: 21001, noData: false, name: "Solo uno", rarity: 4, icon: null, level: 20, promotion: 1, superimposition: 3 },
         cones: CONES,
         recommendedId: 23001,
+        recommendedPriority: "B",
         startedEmpty: false,
         pathLabel: "Cacería",
       }),
@@ -369,7 +436,7 @@ describe("paneles", () => {
     for (const n of [1, 2, 3, 4, 5]) expect(out).toContain(`>S${n}</button>`);
     expect(out).toContain("Cambiar");
     expect(out).toContain("Quitar cono");
-    expect(out).toContain("Restaurar recomendado");
+    expect(out).toContain("Restaurar recomendado: En la noche (prioridad B)");
   });
 
   it("cono sin datos: no se puede guardar así y se dice, sin inventar el nombre", () => {
@@ -380,6 +447,7 @@ describe("paneles", () => {
         cone: { id: 999, noData: true, name: null, rarity: null, icon: null, level: 80, promotion: 6, superimposition: 1 },
         cones: CONES,
         recommendedId: null,
+        recommendedPriority: null,
         startedEmpty: false,
         pathLabel: "Cacería",
       }),

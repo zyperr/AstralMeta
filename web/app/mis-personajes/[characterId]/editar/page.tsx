@@ -4,7 +4,7 @@ import { getSessionToken } from "../../../core/services/session.service";
 import { ROUTES } from "../../../core/utils/routes";
 import { ServiceUnavailableError } from "../../../core/utils/service-unavailable";
 import { CharacterEditor } from "../../../features/player-characters/components/CharacterEditor";
-import { loadEditorCatalog, loadEditorCones } from "../../../features/player-characters/services/editor.service";
+import { loadEditorCatalog, loadEditorCones, loadRelicCatalog } from "../../../features/player-characters/services/editor.service";
 import { loadCharactersForEditor } from "../../../features/player-characters/services/game-account.service";
 import { parseCharacterRouteId } from "../../../features/player-characters/utils/route-id";
 
@@ -19,7 +19,8 @@ interface PageProps {
 
 /**
  * El editor de un personaje (US-16, R27-R28). Si ya está guardado lo edita; si no, lo agrega. Uno que no
- * está en el catálogo es 404. Va en su ruta para que la vista de solo lectura no cargue el editor.
+ * está en el catálogo es 404. Va en su ruta para que la vista de solo lectura no cargue el editor ni el
+ * catálogo de reliquias (T10b), que solo llega acá.
  */
 export default async function EditarPersonajePage({ params }: PageProps) {
   const { characterId } = await params;
@@ -36,14 +37,16 @@ export default async function EditarPersonajePage({ params }: PageProps) {
   if (catalog.status === "not-found") notFound();
   if (catalog.status !== "ok") throw new ServiceUnavailableError("Catálogo del personaje no disponible.");
 
-  const cones = await loadEditorCones(catalog.data.character.apiPath);
+  const [cones, relics] = await Promise.all([loadEditorCones(catalog.data.character.apiPath), loadRelicCatalog()]);
   if (cones.status !== "ok") throw new ServiceUnavailableError("Catálogo de conos de luz no disponible.");
+  if (relics.status !== "ok") throw new ServiceUnavailableError("Catálogo de reliquias no disponible.");
 
   return (
     <CharacterEditor
       key={id}
       catalog={catalog.data}
       cones={cones.data}
+      relicCatalog={relics.data}
       stored={characters.data.find((item) => item.id === id) ?? null}
       savedCharacters={characters.data}
     />
