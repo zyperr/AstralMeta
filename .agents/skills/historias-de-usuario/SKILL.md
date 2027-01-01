@@ -1,6 +1,6 @@
 ---
 name: historias-de-usuario
-description: Backlog y requerimientos de AstralMeta (historias US-01 a US-27, TRD y brief). Usala cuando haya que implementar, planificar, estimar o revisar una funcionalidad del producto, cuando el usuario mencione un ID de historia (US-xx) o un requerimiento (RF-xx), o pregunte qué falta hacer o cuál es el siguiente paso del proyecto.
+description: Backlog y requerimientos de AstralMeta (historias US-01 a US-28, TRD y brief). Usala cuando haya que implementar, planificar, estimar o revisar una funcionalidad del producto, cuando el usuario mencione un ID de historia (US-xx) o un requerimiento (RF-xx), o pregunte qué falta hacer o cuál es el siguiente paso del proyecto.
 ---
 
 # Historias de usuario y requerimientos
@@ -41,6 +41,7 @@ Leé la fila de la historia en `backlog.csv` antes de empezar; no trabajes de me
 | US-25 | Perfil público del jugador (depende de US-16) | 8 | Media |
 | US-26 | Selección múltiple con tier en el editor de builds (prototipo antes del código; después de US-16) | Por estimar | Media |
 | US-27 | Combinación de sets de reliquias en las builds (prototipo antes del código; después de US-16) | Por estimar | Media |
+| US-28 | Animación al quitar un personaje de Mis personajes (prototipo antes del código; después de US-16) | Por estimar | Baja |
 
 ## Cómo implementar una historia
 
