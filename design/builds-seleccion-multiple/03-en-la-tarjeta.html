@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>En la tarjeta — Build de Seele · AstralMeta (prototipo)</title>
+<style>
+:root{
+  --color-void:#0a0c1a;--color-hull:#11152b;--color-hull-2:#181d3b;--color-ivory:#f3eddc;--color-soft:#d9d6e6;
+  --color-mute:#9ca2c0;--color-faint:#858ba8;--color-brass:#e8d2a0;--color-gold:#f6c453;
+  --color-line:rgb(226 208 160 / .2);--color-line-strong:rgb(226 208 160 / .46);--admin-error:#ff9d8a;
+  --font-display:"Segoe UI",system-ui,sans-serif;--font-body:"Segoe UI",system-ui,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --cut:14px;--bar-h:120px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:dark;scroll-padding-bottom:calc(var(--bar-h) + 20px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-void);color:var(--color-ivory);font:400 16px/1.5 var(--font-body);min-width:320px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+:focus-visible{outline:2px solid var(--color-brass);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;margin:0;pointer-events:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chamfer{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
+.mono{font-family:var(--font-mono);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+
+/* Control del prototipo: fuera del producto */
+.proto{border-bottom:1px dashed var(--color-faint);background:var(--color-hull);padding:8px 16px;font:500 13px/1.3 var(--font-mono);color:var(--color-mute)}
+.proto-in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.proto b{color:var(--color-soft);font-weight:600}
+.proto .seg{border-style:dashed;max-width:100%;flex-wrap:wrap}
+.proto .seg button{font:500 13px/1.2 var(--font-mono);padding:0 10px;height:44px;min-width:44px}
+
+/* Panel */
+.top{border-bottom:1px solid var(--color-line);background:var(--color-void)}
+.top-in{max-width:1240px;margin:0 auto;padding:0 16px;min-height:60px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:600 18px/1 var(--font-display)}
+.logo i{width:9px;height:9px;background:var(--color-brass);transform:rotate(45deg);display:block}
+.crumb{color:var(--color-mute);font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:24px 16px calc(var(--bar-h) + 32px)}
+.ph{border-bottom:1px solid;border-image:linear-gradient(90deg,var(--color-brass),var(--color-line) 40%,transparent) 1;padding-bottom:14px;margin-bottom:20px;position:relative}
+.ph::after{content:"";position:absolute;left:0;bottom:-5px;width:9px;height:9px;background:var(--color-brass);transform:rotate(45deg)}
+h1{font:700 clamp(1.6rem,6vw,2.25rem)/1.1 var(--font-display);letter-spacing:-.02em}
+.summary{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;color:var(--color-mute);font-size:15px}
+.summary b{color:var(--color-ivory);font-family:var(--font-mono);font-weight:600}
+.meter{display:inline-flex;gap:2px;vertical-align:middle}.meter i{width:5px;height:14px;background:var(--color-line-strong)}.meter i.on{background:var(--color-brass)}
+.lim{display:inline-flex;gap:6px;align-items:center;color:var(--color-ivory)}
+.stack{display:grid;gap:44px}
+h2{font:600 1.35rem/1.1 var(--font-display);letter-spacing:-.02em;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 .cnt{font:500 14px/1 var(--font-mono);color:var(--color-mute)}
+.muted{color:var(--color-mute)}.small{font-size:14px}
+
+/* Controles */
+.btn{min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--color-line-strong);border-radius:2px;color:var(--color-ivory);font:600 14px/1.2 var(--font-body);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn:hover{border-color:var(--color-brass);color:var(--color-brass)}
+.btn.pri{background:var(--color-brass);border-color:var(--color-brass);color:var(--color-void)}
+.btn.pri:hover{background:var(--color-ivory);border-color:var(--color-ivory);color:var(--color-void)}
+.btn[aria-disabled=true]{opacity:.6;cursor:default}
+.btn[aria-disabled=true]:hover{border-color:var(--color-line-strong);color:var(--color-ivory)}
+.btn.pri[aria-disabled=true]:hover{background:var(--color-brass);border-color:var(--color-brass);color:var(--color-void)}
+.ib{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--color-line);border-radius:2px;color:var(--color-soft)}
+.ib:hover{border-color:var(--color-brass);color:var(--color-ivory)}
+.ib[aria-disabled=true]{border-style:dashed;color:var(--color-faint);cursor:default}
+.ib[aria-disabled=true]:hover{border-color:var(--color-line);color:var(--color-faint)}
+.ib.txt{width:auto;padding:0 12px;gap:6px;display:inline-flex;align-items:center;font:600 14px/1 var(--font-body)}
+.ib svg,.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.seg{display:inline-flex;border:1px solid var(--color-line-strong);border-radius:2px;flex:none}
+.seg>button,.seg>label{position:relative;display:block}
+.seg>button,.seg>label>span{display:grid;place-items:center;height:44px;min-width:44px;padding:0 8px;border-left:1px solid var(--color-line);font:600 15px/1 var(--font-display);color:var(--color-mute);cursor:pointer}
+.seg>button:first-child,.seg>label:first-child>span{border-left:0}
+.seg>button:hover,.seg>label:hover>span{color:var(--color-ivory)}
+.seg>button[aria-pressed=true],.seg>label>input:checked+span{background:var(--color-ivory);color:var(--color-void)}
+.seg>button:focus-visible,.seg>label>input:focus-visible+span{outline:2px solid var(--color-brass);outline-offset:3px;z-index:1}
+.seg>button[aria-disabled=true]{color:var(--color-faint);cursor:default;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--color-line) 5px 6px)}
+.seg>button[aria-disabled=true]:hover{color:var(--color-faint)}
+.field{height:44px;width:100%;min-width:0;border:1px solid var(--color-line-strong);border-radius:2px;background:var(--color-hull);padding:0 12px;color:var(--color-ivory)}
+.field:hover{border-color:var(--color-brass)}.field::placeholder{color:var(--color-faint)}
+textarea.field{height:auto;padding:8px 12px;display:block;resize:vertical}
+.lbl{font-size:14px;color:var(--color-mute);margin-bottom:6px;display:block}
+.alert{border-left:2px solid var(--color-brass);background:var(--color-hull-2);padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.alert.err{border-left-color:var(--admin-error)}
+.alert svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--color-brass);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.alert.err svg{stroke:var(--admin-error)}
+.alert .tx{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.alert .act{display:flex;gap:8px;flex-wrap:wrap}
+.empty{border:1px dashed var(--color-line-strong);padding:22px 18px;text-align:center;color:var(--color-mute)}
+.empty .btn{margin-top:12px}
+
+/* Glifo neutro (sin imágenes remotas) */
+.gl{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--color-line);background:var(--color-hull-2);color:var(--color-brass)}
+.gl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.gl.sm{width:36px;height:36px}.gl.sm svg{width:20px;height:20px}
+
+/* Fila de build */
+.rows{margin-bottom:16px}
+.row{border-bottom:1px solid var(--color-line);padding:14px 0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.row:first-child{padding-top:0}
+.row .who{flex:1 1 230px;min-width:0;display:flex;gap:12px;align-items:center}
+.row .who b{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.row .who small{display:block;color:var(--color-mute);font-size:13px}
+.row .ctl{display:flex;gap:6px;flex-wrap:wrap}
+.row .nt{flex-basis:100%;min-width:0}
+.nt-h{display:flex;justify-content:space-between;gap:12px;color:var(--color-mute);font-size:14px;margin-bottom:6px}
+.nt-h .mono.over{color:var(--admin-error)}
+.note-tag{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--color-soft)}
+.pick{display:flex;align-items:center;min-height:44px;min-width:44px;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick .bx,.chk{width:24px;height:24px;border:1.5px solid var(--color-line-strong);border-radius:2px;display:grid;place-items:center;flex:none;background:var(--color-void)}
+.pick .bx svg,.chk svg{width:16px;height:16px;fill:none;stroke:var(--color-void);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.pick input:checked+.bx,.card input:checked~.chk{background:var(--color-brass);border-color:var(--color-brass)}
+.pick input:checked+.bx svg,.card input:checked~.chk svg{opacity:1}
+.pick:has(:focus-visible),.card:has(input:focus-visible){outline:2px solid var(--color-brass);outline-offset:3px}
+
+/* Catálogo */
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
+.tools .srch{flex:1 1 240px;min-width:0}
+.meta{font-size:14px;color:var(--color-mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-content:start}
+.card{position:relative;display:flex;gap:10px;align-items:center;min-height:64px;padding:8px 10px;border:1px solid var(--color-line);background:var(--color-hull);cursor:pointer;min-width:0}
+.card:hover{border-color:var(--color-brass)}
+.card .nm{display:block;font-size:14px;line-height:1.25;font-weight:600;overflow-wrap:break-word}
+.card .sub{display:block;font-size:12.5px;color:var(--color-mute);margin-top:2px}
+.card .body{min-width:0;flex:1}
+.card.on{border-color:var(--color-brass);background:var(--color-hull-2)}
+.card.in{border-style:dashed;cursor:default;background:transparent}
+.card.in:hover{border-color:var(--color-line)}
+.card.in .nm{color:var(--color-soft);font-weight:500}
+.card.off{cursor:not-allowed}
+.tag{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;font:600 12px/1 var(--font-body);padding:3px 6px;border:1px solid var(--color-line-strong);color:var(--color-ivory);margin-top:4px}
+.tag.on{background:var(--color-ivory);color:var(--color-void);border-color:var(--color-ivory)}
+.tag svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.scroll{max-height:440px;overflow-y:auto;overscroll-behavior:contain;padding:6px;margin:-6px;scrollbar-width:thin;scrollbar-color:var(--color-line-strong) transparent}
+.panel{background:var(--color-hull);padding:16px;margin-top:14px;min-width:0}
+.quota{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.quota.full{border-left:2px solid var(--admin-error);background:var(--color-hull-2);padding:8px 12px;color:var(--color-ivory)}
+.quota svg{width:18px;height:18px;fill:none;stroke:var(--admin-error);stroke-width:1.8;stroke-linecap:round;flex:none}
+
+/* Barra de publicar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:1px solid var(--color-line-strong);background:var(--color-hull-2);padding-bottom:env(safe-area-inset-bottom)}
+.bar-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.bar-st{flex:1 1 200px;min-width:0;font-size:15px;color:var(--color-mute)}
+.bar-st b{color:var(--color-ivory);font-weight:600}
+.bar-n{flex-basis:100%}
+.bar label{display:flex;align-items:center;gap:10px}
+.bar .field{width:84px;font-family:var(--font-mono);background:var(--color-hull)}
+@media(max-width:700px){.bar-in{padding:8px 12px;gap:6px 10px}.bar-st{flex-basis:100%;font-size:14px}.bar .pri{flex:1}}
+@media(prefers-reduced-motion:no-preference){.btn,.ib,.card,.seg button{transition:border-color .15s,color .15s,background-color .15s}}
+@media(max-width:560px){.seg>button,.seg>label>span{min-width:44px}}
+.card,.card3,.pick,.lc,.btn,.ib,.seg>button,.seg>label,.field{scroll-margin-bottom:calc(var(--bar-h) + 16px)}
+[hidden]{display:none!important}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start}
+.card3{border:1px solid var(--color-line);background:var(--color-hull-2);padding:10px;display:grid;gap:10px;min-width:0}
+.card3.on{border-color:var(--color-brass)}
+.card3 .c3t{display:flex;gap:10px;align-items:center;min-width:0}
+.card3 .body{min-width:0;flex:1}
+.card3 .nm{display:block;font-size:14px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.card3 .sub{display:block;font-size:12.5px;color:var(--color-mute);margin-top:2px}
+.card3 .seg{display:flex}.card3 .seg>button{flex:1}
+@media(max-width:480px){.grid3{grid-template-columns:minmax(0,1fr)}.card3{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+@media(max-width:900px){.scroll{max-height:380px}}
+
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Control del prototipo, no es parte del producto">
+  <div class="proto-in"><b>PROTOTIPO · fuera del producto</b><span>Build:</span>
+    <div class="seg" role="group" aria-label="Estado inicial de la build">
+      <button type="button" data-act="scen" data-v="existente" aria-pressed="true">Existente</button>
+      <button type="button" data-act="scen" data-v="nueva" aria-pressed="false">Nueva vacía</button>
+      <button type="button" data-act="scen" data-v="limite" aria-pressed="false">Cerca del límite 28/30</button>
+    </div></div>
+</div>
+<header class="top"><div class="top-in"><span class="logo"><i></i>AstralMeta</span><span class="crumb">Panel de administración › Personajes › Seele › Build</span></div></header>
+<main>
+  <div class="ph"><h1>Build de Seele</h1>
+    <p id="summary" class="summary" role="status"></p></div>
+  <div id="app" class="stack"></div>
+</main>
+<div id="bar" class="bar" data-publish-bar>
+  <div class="bar-in">
+    <p id="barNote" role="status" hidden></p>
+    <p id="barSt" class="bar-st"></p>
+    <label><span>Parche</span><input id="patch" class="field" name="parche" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="3.8" maxlength="8"></label>
+    <button id="discard" type="button" class="btn" data-act="discard" hidden>Descartar</button>
+    <button id="publish" type="button" class="btn pri" data-act="publish" aria-disabled="true">Publicar</button>
+  </div>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script>
+'use strict';
+/* ===== Datos: nombres reales del repo (fixtures y catálogo del juego ya usados en design/personajes-jugador) ===== */
+const MAX = 30, NOTE_MAX = 280, TIERS = ['S', 'A', 'B'];
+const KINDS = [
+  { k: 'cone', title: 'Conos de luz', noun: 'conos de luz', one: 'cono de luz' },
+  { k: 'set', title: 'Sets de caverna', noun: 'sets de caverna', one: 'set de caverna' },
+  { k: 'planar', title: 'Ornamentos planetarios', noun: 'ornamentos planetarios', one: 'ornamento planetario' },
+];
+const PATHS = { Rogue: 'Cacería', Shaman: 'Armonía', Knight: 'Conservación' };
+const CHAR = { name: 'Seele', path: 'Rogue' };
+const CAT = {
+  cone: [
+    [23001, 'En la noche', 5, 'Rogue'], [23012, 'Dormir como un tronco', 5, 'Rogue'], [23016, 'Preocupaciones y felicidad', 5, 'Rogue'],
+    [23020, 'El bautismo del pensamiento puro', 5, 'Rogue'], [23027, 'Hacia una segunda vida', 5, 'Rogue'], [24001, 'Crucero estelar', 5, 'Rogue'],
+    [23005, 'El momento de la victoria', 5, 'Knight'], [23019, 'Mi pasado en el espejo', 5, 'Shaman'], [23023, 'El destino nunca es justo', 5, 'Knight'],
+    [21001, 'Antes del amanecer', 4, 'Rogue'], [21003, 'Solo queda silencio', 4, 'Rogue'], [21010, 'Juego de espadas', 4, 'Rogue'],
+    [21025, 'El pasado y el futuro', 4, 'Shaman'], [20000, 'Flechas', 3, 'Rogue'],
+  ].map(([id, name, rar, path]) => ({ id, name, rar, path })),
+  set: [[101, 'Transeúnte de la nube pasajera'], [102, 'Pistolera de la espiga silvestre'], [103, 'Paladina de la Iglesia de la Corte Inmaculada'],
+    [104, 'Cazador del bosque glacial'], [105, 'Mensajero que atraviesa el cielo'], [108, 'Genio de las estrellas relucientes'],
+    [109, 'Banda del trueno crepitante'], [110, 'Águila del crepúsculo'], [111, 'Ladrón del rastro meteórico'],
+    [112, 'Habitante del yermo de los bandidos'], [114, 'Mensajero del espacio hackeado']].map(([id, name]) => ({ id, name })),
+  planar: [[301, 'Estación sellaespacios'], [302, 'Flota de los eternos'], [306, 'Salsotto inerte'], [308, 'Vonwacq el vivaz'],
+    [309, 'Arena rutilante'], [310, 'Quilla rota']].map(([id, name]) => ({ id, name })),
+};
+const NOTE_NOCHE = 'Su pasiva potencia el daño tras derrotar a un enemigo.';
+const NOTE_PIST = 'Prioriza la velocidad antes de buscar daño crítico.';
+const EXISTING = {
+  cone: [[23001, 'S', NOTE_NOCHE], [21001, 'A', '']], set: [[102, 'S', NOTE_PIST], [105, 'B', '']], planar: [[306, 'A', '']],
+};
+const NEAR_LEFT = { cone: 20000, set: 101, planar: 310 }; // lo que queda sin cargar en "cerca del límite"
+
+/* ===== Utilidades ===== */
+const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rank = (t) => TIERS.indexOf(t);
+const plen = (s) => [...s].length;
+const kd = (k) => KINDS.find((x) => x.k === k);
+const cat = (k, id) => CAT[k].find((c) => c.id === id);
+const plural = (n, a, b) => (n === 1 ? a : b);
+const ICONS = {
+  up: 'M9 15V3M4 8l5-5 5 5', down: 'M9 3v12M4 10l5 5 5-5', close: 'M4 4l10 10M14 4L4 14', check: 'M3 9.5l4 4 8-9',
+  alert: 'M9 2v8M9 14.5v.5', note: 'M3 4h12M3 9h12M3 14h7', plus: 'M9 3v12M3 9h12', chev: 'M5 7l4 4 4-4', search: 'M8 14A6 6 0 108 2a6 6 0 000 12zM16 16l-3.5-3.5',
+};
+const ic = (n) => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const GLYPH = {
+  cone: '<path d="M12 3l8 6-8 12L4 9z"/><path d="M4 9h16"/>',
+  set: '<path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 3v18M5 7l14 10M19 7L5 17" opacity=".45"/>',
+  planar: '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)"/>',
+};
+const glyph = (k, sm) => `<span class="gl${sm ? ' sm' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24">${GLYPH[k]}</svg></span>`;
+const metaOf = (k, c) => (k === 'cone' ? `${c.rar}★ · ${PATHS[c.path]}` : '');
+
+/* ===== Estado ===== */
+const S = { scen: 'existente', items: { cone: [], set: [], planar: [] }, base: '', patch: '3.8', sec: {}, focus: null, barNote: null };
+const newSec = () => ({ open: false, q: '', scope: 'path', marked: [], defTier: 'S', multi: false, picked: [], sel: [], notes: {}, undo: null });
+const snap = () => JSON.stringify(KINDS.map(({ k }) => S.items[k].map(({ id, tier, note }) => [id, tier, note.trim()])));
+const total = () => KINDS.reduce((n, { k }) => n + S.items[k].length, 0);
+const pending = () => (DIR.pending ? DIR.pending() : 0);
+const remaining = () => MAX - total() - pending();
+const dirty = () => snap() !== S.base;
+const inBuild = (k, id) => S.items[k].find((i) => i.id === id);
+
+function insertByTier(list, item) {
+  let at = -1;
+  list.forEach((c, j) => { if (rank(c.tier) <= rank(item.tier)) at = j; });
+  list.splice(at + 1, 0, item);
+}
+function loadScenario(name) {
+  S.scen = name; S.sec = {}; S.focus = null; S.barNote = null;
+  KINDS.forEach(({ k }) => { S.sec[k] = newSec(); S.items[k] = []; });
+  if (name === 'existente' || name === 'limite') {
+    if (name === 'existente') {
+      KINDS.forEach(({ k }) => EXISTING[k].forEach(([id, tier, note]) => S.items[k].push({ id, tier, note })));
+    } else {
+      KINDS.forEach(({ k }) => {
+        const ex = Object.fromEntries(EXISTING[k].map(([id, t, n]) => [id, [t, n]]));
+        const list = CAT[k].filter((c) => c.id !== NEAR_LEFT[k]);
+        list.forEach((c, i) => {
+          const auto = i < Math.ceil(list.length * 0.3) ? 'S' : i < Math.ceil(list.length * 0.65) ? 'A' : 'B';
+          const e = ex[c.id];
+          S.items[k].push({ id: c.id, tier: e ? e[0] : auto, note: e ? e[1] : '' });
+        });
+        S.items[k] = S.items[k].map((it, i) => ({ it, i })).sort((a, b) => rank(a.it.tier) - rank(b.it.tier) || a.i - b.i).map((x) => x.it);
+      });
+    }
+    S.patch = '3.8';
+  } else S.patch = '';
+  S.base = snap();
+  const pi = document.getElementById('patch'); if (pi) pi.value = S.patch;
+  const pn = document.getElementById('barNote'); if (pn) pn.hidden = true;
+  DIR.reset && DIR.reset();
+}
+
+/* ===== Catálogo y búsqueda ===== */
+function pathCount(p) { return CAT.cone.filter((c) => c.path === p).length; }
+function visible(k) {
+  const sec = S.sec[k], q = norm(sec.q);
+  return CAT[k].filter((c) => (k !== 'cone' || sec.scope === 'all' || c.path === CHAR.path) && (!q || norm(c.name).includes(q)));
+}
+function limitMsg() {
+  return pending() > 0
+    ? `Ya elegiste los ${MAX - total()} lugares que quedan (tope de ${MAX} entre conos, sets y ornamentos). Sacá alguno de lo elegido o quitá una recomendación de la build.`
+    : `La build admite como máximo ${MAX} recomendaciones entre conos, sets y ornamentos. Quitá una de la build para agregar otra.`;
+}
+function quotaHTML() {
+  const r = remaining(), t = total(), p = pending();
+  if (r <= 0) return `<p class="quota full">${'<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v8M9 14.5v.5"/></svg>'}<span><b>Sin lugares: ${t + p} de ${MAX}.</b> ${esc(limitMsg())}</span></p>`;
+  return `<p class="quota muted"><span><b class="mono" style="color:var(--color-ivory)">${t + p} de ${MAX}</b>${p ? ' con lo que elegiste' : ''} · ${r === 1 ? 'queda 1 lugar' : `quedan ${r} lugares`}</span></p>`;
+}
+function toolsHTML(k) {
+  const sec = S.sec[k], K = kd(k);
+  const scope = k === 'cone' ? `<div><span class="lbl" id="sc-${k}">Vía</span><div class="seg" role="group" aria-labelledby="sc-${k}">
+      <button type="button" data-act="scope" data-kind="${k}" data-v="path" aria-pressed="${sec.scope === 'path'}" data-fk="scope-${k}-path">${PATHS[CHAR.path]} <span class="mono">&nbsp;${pathCount(CHAR.path)}</span></button>
+      <button type="button" data-act="scope" data-kind="${k}" data-v="all" aria-pressed="${sec.scope === 'all'}" data-fk="scope-${k}-all">Todas <span class="mono">&nbsp;${CAT.cone.length}</span></button></div></div>` : '';
+  return `<div class="tools"><div class="srch"><label class="lbl" for="q-${k}">Buscar ${K.noun} (sin tildes)</label>
+    <input id="q-${k}" class="field" type="search" data-q="${k}" data-fk="q-${k}" value="${esc(sec.q)}" placeholder="Buscar ${K.noun}…" autocomplete="off"></div>${scope}</div>`;
+}
+function noResultsHTML(k) {
+  const sec = S.sec[k];
+  const q = sec.q.trim();
+  return `<div class="empty" role="status"><p><b>${q ? `Nada coincide con “${esc(q)}”` : 'No hay nada para mostrar'}</b>${k === 'cone' && sec.scope === 'path' ? ` en los conos de ${PATHS[CHAR.path]}` : ''}.</p>
+    <p class="small">Lo que ya marcaste o cargaste se conserva.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    ${q ? `<button type="button" class="btn" data-act="clearq" data-kind="${k}" data-fk="clearq-${k}">Borrar la búsqueda</button>` : ''}
+    ${k === 'cone' && sec.scope === 'path' ? `<button type="button" class="btn" data-act="scope" data-kind="${k}" data-v="all" data-fk="scope-${k}-all2">Probar en todas las vías</button>` : ''}</div></div>`;
+}
+function metaHTML(k, hiddenMarked) {
+  const v = visible(k), sec = S.sec[k];
+  const nIn = v.filter((c) => inBuild(k, c.id)).length;
+  return `<p class="meta">Mostrando ${v.length} de ${CAT[k].length} ${kd(k).noun}${k === 'cone' && sec.scope === 'path' ? ` · vía ${PATHS[CHAR.path]}` : ''}${nIn ? ` · ${nIn} ya ${plural(nIn, 'está', 'están')} en la build` : ''}${hiddenMarked ? ` · <b>${hiddenMarked} ${plural(hiddenMarked, 'marcado oculto', 'marcados ocultos')}</b> por la búsqueda (siguen contando)` : ''}</p>`;
+}
+
+/* ===== Filas de la build ===== */
+function tierSeg(k, it) {
+  const c = cat(k, it.id);
+  return `<div class="seg" role="group" aria-label="Prioridad de ${esc(c.name)}">${TIERS.map((t) =>
+    `<button type="button" data-act="tier" data-kind="${k}" data-id="${it.id}" data-t="${t}" aria-pressed="${it.tier === t}" aria-label="Prioridad ${t}" data-fk="tier-${k}-${it.id}-${t}">${t}</button>`).join('')}</div>`;
+}
+function noteBlock(k, it) {
+  const n = plen(it.note);
+  return `<div class="nt" id="nb-${k}-${it.id}"><div class="nt-h"><label for="n-${k}-${it.id}">Nota (opcional)</label><span id="nc-${k}-${it.id}" class="mono${n > NOTE_MAX ? ' over' : ''}">${n}/${NOTE_MAX}</span></div>
+    <textarea id="n-${k}-${it.id}" class="field" rows="2" data-note="${k}:${it.id}" data-fk="note-${k}-${it.id}" aria-describedby="nc-${k}-${it.id}">${esc(it.note)}</textarea></div>`;
+}
+function rowHTML(k, it, o = {}) {
+  const c = cat(k, it.id), L = S.items[k], i = L.indexOf(it), sec = S.sec[k];
+  const up = i > 0 && L[i - 1].tier === it.tier, dn = i < L.length - 1 && L[i + 1].tier === it.tier;
+  const open = sec.notes[it.id], has = it.note.trim().length > 0;
+  const pick = o.pick ? `<label class="pick"><input type="checkbox" data-chg="rowpick" data-kind="${k}" data-id="${it.id}" data-fk="pick-${k}-${it.id}" ${sec.picked.includes(it.id) ? 'checked' : ''}><span class="bx">${ic('check')}</span><span class="sr-only">Elegir ${esc(c.name)}</span></label>` : '';
+  return `<li class="row" data-row="${k}-${it.id}"><div class="who">${pick}${glyph(k)}<span style="min-width:0"><b>${esc(c.name)}</b>${metaOf(k, c) ? `<small>${metaOf(k, c)}</small>` : ''}${has && !open ? `<small class="note-tag">“${esc(it.note.length > 60 ? it.note.slice(0, 60) + '…' : it.note)}”</small>` : ''}</span></div>
+    ${tierSeg(k, it)}
+    <div class="ctl"><button type="button" class="ib txt" data-act="note" data-kind="${k}" data-id="${it.id}" aria-expanded="${!!open}" aria-controls="nb-${k}-${it.id}" data-fk="notebtn-${k}-${it.id}">${ic('note')}${has ? 'Editar nota' : 'Nota'}<span class="sr-only"> de ${esc(c.name)}</span></button>
+      <button type="button" class="ib" data-act="up" data-kind="${k}" data-id="${it.id}" aria-disabled="${!up}" aria-label="Subir un puesto: ${esc(c.name)}" title="Subir un puesto" data-fk="up-${k}-${it.id}">${ic('up')}</button>
+      <button type="button" class="ib" data-act="down" data-kind="${k}" data-id="${it.id}" aria-disabled="${!dn}" aria-label="Bajar un puesto: ${esc(c.name)}" title="Bajar un puesto" data-fk="down-${k}-${it.id}">${ic('down')}</button>
+      <button type="button" class="ib" data-act="rm" data-kind="${k}" data-id="${it.id}" aria-label="Quitar ${esc(c.name)}" title="Quitar" data-fk="rm-${k}-${it.id}">${ic('close')}</button></div>
+    ${open ? noteBlock(k, it) : ''}</li>`;
+}
+function undoHTML(k) {
+  const u = S.sec[k].undo; if (!u) return '';
+  return `<div class="alert" style="margin-bottom:14px"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="${ICONS.check}"/></svg><span class="tx">${esc(u.text)}</span><span class="act"><button type="button" class="btn" data-act="undo" data-kind="${k}" data-fk="undo-${k}">Deshacer</button><button type="button" class="btn" data-act="undo-x" data-kind="${k}" data-fk="undox-${k}">Cerrar aviso</button></span></div>`;
+}
+const emptyHTML = (k) => `<p class="empty" style="margin-bottom:16px">Todavía no cargaste ${kd(k).noun}.<br><span class="small">Tocá “Agregar” y elegí los que quieras.</span></p>`;
+
+/* ===== Mutaciones compartidas ===== */
+function say(t) { document.getElementById('live').innerHTML = `<span>${esc(t)}</span>`; }
+function mutated() { S.barNote = null; render(); }
+function focusAfterRemove(k, ids, removedList) {
+  // Foco en la fila vecina que queda; si no hay, en el botón Agregar.
+  const L = S.items[k];
+  const firstIdx = Math.min(...removedList.map((r) => r.index));
+  const nb = L[Math.min(firstIdx, L.length - 1)];
+  S.focus = nb ? [`rm-${k}-${nb.id}`, `pick-${k}-${nb.id}`] : [`open-${k}`];
+}
+function removeItems(k, ids) {
+  const L = S.items[k], rem = [];
+  L.forEach((it, index) => { if (ids.includes(it.id)) rem.push({ it, index }); });
+  if (!rem.length) return;
+  S.items[k] = L.filter((it) => !ids.includes(it.id));
+  const names = rem.map((r) => cat(k, r.it.id).name);
+  S.sec[k].picked = S.sec[k].picked.filter((i) => !ids.includes(i));
+  S.sec[k].undo = { rem, text: rem.length === 1 ? `Quitaste ${names[0]} (prioridad ${rem[0].it.tier}${rem[0].it.note.trim() ? ', con nota' : ''}).` : `Quitaste ${rem.length} ${kd(k).noun}: ${names.join(', ')}.` };
+  focusAfterRemove(k, ids, rem);
+  say(`${S.sec[k].undo.text} Hay un botón Deshacer.`);
+}
+function restore(k) {
+  const u = S.sec[k].undo; if (!u) return;
+  u.rem.forEach(({ it, index }) => S.items[k].splice(Math.min(index, S.items[k].length), 0, it));
+  S.sec[k].undo = null; S.focus = [`lt-${k}-${u.rem[0].it.id}-${u.rem[0].it.tier}`, `rm-${k}-${u.rem[0].it.id}`];
+  say(`Restauraste ${u.rem.length === 1 ? cat(k, u.rem[0].it.id).name : u.rem.length + ' recomendaciones'}.`);
+}
+function setTier(k, id, t) {
+  const L = S.items[k], it = L.find((i) => i.id === id);
+  if (!it || it.tier === t) return false;
+  L.splice(L.indexOf(it), 1); it.tier = t; insertByTier(L, it);
+  return true;
+}
+function addTo(k, id, t) {
+  if (inBuild(k, id) || total() >= MAX) return false;
+  insertByTier(S.items[k], { id, tier: t, note: '' }); return true;
+}
+function placeOf(k, id) { const L = S.items[k]; return `puesto ${L.findIndex((i) => i.id === id) + 1} de ${L.length}`; }
+
+/* ===== Render ===== */
+const app = () => document.getElementById('app');
+function render() {
+  const root = app(), a = document.activeElement;
+  let fk = null, sel = null;
+  if (a && root.contains(a) && a.dataset.fk) {
+    fk = a.dataset.fk;
+    if (a.tagName === 'INPUT' && a.type === 'search' || a.tagName === 'TEXTAREA') { try { sel = [a.selectionStart, a.selectionEnd]; } catch (e) { } }
+  }
+  const scr = {}; root.querySelectorAll('[data-keep]').forEach((e) => { scr[e.dataset.keep] = e.scrollTop; });
+  const y = window.scrollY;
+  root.innerHTML = DIR.app();
+  root.querySelectorAll('[data-keep]').forEach((e) => { if (scr[e.dataset.keep] != null) e.scrollTop = scr[e.dataset.keep]; });
+  const wants = [].concat(S.focus || [], fk ? [fk] : []); S.focus = null;
+  for (const w of wants) {
+    const el = root.querySelector(`[data-fk="${w}"]`);
+    if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange && el.dataset.fk === fk) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { } break; }
+  }
+  window.scrollTo(0, y);
+  chrome();
+  reveal(document.activeElement);
+}
+/* La barra fija no debe tapar lo que tiene el foco: Chromium no cuenta el scroll-padding para decidir si hace falta scroll. */
+function reveal(a) {
+  const bar = document.getElementById('bar');
+  if (!a || a === document.body || bar.contains(a)) return;
+  const w = (a.type === 'checkbox' || a.type === 'radio') ? (a.closest('label') || a) : a;
+  const r = w.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  if (r.height && r.bottom > b.top - 12 && r.top < b.bottom) window.scrollBy(0, Math.min(r.bottom - b.top + 16, Math.max(0, r.top - 8)));
+}
+document.addEventListener('focusin', (e) => reveal(e.target));
+let lastSum = '';
+function chrome() {
+  const t = total(), p = pending(), r = remaining();
+  const counts = KINDS.map((K) => `${K.title.split(' ')[0] === 'Sets' ? 'Sets' : K.title.split(' ')[0]} ${S.items[K.k].length}`).join(' · ');
+  const meter = `<span class="meter" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(t / 3) ? 'on' : ''}"></i>`).join('')}</span>`;
+  const txt = `${t} de ${MAX} recomendaciones${p ? `, ${p} ${plural(p, 'elegida', 'elegidas')} sin agregar` : ''}. ${counts}. ${r <= 0 ? 'Sin lugares libres.' : r <= 3 ? `Quedan ${r}.` : ''}`;
+  const sum = document.getElementById('summary');
+  if (txt !== lastSum) {
+    lastSum = txt;
+    sum.innerHTML = `${meter}<span><b>${t} de ${MAX}</b> recomendaciones${p ? ` · <b>${p}</b> sin agregar` : ''}</span><span>${counts}</span>${r <= 3 ? `<span class="lim"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="fill:none;stroke:${r <= 0 ? 'var(--admin-error)' : 'var(--color-brass)'};stroke-width:1.8;stroke-linecap:round"><path d="M9 2v8M9 14.5v.5"/></svg>${r <= 0 ? '<b>Sin lugares libres</b>' : `<b>Quedan ${r}</b>`}</span>` : ''}`;
+  }
+  const d = dirty();
+  document.getElementById('barSt').innerHTML = d ? `<b>Cambios sin publicar</b> · ${t} de ${MAX} recomendaciones` : `Sin cambios para publicar · ${t} de ${MAX} recomendaciones`;
+  document.getElementById('discard').hidden = !d;
+  document.getElementById('publish').setAttribute('aria-disabled', d ? 'false' : 'true');
+  const bn = document.getElementById('barNote');
+  if (S.barNote) {
+    bn.hidden = false; bn.className = 'alert bar-n' + (S.barNote.err ? ' err' : '');
+    bn.innerHTML = `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${S.barNote.err ? ICONS.alert : ICONS.check}"/></svg><span class="tx">${esc(S.barNote.text)}</span>`;
+  } else bn.hidden = true;
+  const bar = document.getElementById('bar'); document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+}
+
+/* ===== Eventos ===== */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, k = el.dataset.kind, id = el.dataset.id ? +el.dataset.id : null;
+  if (DIR.act && DIR.act(act, el, k, id, e)) return;
+  const sec = k && S.sec[k];
+  switch (act) {
+    case 'scen': loadScenario(el.dataset.v); document.querySelectorAll('[data-act=scen]').forEach((b) => b.setAttribute('aria-pressed', b === el)); say(`Cargaste: ${el.textContent.trim()}.`); S.focus = null; render(); break;
+    case 'open': sec.open = !sec.open; S.focus = sec.open ? [`q-${k}`] : [`open-${k}`]; render(); if (sec.open) say(`Se abrió el buscador de ${kd(k).noun}.`); break;
+    case 'scope': sec.scope = el.dataset.v; S.focus = [`scope-${k}-${el.dataset.v}`]; render(); say(`${visible(k).length} resultados.`); break;
+    case 'clearq': sec.q = ''; S.focus = [`q-${k}`]; render(); say(`Búsqueda borrada. ${visible(k).length} resultados.`); break;
+    case 'note': sec.notes[id] = !sec.notes[id]; S.focus = [sec.notes[id] ? `note-${k}-${id}` : `notebtn-${k}-${id}`]; render(); break;
+    case 'tier': { const c = cat(k, id); if (setTier(k, id, el.dataset.t)) { say(`${c.name} pasó a prioridad ${el.dataset.t}, ${placeOf(k, id)}.`); sec.undo = null; mutated(); } break; }
+    case 'up': case 'down': {
+      const L = S.items[k], i = L.findIndex((x) => x.id === id), j = i + (act === 'up' ? -1 : 1);
+      if (!L[j] || L[j].tier !== L[i].tier) { say(`${cat(k, id).name} ya está ${act === 'up' ? 'primero' : 'último'} en su prioridad.`); break; }
+      [L[i], L[j]] = [L[j], L[i]]; sec.undo = null; say(`${cat(k, id).name}, ${placeOf(k, id)}.`); mutated(); break; }
+    case 'rm': removeItems(k, [id]); mutated(); break;
+    case 'undo': restore(k); mutated(); break;
+    case 'undo-x': sec.undo = null; S.focus = [`open-${k}`]; render(); break;
+    case 'publish': publish(); break;
+    case 'discard': { const b = JSON.parse(S.base); KINDS.forEach(({ k: kk }, ki) => { S.items[kk] = b[ki].map(([i, t, n]) => ({ id: i, tier: t, note: n })); S.sec[kk].undo = null; S.sec[kk].picked = []; S.sec[kk].sel = []; }); say('Descartaste los cambios.'); S.barNote = null; render(); break; }
+  }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-chg]'); if (!el) return;
+  const k = el.dataset.kind, id = el.dataset.id ? +el.dataset.id : null;
+  if (DIR.change && DIR.change(el.dataset.chg, el, k, id, e)) return;
+  if (el.dataset.chg === 'rowpick') { const sec = S.sec[k]; sec.picked = el.checked ? [...sec.picked, id] : sec.picked.filter((i) => i !== id); S.focus = [`pick-${k}-${id}`]; render(); say(`${sec.picked.length} ${plural(sec.picked.length, 'elegido', 'elegidos')} en ${kd(k).noun}.`); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.q) { const k = t.dataset.q; S.sec[k].q = t.value; render(); const n = visible(k).length; say(n === 0 ? 'Sin resultados.' : n === 1 ? '1 resultado.' : `${n} resultados.`); }
+  else if (t.dataset.note) {
+    const [k, id] = t.dataset.note.split(':'); const it = inBuild(k, +id); it.note = t.value; S.barNote = null;
+    const c = document.getElementById(`nc-${k}-${id}`), n = plen(t.value); c.textContent = `${n}/${NOTE_MAX}`; c.classList.toggle('over', n > NOTE_MAX); chrome();
+  } else if (t.id === 'patch') { S.patch = t.value; }
+});
+function publish() {
+  const p = pending();
+  if (p === 0 && !dirty()) { say('No hay cambios para publicar.'); return; }
+  if (p > 0) { S.barNote = { err: true, text: `Tenés ${p} ${plural(p, 'ítem elegido', 'ítems elegidos')} sin agregar. Agregalos o sacalos de lo elegido antes de publicar.` }; say(S.barNote.text); chrome(); return; }
+  for (const { k } of KINDS) { const long = S.items[k].find((i) => plen(i.note.trim()) > NOTE_MAX); if (long) { S.barNote = { err: true, text: `La nota de ${cat(k, long.id).name} supera los ${NOTE_MAX} caracteres. Acortala.` }; say(S.barNote.text); chrome(); return; } }
+  S.base = snap(); S.barNote = { err: false, text: `Publicación simulada: no se envió nada. La build de ${CHAR.name} queda con ${total()} recomendaciones.` };
+  say(S.barNote.text); chrome();
+}
+const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', document.getElementById('bar').offsetHeight + 'px'));
+function start() {
+  ro.observe(document.getElementById('bar'));
+  loadScenario('existente'); render();
+}
+
+/* ===== Dirección 3: S / A / B en la misma tarjeta del catálogo ===== */
+const DIR = {
+  pending: () => 0,
+  reset() {},
+  app() { return KINDS.map(({ k }) => section(k)).join(''); },
+  act(act, el, k, id) {
+    if (act !== 'letter') return false;
+    const t = el.dataset.t, sec = S.sec[k], c = cat(k, id), it = inBuild(k, id);
+    if (it && it.tier === t) { // tocar de nuevo la misma letra: quitar
+      removeItems(k, [id]); S.focus = [`lt-${k}-${id}-${t}`]; mutated(); return true;
+    }
+    if (it) { setTier(k, id, t); sec.undo = null; say(`${c.name} pasó a prioridad ${t}, ${placeOf(k, id)}.`); S.focus = [`lt-${k}-${id}-${t}`]; mutated(); return true; }
+    if (remaining() <= 0) { S.focus = [`lt-${k}-${id}-${t}`]; say(limitMsg()); sec.limitHit = true; render(); return true; }
+    addTo(k, id, t); sec.undo = null; sec.limitHit = false; say(`${c.name} agregado con prioridad ${t}, ${placeOf(k, id)}. ${total()} de ${MAX}.`); S.focus = [`lt-${k}-${id}-${t}`]; mutated(); return true;
+  },
+};
+function cardHTML(k, c) {
+  const it = inBuild(k, c.id), full = remaining() <= 0 && !it;
+  return `<li><div class="card3${it ? ' on' : ''}${full ? ' off' : ''}"><div class="c3t">${glyph(k, true)}<span class="body"><span class="nm">${esc(c.name)}</span>${metaOf(k, c) ? `<span class="sub">${metaOf(k, c)}</span>` : ''}
+    ${it ? `<span class="tag on">${ic('check')}En la build · ${it.tier}</span>` : ''}</span></div>
+    <div class="seg" role="group" aria-label="Prioridad de ${esc(c.name)}">${TIERS.map((t) => `<button type="button" data-act="letter" data-kind="${k}" data-id="${c.id}" data-t="${t}" aria-pressed="${!!it && it.tier === t}" aria-label="Prioridad ${t}" ${full ? 'aria-disabled="true"' : ''} data-fk="lt-${k}-${c.id}-${t}">${t}</button>`).join('')}</div></div></li>`;
+}
+function section(k) {
+  const sec = S.sec[k], K = kd(k), L = S.items[k], v = visible(k);
+  return `<section aria-labelledby="h-${k}"><h2 id="h-${k}">${K.title} <span class="cnt">${L.length}</span></h2>
+    <button type="button" class="btn" data-act="open" data-kind="${k}" aria-expanded="${sec.open}" aria-controls="pk-${k}" data-fk="open-${k}">${sec.open ? 'Cerrar buscador' : 'Agregar'}<span class="sr-only"> de ${K.noun}</span></button>
+    ${sec.open ? `<div class="panel chamfer" id="pk-${k}"><p class="small muted" style="margin-bottom:12px">Tocá una letra para agregar con esa prioridad. Tocá otra para cambiarla; tocá la misma para quitarlo.</p>
+      <div style="display:grid;gap:12px">${toolsHTML(k)}${quotaHTML()}${metaHTML(k, 0)}${undoHTML(k)}
+      <div class="scroll" data-keep="sc-${k}">${v.length ? `<ul class="grid3">${v.map((c) => cardHTML(k, c)).join('')}</ul>` : noResultsHTML(k)}</div></div></div>` : ''}
+    ${!sec.open ? undoHTML(k) : ''}
+    <h3 class="sr-only">En la build: ${K.noun}</h3>
+    ${L.length ? `<ul class="rows" style="margin:${sec.open ? '20px' : '14px'} 0 0">${L.map((it) => rowHTML(k, it)).join('')}</ul>` : `<div style="margin-top:14px">${emptyHTML(k)}</div>`}</section>`;
+}
+
+start();
+</script>
+</body>
+</html>

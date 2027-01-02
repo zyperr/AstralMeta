@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-marcar-y-repartir.html",
+  "handoffs": {
+    "01-marcar-y-repartir.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2027-01-02T03:21:01.609Z",
+      "startedAt": "2027-01-02T03:21:32.909Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/us-26-seleccion-multiple.md"
+    }
+  }
+}

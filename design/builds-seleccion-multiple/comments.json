@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "jheosq6g",
+      "file": "01-marcar-y-repartir.html",
+      "selector": "#pk-planar > div",
+      "excerpt": "Buscar ornamentos planetarios (sin tildes) 8 de 30 · quedan 22 lugares Mostrando 6 de 6 ornamentos planetarios · 4 ya están en la build Estación sellaespacios En la build · S Flota de los eternos En la build · S Salsotto inerte En la build · S Vonwacq el vivaz Arena rutilante En la build · S Quilla",
+      "comment": "capaz lo mejor seria que esto sea un modal ya que al agregar varios la ui va saltando y colocandose mas abajo dependiendo de cuando agregastes",
+      "createdAt": "2027-01-02T02:59:17.691Z",
+      "status": "resolved",
+      "sentAt": "2027-01-02T02:59:17.697Z",
+      "resolvedAt": "2027-01-02T03:19:52.630Z",
+      "resolution": "El buscador ahora abre en un modal de tamaño fijo en las tres secciones; marcar no mueve nada y lo marcado no se pierde al cerrarlo."
+    },
+    {
+      "id": "k6szktzc",
+      "file": "01-marcar-y-repartir.html",
+      "selector": "#app > section:nth-of-type(1) > ul > li:nth-of-type(1)",
+      "excerpt": "En la noche 5★ · Cacería “Su pasiva potencia el daño tras derrotar a un enemigo.” S A B Editar nota de En la noche",
+      "comment": "Se le podria agregar animaciones para cuando este se mueve de lugar, y tener la posiblidad de arrastrarlo asi arriba o hacia abajo, de otra  manera, algo parecido a ese tipo de estructura. sin perder los elementos actuales",
+      "createdAt": "2027-01-02T03:03:08.162Z",
+      "status": "resolved",
+      "sentAt": "2027-01-02T03:03:08.167Z",
+      "resolvedAt": "2027-01-02T03:19:52.649Z",
+      "screenshot": ".screenshots/k6szktzc.png",
+      "resolution": "Filas con manija y número, que se arrastran también entre S, A y B, con animación al cambiar de lugar; siguen las flechas, la nota y quitar."
+    }
+  ]
+}

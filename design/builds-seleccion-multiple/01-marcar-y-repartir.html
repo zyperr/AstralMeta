@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marcar y repartir — Build de Seele · AstralMeta (prototipo)</title>
+<style>
+:root{
+  --color-void:#0a0c1a;--color-hull:#11152b;--color-hull-2:#181d3b;--color-ivory:#f3eddc;--color-soft:#d9d6e6;
+  --color-mute:#9ca2c0;--color-faint:#858ba8;--color-brass:#e8d2a0;--color-gold:#f6c453;
+  --color-line:rgb(226 208 160 / .2);--color-line-strong:rgb(226 208 160 / .46);--admin-error:#ff9d8a;
+  --font-display:"Segoe UI",system-ui,sans-serif;--font-body:"Segoe UI",system-ui,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --cut:14px;--bar-h:120px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scrollbar-gutter:stable;color-scheme:dark;scroll-padding-bottom:calc(var(--bar-h) + 20px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--color-void);color:var(--color-ivory);font:400 16px/1.5 var(--font-body);min-width:320px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+:focus-visible{outline:2px solid var(--color-brass);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;margin:0;pointer-events:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chamfer{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
+.mono{font-family:var(--font-mono);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+
+/* Control del prototipo: fuera del producto */
+.proto{border-bottom:1px dashed var(--color-faint);background:var(--color-hull);padding:8px 16px;font:500 13px/1.3 var(--font-mono);color:var(--color-mute)}
+.proto-in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.proto b{color:var(--color-soft);font-weight:600}
+.proto .seg{border-style:dashed;max-width:100%;flex-wrap:wrap}
+.proto .seg button{font:500 13px/1.2 var(--font-mono);padding:0 10px;height:44px;min-width:44px}
+
+/* Panel */
+.top{border-bottom:1px solid var(--color-line);background:var(--color-void)}
+.top-in{max-width:1240px;margin:0 auto;padding:0 16px;min-height:60px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:600 18px/1 var(--font-display)}
+.logo i{width:9px;height:9px;background:var(--color-brass);transform:rotate(45deg);display:block}
+.crumb{color:var(--color-mute);font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:24px 16px calc(var(--bar-h) + 32px)}
+.ph{border-bottom:1px solid;border-image:linear-gradient(90deg,var(--color-brass),var(--color-line) 40%,transparent) 1;padding-bottom:14px;margin-bottom:20px;position:relative}
+.ph::after{content:"";position:absolute;left:0;bottom:-5px;width:9px;height:9px;background:var(--color-brass);transform:rotate(45deg)}
+h1{font:700 clamp(1.6rem,6vw,2.25rem)/1.1 var(--font-display);letter-spacing:-.02em}
+.summary{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;color:var(--color-mute);font-size:15px}
+.summary b{color:var(--color-ivory);font-family:var(--font-mono);font-weight:600}
+.meter{display:inline-flex;gap:2px;vertical-align:middle}.meter i{width:5px;height:14px;background:var(--color-line-strong)}.meter i.on{background:var(--color-brass)}
+.lim{display:inline-flex;gap:6px;align-items:center;color:var(--color-ivory)}
+.stack{display:grid;gap:44px}
+h2{font:600 1.35rem/1.1 var(--font-display);letter-spacing:-.02em;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 .cnt{font:500 14px/1 var(--font-mono);color:var(--color-mute)}
+.muted{color:var(--color-mute)}.small{font-size:14px}
+
+/* Controles */
+.btn{min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--color-line-strong);border-radius:2px;color:var(--color-ivory);font:600 14px/1.2 var(--font-body);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn:hover{border-color:var(--color-brass);color:var(--color-brass)}
+.btn.pri{background:var(--color-brass);border-color:var(--color-brass);color:var(--color-void)}
+.btn.pri:hover{background:var(--color-ivory);border-color:var(--color-ivory);color:var(--color-void)}
+.btn[aria-disabled=true]{opacity:.6;cursor:default}
+.btn[aria-disabled=true]:hover{border-color:var(--color-line-strong);color:var(--color-ivory)}
+.btn.pri[aria-disabled=true]:hover{background:var(--color-brass);border-color:var(--color-brass);color:var(--color-void)}
+.ib{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--color-line);border-radius:2px;color:var(--color-soft)}
+.ib:hover{border-color:var(--color-brass);color:var(--color-ivory)}
+.ib[aria-disabled=true]{border-style:dashed;color:var(--color-faint);cursor:default}
+.ib[aria-disabled=true]:hover{border-color:var(--color-line);color:var(--color-faint)}
+.ib.txt{width:auto;padding:0 12px;gap:6px;display:inline-flex;align-items:center;font:600 14px/1 var(--font-body)}
+.ib svg,.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.seg{display:inline-flex;border:1px solid var(--color-line-strong);border-radius:2px;flex:none}
+.seg>button,.seg>label{position:relative;display:block}
+.seg>button,.seg>label>span{display:grid;place-items:center;height:44px;min-width:44px;padding:0 8px;border-left:1px solid var(--color-line);font:600 15px/1 var(--font-display);color:var(--color-mute);cursor:pointer}
+.seg>button:first-child,.seg>label:first-child>span{border-left:0}
+.seg>button:hover,.seg>label:hover>span{color:var(--color-ivory)}
+.seg>button[aria-pressed=true],.seg>label>input:checked+span{background:var(--color-ivory);color:var(--color-void)}
+.seg>button:focus-visible,.seg>label>input:focus-visible+span{outline:2px solid var(--color-brass);outline-offset:3px;z-index:1}
+.seg>button[aria-disabled=true]{color:var(--color-faint);cursor:default;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--color-line) 5px 6px)}
+.seg>button[aria-disabled=true]:hover{color:var(--color-faint)}
+.field{height:44px;width:100%;min-width:0;border:1px solid var(--color-line-strong);border-radius:2px;background:var(--color-hull);padding:0 12px;color:var(--color-ivory)}
+.field:hover{border-color:var(--color-brass)}.field::placeholder{color:var(--color-faint)}
+textarea.field{height:auto;padding:8px 12px;display:block;resize:vertical}
+.lbl{font-size:14px;color:var(--color-mute);margin-bottom:6px;display:block}
+.alert{border-left:2px solid var(--color-brass);background:var(--color-hull-2);padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.alert.err{border-left-color:var(--admin-error)}
+.alert svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--color-brass);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.alert.err svg{stroke:var(--admin-error)}
+.alert .tx{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.alert .act{display:flex;gap:8px;flex-wrap:wrap}
+.empty{border:1px dashed var(--color-line-strong);padding:22px 18px;text-align:center;color:var(--color-mute)}
+.empty .btn{margin-top:12px}
+
+/* Glifo neutro (sin imágenes remotas) */
+.gl{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--color-line);background:var(--color-hull-2);color:var(--color-brass)}
+.gl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.gl.sm{width:36px;height:36px}.gl.sm svg{width:20px;height:20px}
+
+/* Fila de build */
+.rows{margin-bottom:16px}
+.row{border-bottom:1px solid var(--color-line);padding:14px 0;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.row:first-child{padding-top:0}
+.row .who{flex:1 1 230px;min-width:0;display:flex;gap:12px;align-items:center}
+.row .who b{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.row .who small{display:block;color:var(--color-mute);font-size:13px}
+.row .ctl{display:flex;gap:6px;flex-wrap:wrap}
+.row .nt{flex-basis:100%;min-width:0}
+.nt-h{display:flex;justify-content:space-between;gap:12px;color:var(--color-mute);font-size:14px;margin-bottom:6px}
+.nt-h .mono.over{color:var(--admin-error)}
+.note-tag{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--color-soft)}
+.pick{display:flex;align-items:center;min-height:44px;min-width:44px;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick .bx,.chk{width:24px;height:24px;border:1.5px solid var(--color-line-strong);border-radius:2px;display:grid;place-items:center;flex:none;background:var(--color-void)}
+.pick .bx svg,.chk svg{width:16px;height:16px;fill:none;stroke:var(--color-void);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.pick input:checked+.bx,.card input:checked~.chk{background:var(--color-brass);border-color:var(--color-brass)}
+.pick input:checked+.bx svg,.card input:checked~.chk svg{opacity:1}
+.pick:has(:focus-visible),.card:has(input:focus-visible){outline:2px solid var(--color-brass);outline-offset:3px}
+
+/* Catálogo */
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
+.tools .srch{flex:1 1 240px;min-width:0}
+.meta{font-size:14px;color:var(--color-mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-content:start}
+.card{position:relative;display:flex;gap:10px;align-items:center;min-height:64px;padding:8px 10px;border:1px solid var(--color-line);background:var(--color-hull);cursor:pointer;min-width:0}
+.card:hover{border-color:var(--color-brass)}
+.card .nm{display:block;font-size:14px;line-height:1.25;font-weight:600;overflow-wrap:break-word}
+.card .sub{display:block;font-size:12.5px;color:var(--color-mute);margin-top:2px}
+.card .body{min-width:0;flex:1}
+.card.on{border-color:var(--color-brass);background:var(--color-hull-2)}
+.card.in{border-style:dashed;cursor:default;background:transparent}
+.card.in:hover{border-color:var(--color-line)}
+.card.in .nm{color:var(--color-soft);font-weight:500}
+.card.off{cursor:not-allowed}
+.tag{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;font:600 12px/1 var(--font-body);padding:3px 6px;border:1px solid var(--color-line-strong);color:var(--color-ivory);margin-top:4px}
+.tag.on{background:var(--color-ivory);color:var(--color-void);border-color:var(--color-ivory)}
+.tag svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.scroll{max-height:440px;overflow-y:auto;overscroll-behavior:contain;padding:6px;margin:-6px;scrollbar-width:thin;scrollbar-color:var(--color-line-strong) transparent}
+.panel{background:var(--color-hull);padding:16px;margin-top:14px;min-width:0}
+.quota{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.quota.full{border-left:2px solid var(--admin-error);background:var(--color-hull-2);padding:8px 12px;color:var(--color-ivory)}
+.quota svg{width:18px;height:18px;fill:none;stroke:var(--admin-error);stroke-width:1.8;stroke-linecap:round;flex:none}
+
+/* Barra de publicar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:1px solid var(--color-line-strong);background:var(--color-hull-2);padding-bottom:env(safe-area-inset-bottom)}
+.bar-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.bar-st{flex:1 1 200px;min-width:0;font-size:15px;color:var(--color-mute)}
+.bar-st b{color:var(--color-ivory);font-weight:600}
+.bar-n{flex-basis:100%}
+.bar label{display:flex;align-items:center;gap:10px}
+.bar .field{width:84px;font-family:var(--font-mono);background:var(--color-hull)}
+@media(max-width:700px){.bar-in{padding:8px 12px;gap:6px 10px}.bar-st{flex-basis:100%;font-size:14px}.bar .pri{flex:1}}
+@media(prefers-reduced-motion:no-preference){.btn,.ib,.card,.seg button{transition:border-color .15s,color .15s,background-color .15s}}
+@media(max-width:560px){.seg>button,.seg>label>span{min-width:44px}}
+.card,.card3,.pick,.lc,.btn,.ib,.seg>button,.seg>label,.field{scroll-margin-bottom:calc(var(--bar-h) + 16px)}
+[hidden]{display:none!important}
+html.lock{overflow:hidden}
+/* Filas arrastrables */
+.rows{position:relative}
+.row{position:relative;padding-left:8px;padding-right:8px;margin-left:-8px;margin-right:-8px}
+.row.dragging,.row.lifted{background:var(--color-hull-2);outline:1px solid var(--color-brass);outline-offset:0;z-index:6}
+.row.dragging{cursor:grabbing}
+.row .who{display:flex;align-items:center;gap:12px}
+.hd{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--color-line);border-radius:2px;color:var(--color-soft);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hd svg{width:18px;height:18px;fill:currentColor}
+.hd:hover{border-color:var(--color-brass);color:var(--color-ivory)}
+.hd[aria-pressed=true]{background:var(--color-ivory);color:var(--color-void);border-color:var(--color-ivory)}
+.ord{flex:none;min-width:3.2ch;text-align:right;font:600 15px/1 var(--font-mono);color:var(--color-mute)}
+.zone{display:flex;align-items:center;gap:10px;padding:10px 0 2px;color:var(--color-mute);font-size:13px;line-height:1}
+.zone::after{content:"";flex:1;height:1px;background:var(--color-line)}
+.zone .zl{display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--color-line-strong);color:var(--color-ivory);font:700 14px/1 var(--font-display)}
+.zone.over{color:var(--color-brass)}.zone.over::after{background:var(--color-brass)}
+.zone.over .zl{background:var(--color-brass);border-color:var(--color-brass);color:var(--color-void)}
+.zempty{padding:8px 0 4px}
+.zempty div{border:1px dashed var(--color-line-strong);padding:10px 12px;text-align:center;color:var(--color-mute);font-size:14px;min-height:44px;display:grid;place-items:center}
+.dslot{position:absolute;left:-8px;right:-8px;top:0;border:1px dashed var(--color-brass);pointer-events:none;z-index:1}
+.dtip{position:absolute;right:8px;top:-13px;z-index:7;background:var(--color-brass);color:var(--color-void);font:700 13px/1 var(--font-body);padding:6px 10px;pointer-events:none;white-space:nowrap}
+html.dragging-now,html.dragging-now *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+.ib .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--color-brass);transform:rotate(45deg)}
+.ib.txt{position:relative}
+.addrow{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-start}
+.addrow .undo{flex:1 1 300px;min-width:0}
+@media(max-width:560px){.ib.txt{width:44px;padding:0;justify-content:center}.ib.txt .tt{display:none}.row{gap:8px 8px}}
+.card .tag{max-width:100%;white-space:normal;line-height:1.25;align-items:flex-start}
+.card .tag svg{flex:none;margin-top:1px}
+/* El lugar de la etiqueta está siempre reservado: marcar no agranda la tarjeta ni corre a las demás. */
+.tag.ghost{visibility:hidden}
+/* Modal de agregar */
+.dlg{padding:0;border:1px solid var(--color-line-strong);background:var(--color-hull);color:var(--color-ivory);width:min(1120px,calc(100vw - 48px));max-width:none;height:min(760px,calc(100vh - 48px));height:min(760px,calc(100dvh - 48px));max-height:none;overflow:hidden;overscroll-behavior:contain}
+.dlg::backdrop{background:color-mix(in srgb,var(--color-void) 78%,transparent)}
+#dlgBody{height:100%}
+.dlg-in{display:flex;flex-direction:column;height:100%;min-height:0}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 16px 8px;flex:none}
+.dh h2{margin:0 0 6px;font-size:1.35rem}
+.dlg .quota{min-height:44px;padding:8px 12px;border-left:2px solid transparent;align-items:center}
+.dlg .quota.full{border-left-color:var(--admin-error)}
+.dlg .quota:not(.full){padding-left:0;border-left-width:0}
+.dlg .meta{min-height:42px}
+.dmain{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);gap:16px;padding:0 16px 16px}
+.pane-cat{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+.pane-cat .scroll{flex:1;min-height:0;max-height:none}
+.dtray{display:flex;flex-direction:column;gap:10px;min-height:0;background:var(--color-hull-2);padding:14px}
+.dtr-h{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.dtr-h h3{font:600 18px/1.2 var(--font-body)}
+.dhint{min-height:42px}
+.dtr-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;align-content:start;scrollbar-width:thin;scrollbar-color:var(--color-line-strong) transparent}
+.dtr-list .empty{align-self:stretch;height:100%;display:grid;place-content:center}
+.dtr-list li{border:1px solid var(--color-line);background:var(--color-hull);padding:8px 10px;display:grid;gap:8px}
+.donly-d .btn{width:100%}
+.dtr-list li .t{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.dtr-list li b{font-weight:600;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.tray .seg,.dtray .seg{justify-self:start}
+.dtabs,.dfoot{display:none}
+@media(max-width:700px){
+  .dlg{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:none;margin:0;border:0;clip-path:none}
+  .dh{padding:12px 12px 6px}.dh h2{font-size:1.2rem;margin-bottom:2px}
+  .dlg .quota{min-height:58px;padding:6px 10px;font-size:13.5px}
+  .dtabs{display:flex;margin:0 12px 8px;flex:none}.dtabs button{flex:1}
+  .dmain{display:flex;flex-direction:column;padding:0 12px 8px;gap:8px}
+  .dlg-in[data-tab=cat] .dtray{display:none}.dlg-in[data-tab=tray] .pane-cat{display:none}
+  .dtray{flex:1}.donly-d{display:none}
+  .dfoot{display:flex;flex:none;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--color-line-strong);background:var(--color-hull-2)}
+  .dlg .tools .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .dlg .tools{gap:8px}
+  .dlg .meta{min-height:40px}
+}
+
+
+</style>
+</head>
+<body>
+<div class="proto" role="group" aria-label="Control del prototipo, no es parte del producto">
+  <div class="proto-in"><b>PROTOTIPO · fuera del producto</b><span>Build:</span>
+    <div class="seg" role="group" aria-label="Estado inicial de la build">
+      <button type="button" data-act="scen" data-v="existente" aria-pressed="true">Existente</button>
+      <button type="button" data-act="scen" data-v="nueva" aria-pressed="false">Nueva vacía</button>
+      <button type="button" data-act="scen" data-v="limite" aria-pressed="false">Cerca del límite 28/30</button>
+    </div></div>
+</div>
+<header class="top"><div class="top-in"><span class="logo"><i></i>AstralMeta</span><span class="crumb">Panel de administración › Personajes › Seele › Build</span></div></header>
+<main>
+  <div class="ph"><h1>Build de Seele</h1>
+    <p id="summary" class="summary" role="status"></p></div>
+  <div id="app" class="stack"></div>
+</main>
+<div id="bar" class="bar" data-publish-bar>
+  <div class="bar-in">
+    <p id="barNote" role="status" hidden></p>
+    <p id="barSt" class="bar-st"></p>
+    <label><span>Parche</span><input id="patch" class="field" name="parche" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="3.8" maxlength="8"></label>
+    <button id="discard" type="button" class="btn" data-act="discard" hidden>Descartar</button>
+    <button id="publish" type="button" class="btn pri" data-act="publish" aria-disabled="true">Publicar</button>
+  </div>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="dlg" class="dlg chamfer" aria-labelledby="dlg-title"><div id="dlgBody"></div><p id="dlgLive" class="sr-only" aria-live="polite"></p></dialog>
+<script>
+'use strict';
+/* ===== Datos: nombres reales del repo (fixtures y catálogo del juego ya usados en design/personajes-jugador) ===== */
+const MAX = 30, NOTE_MAX = 280, TIERS = ['S', 'A', 'B'];
+const KINDS = [
+  { k: 'cone', title: 'Conos de luz', noun: 'conos de luz', one: 'cono de luz' },
+  { k: 'set', title: 'Sets de caverna', noun: 'sets de caverna', one: 'set de caverna' },
+  { k: 'planar', title: 'Ornamentos planetarios', noun: 'ornamentos planetarios', one: 'ornamento planetario' },
+];
+const PATHS = { Rogue: 'Cacería', Shaman: 'Armonía', Knight: 'Conservación' };
+const CHAR = { name: 'Seele', path: 'Rogue' };
+const CAT = {
+  cone: [
+    [23001, 'En la noche', 5, 'Rogue'], [23012, 'Dormir como un tronco', 5, 'Rogue'], [23016, 'Preocupaciones y felicidad', 5, 'Rogue'],
+    [23020, 'El bautismo del pensamiento puro', 5, 'Rogue'], [23027, 'Hacia una segunda vida', 5, 'Rogue'], [24001, 'Crucero estelar', 5, 'Rogue'],
+    [23005, 'El momento de la victoria', 5, 'Knight'], [23019, 'Mi pasado en el espejo', 5, 'Shaman'], [23023, 'El destino nunca es justo', 5, 'Knight'],
+    [21001, 'Antes del amanecer', 4, 'Rogue'], [21003, 'Solo queda silencio', 4, 'Rogue'], [21010, 'Juego de espadas', 4, 'Rogue'],
+    [21025, 'El pasado y el futuro', 4, 'Shaman'], [20000, 'Flechas', 3, 'Rogue'],
+  ].map(([id, name, rar, path]) => ({ id, name, rar, path })),
+  set: [[101, 'Transeúnte de la nube pasajera'], [102, 'Pistolera de la espiga silvestre'], [103, 'Paladina de la Iglesia de la Corte Inmaculada'],
+    [104, 'Cazador del bosque glacial'], [105, 'Mensajero que atraviesa el cielo'], [108, 'Genio de las estrellas relucientes'],
+    [109, 'Banda del trueno crepitante'], [110, 'Águila del crepúsculo'], [111, 'Ladrón del rastro meteórico'],
+    [112, 'Habitante del yermo de los bandidos'], [114, 'Mensajero del espacio hackeado']].map(([id, name]) => ({ id, name })),
+  planar: [[301, 'Estación sellaespacios'], [302, 'Flota de los eternos'], [306, 'Salsotto inerte'], [308, 'Vonwacq el vivaz'],
+    [309, 'Arena rutilante'], [310, 'Quilla rota']].map(([id, name]) => ({ id, name })),
+};
+const NOTE_NOCHE = 'Su pasiva potencia el daño tras derrotar a un enemigo.';
+const NOTE_PIST = 'Prioriza la velocidad antes de buscar daño crítico.';
+const EXISTING = {
+  cone: [[23001, 'S', NOTE_NOCHE], [21001, 'A', '']], set: [[102, 'S', NOTE_PIST], [105, 'B', '']], planar: [[306, 'A', '']],
+};
+const NEAR_LEFT = { cone: 20000, set: 101, planar: 310 }; // lo que queda sin cargar en "cerca del límite"
+
+/* ===== Utilidades ===== */
+const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rank = (t) => TIERS.indexOf(t);
+const plen = (s) => [...s].length;
+const kd = (k) => KINDS.find((x) => x.k === k);
+const cat = (k, id) => CAT[k].find((c) => c.id === id);
+const plural = (n, a, b) => (n === 1 ? a : b);
+const ICONS = {
+  up: 'M9 15V3M4 8l5-5 5 5', down: 'M9 3v12M4 10l5 5 5-5', close: 'M4 4l10 10M14 4L4 14', check: 'M3 9.5l4 4 8-9',
+  alert: 'M9 2v8M9 14.5v.5', note: 'M3 4h12M3 9h12M3 14h7', plus: 'M9 3v12M3 9h12', chev: 'M5 7l4 4 4-4', search: 'M8 14A6 6 0 108 2a6 6 0 000 12zM16 16l-3.5-3.5',
+};
+const ic = (n) => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
+const GLYPH = {
+  cone: '<path d="M12 3l8 6-8 12L4 9z"/><path d="M4 9h16"/>',
+  set: '<path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 3v18M5 7l14 10M19 7L5 17" opacity=".45"/>',
+  planar: '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)"/>',
+};
+const glyph = (k, sm) => `<span class="gl${sm ? ' sm' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24">${GLYPH[k]}</svg></span>`;
+const metaOf = (k, c) => (k === 'cone' ? `${c.rar}★ · ${PATHS[c.path]}` : '');
+
+/* ===== Estado ===== */
+const S = { scen: 'existente', items: { cone: [], set: [], planar: [] }, base: '', patch: '3.8', sec: {}, focus: null, barNote: null, scr: {}, dlg: null, skipFlip: false };
+const newSec = () => ({ open: false, q: '', scope: 'path', marked: [], defTier: 'S', multi: false, picked: [], sel: [], notes: {}, undo: null });
+const snap = () => JSON.stringify(KINDS.map(({ k }) => S.items[k].map(({ id, tier, note }) => [id, tier, note.trim()])));
+const total = () => KINDS.reduce((n, { k }) => n + S.items[k].length, 0);
+const pending = () => (DIR.pending ? DIR.pending() : 0);
+const remaining = () => MAX - total() - pending();
+const dirty = () => snap() !== S.base;
+const inBuild = (k, id) => S.items[k].find((i) => i.id === id);
+
+function insertByTier(list, item) {
+  let at = -1;
+  list.forEach((c, j) => { if (rank(c.tier) <= rank(item.tier)) at = j; });
+  list.splice(at + 1, 0, item);
+}
+function loadScenario(name) {
+  S.scen = name; S.sec = {}; S.focus = null; S.barNote = null; S.skipFlip = true;
+  KINDS.forEach(({ k }) => { S.sec[k] = newSec(); S.items[k] = []; });
+  if (name === 'existente' || name === 'limite') {
+    if (name === 'existente') {
+      KINDS.forEach(({ k }) => EXISTING[k].forEach(([id, tier, note]) => S.items[k].push({ id, tier, note })));
+    } else {
+      KINDS.forEach(({ k }) => {
+        const ex = Object.fromEntries(EXISTING[k].map(([id, t, n]) => [id, [t, n]]));
+        const list = CAT[k].filter((c) => c.id !== NEAR_LEFT[k]);
+        list.forEach((c, i) => {
+          const auto = i < Math.ceil(list.length * 0.3) ? 'S' : i < Math.ceil(list.length * 0.65) ? 'A' : 'B';
+          const e = ex[c.id];
+          S.items[k].push({ id: c.id, tier: e ? e[0] : auto, note: e ? e[1] : '' });
+        });
+        S.items[k] = S.items[k].map((it, i) => ({ it, i })).sort((a, b) => rank(a.it.tier) - rank(b.it.tier) || a.i - b.i).map((x) => x.it);
+      });
+    }
+    S.patch = '3.8';
+  } else S.patch = '';
+  S.base = snap();
+  const pi = document.getElementById('patch'); if (pi) pi.value = S.patch;
+  const pn = document.getElementById('barNote'); if (pn) pn.hidden = true;
+  DIR.reset && DIR.reset();
+}
+
+/* ===== Catálogo y búsqueda ===== */
+function pathCount(p) { return CAT.cone.filter((c) => c.path === p).length; }
+function visible(k) {
+  const sec = S.sec[k], q = norm(sec.q);
+  return CAT[k].filter((c) => (k !== 'cone' || sec.scope === 'all' || c.path === CHAR.path) && (!q || norm(c.name).includes(q)));
+}
+function limitMsg() {
+  return pending() > 0
+    ? `Ya elegiste los ${MAX - total()} lugares que quedan (tope de ${MAX} entre conos, sets y ornamentos). Sacá alguno de lo elegido o quitá una recomendación de la build.`
+    : `La build admite como máximo ${MAX} recomendaciones entre conos, sets y ornamentos. Quitá una de la build para agregar otra.`;
+}
+function quotaHTML() {
+  const r = remaining(), t = total(), p = pending();
+  if (r <= 0) return `<p class="quota full">${'<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v8M9 14.5v.5"/></svg>'}<span><b>Sin lugares: ${t + p} de ${MAX}.</b> ${esc(limitMsg())}</span></p>`;
+  return `<p class="quota muted"><span><b class="mono" style="color:var(--color-ivory)">${t + p} de ${MAX}</b>${p ? ' con lo que elegiste' : ''} · ${r === 1 ? 'queda 1 lugar' : `quedan ${r} lugares`}</span></p>`;
+}
+function toolsHTML(k) {
+  const sec = S.sec[k], K = kd(k);
+  const scope = k === 'cone' ? `<div><span class="lbl" id="sc-${k}">Vía</span><div class="seg" role="group" aria-labelledby="sc-${k}">
+      <button type="button" data-act="scope" data-kind="${k}" data-v="path" aria-pressed="${sec.scope === 'path'}" data-fk="scope-${k}-path">${PATHS[CHAR.path]} <span class="mono">&nbsp;${pathCount(CHAR.path)}</span></button>
+      <button type="button" data-act="scope" data-kind="${k}" data-v="all" aria-pressed="${sec.scope === 'all'}" data-fk="scope-${k}-all">Todas <span class="mono">&nbsp;${CAT.cone.length}</span></button></div></div>` : '';
+  return `<div class="tools"><div class="srch"><label class="lbl" for="q-${k}">Buscar ${K.noun} (sin tildes)</label>
+    <input id="q-${k}" class="field" type="search" data-q="${k}" data-fk="q-${k}" value="${esc(sec.q)}" placeholder="Buscar ${K.noun}…" autocomplete="off"></div>${scope}</div>`;
+}
+function noResultsHTML(k) {
+  const sec = S.sec[k];
+  const q = sec.q.trim();
+  return `<div class="empty" role="status"><p><b>${q ? `Nada coincide con “${esc(q)}”` : 'No hay nada para mostrar'}</b>${k === 'cone' && sec.scope === 'path' ? ` en los conos de ${PATHS[CHAR.path]}` : ''}.</p>
+    <p class="small">Lo que ya marcaste o cargaste se conserva.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    ${q ? `<button type="button" class="btn" data-act="clearq" data-kind="${k}" data-fk="clearq-${k}">Borrar la búsqueda</button>` : ''}
+    ${k === 'cone' && sec.scope === 'path' ? `<button type="button" class="btn" data-act="scope" data-kind="${k}" data-v="all" data-fk="scope-${k}-all2">Probar en todas las vías</button>` : ''}</div></div>`;
+}
+function metaHTML(k, hiddenMarked) {
+  const v = visible(k), sec = S.sec[k];
+  const nIn = v.filter((c) => inBuild(k, c.id)).length;
+  return `<p class="meta">Mostrando ${v.length} de ${CAT[k].length} ${kd(k).noun}${k === 'cone' && sec.scope === 'path' ? ` · vía ${PATHS[CHAR.path]}` : ''}${nIn ? ` · ${nIn} ya ${plural(nIn, 'está', 'están')} en la build` : ''}${hiddenMarked ? ` · <b>${hiddenMarked} ${plural(hiddenMarked, 'marcado oculto', 'marcados ocultos')}</b> por la búsqueda (siguen contando)` : ''}</p>`;
+}
+
+/* ===== Filas de la build ===== */
+function tierSeg(k, it) {
+  const c = cat(k, it.id);
+  return `<div class="seg" role="group" aria-label="Prioridad de ${esc(c.name)}">${TIERS.map((t) =>
+    `<button type="button" data-act="tier" data-kind="${k}" data-id="${it.id}" data-t="${t}" aria-pressed="${it.tier === t}" aria-label="Prioridad ${t}" data-fk="tier-${k}-${it.id}-${t}">${t}</button>`).join('')}</div>`;
+}
+function noteBlock(k, it) {
+  const n = plen(it.note);
+  return `<div class="nt" id="nb-${k}-${it.id}"><div class="nt-h"><label for="n-${k}-${it.id}">Nota (opcional)</label><span id="nc-${k}-${it.id}" class="mono${n > NOTE_MAX ? ' over' : ''}">${n}/${NOTE_MAX}</span></div>
+    <textarea id="n-${k}-${it.id}" class="field" rows="2" data-note="${k}:${it.id}" data-fk="note-${k}-${it.id}" aria-describedby="nc-${k}-${it.id}">${esc(it.note)}</textarea></div>`;
+}
+const HANDLE_SVG = '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="6.5" cy="4" r="1.5"/><circle cx="11.5" cy="4" r="1.5"/><circle cx="6.5" cy="9" r="1.5"/><circle cx="11.5" cy="9" r="1.5"/><circle cx="6.5" cy="14" r="1.5"/><circle cx="11.5" cy="14" r="1.5"/></svg>';
+function rowHTML(k, it, o = {}) {
+  const c = cat(k, it.id), L = S.items[k], i = L.indexOf(it), sec = S.sec[k];
+  const up = i > 0 && L[i - 1].tier === it.tier, dn = i < L.length - 1 && L[i + 1].tier === it.tier;
+  const open = sec.notes[it.id], has = it.note.trim().length > 0;
+  const lifted = !!(KB && KB.k === k && KB.id === it.id);
+  const lead = o.pick
+    ? `<label class="pick"><input type="checkbox" data-chg="rowpick" data-kind="${k}" data-id="${it.id}" data-fk="pick-${k}-${it.id}" ${sec.picked.includes(it.id) ? 'checked' : ''}><span class="bx">${ic('check')}</span><span class="sr-only">Elegir ${esc(c.name)}</span></label>`
+    : `<button type="button" class="hd" data-hd="${k}:${it.id}" data-fk="hd-${k}-${it.id}" aria-pressed="${lifted}" aria-label="Reordenar ${esc(c.name)}, puesto ${i + 1} de ${L.length}, prioridad ${it.tier}" title="Arrastrá para mover. Con teclado: Espacio para levantar, flechas para mover, Espacio para soltar, Escape para cancelar.">${HANDLE_SVG}</button>`;
+  return `<li class="row${lifted ? ' lifted' : ''}" data-row="${k}-${it.id}" data-flip="row-${k}-${it.id}" data-tier="${it.tier}" data-id="${it.id}"><div class="who">${lead}<span class="ord" aria-hidden="true">${i + 1}.</span>${glyph(k)}<span style="min-width:0"><b>${esc(c.name)}</b>${metaOf(k, c) ? `<small>${metaOf(k, c)}</small>` : ''}${has && !open ? `<small class="note-tag">“${esc(it.note.length > 60 ? it.note.slice(0, 60) + '…' : it.note)}”</small>` : ''}</span></div>
+    ${tierSeg(k, it)}
+    <div class="ctl"><button type="button" class="ib txt" data-act="note" data-kind="${k}" data-id="${it.id}" aria-expanded="${!!open}" aria-controls="nb-${k}-${it.id}" title="${has ? 'Editar nota' : 'Nota'}" data-fk="notebtn-${k}-${it.id}">${ic('note')}<span class="tt">${has ? 'Editar nota' : 'Nota'}</span>${has ? '<i class="dot" aria-hidden="true"></i>' : ''}<span class="sr-only"> de ${esc(c.name)}${has ? ' (tiene nota)' : ''}</span></button>
+      <button type="button" class="ib" data-act="up" data-kind="${k}" data-id="${it.id}" aria-disabled="${!up}" aria-label="Subir un puesto: ${esc(c.name)}" title="Subir un puesto" data-fk="up-${k}-${it.id}">${ic('up')}</button>
+      <button type="button" class="ib" data-act="down" data-kind="${k}" data-id="${it.id}" aria-disabled="${!dn}" aria-label="Bajar un puesto: ${esc(c.name)}" title="Bajar un puesto" data-fk="down-${k}-${it.id}">${ic('down')}</button>
+      <button type="button" class="ib" data-act="rm" data-kind="${k}" data-id="${it.id}" aria-label="Quitar ${esc(c.name)}" title="Quitar" data-fk="rm-${k}-${it.id}">${ic('close')}</button></div>
+    ${open ? noteBlock(k, it) : ''}</li>`;
+}
+function undoHTML(k) {
+  const u = S.sec[k].undo; if (!u) return '';
+  return `<div class="alert undo"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="${ICONS.check}"/></svg><span class="tx">${esc(u.text)}</span><span class="act"><button type="button" class="btn" data-act="undo" data-kind="${k}" data-fk="undo-${k}">Deshacer</button><button type="button" class="btn" data-act="undo-x" data-kind="${k}" data-fk="undox-${k}">Cerrar aviso</button></span></div>`;
+}
+const emptyHTML = (k) => `<p class="empty" style="margin-bottom:16px">Todavía no cargaste ${kd(k).noun}.<br><span class="small">Tocá “Agregar” y elegí los que quieras.</span></p>`;
+
+/* ===== Mutaciones compartidas ===== */
+function say(t) { document.getElementById(S.dlg ? 'dlgLive' : 'live').innerHTML = `<span>${esc(t)}</span>`; }
+function mutated() { S.barNote = null; render(); }
+function focusAfterRemove(k, ids, removedList) {
+  // Foco en la fila vecina que queda; si no hay, en el botón Agregar.
+  const L = S.items[k];
+  const firstIdx = Math.min(...removedList.map((r) => r.index));
+  const nb = L[Math.min(firstIdx, L.length - 1)];
+  S.focus = nb ? [`rm-${k}-${nb.id}`, `pick-${k}-${nb.id}`] : [`open-${k}`];
+}
+function removeItems(k, ids) {
+  const L = S.items[k], rem = [];
+  L.forEach((it, index) => { if (ids.includes(it.id)) rem.push({ it, index }); });
+  if (!rem.length) return;
+  S.items[k] = L.filter((it) => !ids.includes(it.id));
+  const names = rem.map((r) => cat(k, r.it.id).name);
+  S.sec[k].picked = S.sec[k].picked.filter((i) => !ids.includes(i));
+  S.sec[k].undo = { rem, text: rem.length === 1 ? `Quitaste ${names[0]} (prioridad ${rem[0].it.tier}${rem[0].it.note.trim() ? ', con nota' : ''}).` : `Quitaste ${rem.length} ${kd(k).noun}: ${names.join(', ')}.` };
+  focusAfterRemove(k, ids, rem);
+  say(`${S.sec[k].undo.text} Hay un botón Deshacer.`);
+}
+function restore(k) {
+  const u = S.sec[k].undo; if (!u) return;
+  if (u.add) {
+    S.items[k] = S.items[k].filter((i) => !u.add.includes(i.id));
+    S.sec[k].undo = null; S.focus = [`open-${k}`];
+    say(`Deshiciste el agregado: se quitaron ${u.add.length} ${plural(u.add.length, 'ítem', 'ítems')}.`); return;
+  }
+  if (u.mv) {
+    moveTo(k, u.mv.id, u.mv.tier, u.mv.idx);
+    S.sec[k].undo = null; S.focus = [`hd-${k}-${u.mv.id}`, `open-${k}`];
+    say(`${cat(k, u.mv.id).name} volvió a prioridad ${u.mv.tier}, ${placeOf(k, u.mv.id)}.`); return;
+  }
+  u.rem.forEach(({ it, index }) => S.items[k].splice(Math.min(index, S.items[k].length), 0, it));
+  S.sec[k].undo = null; S.focus = [`rm-${k}-${u.rem[0].it.id}`];
+  say(`Restauraste ${u.rem.length === 1 ? cat(k, u.rem[0].it.id).name : u.rem.length + ' recomendaciones'}.`);
+}
+function setTier(k, id, t) {
+  const L = S.items[k], it = L.find((i) => i.id === id);
+  if (!it || it.tier === t) return false;
+  L.splice(L.indexOf(it), 1); it.tier = t; insertByTier(L, it);
+  return true;
+}
+function addTo(k, id, t) {
+  if (inBuild(k, id) || total() >= MAX) return false;
+  insertByTier(S.items[k], { id, tier: t, note: '' }); return true;
+}
+function placeOf(k, id) { const L = S.items[k]; return `puesto ${L.findIndex((i) => i.id === id) + 1} de ${L.length}`; }
+
+/* ===== Render ===== */
+const app = () => document.getElementById('app');
+const reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+const EASE = 'transform 200ms cubic-bezier(.2,.8,.2,1)';
+/* FLIP: se guarda dónde estaba cada fila y, tras redibujar, se anima desde ahí (solo transform, ~200 ms). */
+function snapFlip(root) { const m = new Map(), y = window.scrollY; root.querySelectorAll('[data-flip]').forEach((e) => m.set(e.dataset.flip, e.getBoundingClientRect().top + y)); return m; }
+function playFlip(root, snap) {
+  if (!snap || reduceMQ.matches) return;
+  const y = window.scrollY, els = [];
+  root.querySelectorAll('[data-flip]').forEach((e) => {
+    const o = snap.get(e.dataset.flip);
+    if (o == null) { if (e.classList.contains('row')) { e.style.transform = 'translateY(-10px) scale(.985)'; els.push(e); } return; }
+    const d = o - (e.getBoundingClientRect().top + y);
+    if (Math.abs(d) > 1) { e.style.transform = `translateY(${d}px)`; els.push(e); }
+  });
+  if (!els.length) return;
+  void root.offsetHeight;
+  els.forEach((e) => { e.style.transition = EASE; e.style.transform = ''; });
+  setTimeout(() => els.forEach((e) => { if (e.isConnected) e.style.transition = ''; }), 260);
+}
+function paint(root, html) {
+  const a = document.activeElement;
+  let fk = null, sel = null;
+  if (a && root.contains(a) && a.dataset.fk) {
+    fk = a.dataset.fk;
+    if (a.tagName === 'INPUT' && a.type === 'search' || a.tagName === 'TEXTAREA') { try { sel = [a.selectionStart, a.selectionEnd]; } catch (e) { } }
+  }
+  root.querySelectorAll('[data-keep]').forEach((e) => { if (e.clientHeight > 0) S.scr[e.dataset.keep] = e.scrollTop; });
+  root.innerHTML = html;
+  root.querySelectorAll('[data-keep]').forEach((e) => { if (S.scr[e.dataset.keep] != null) e.scrollTop = S.scr[e.dataset.keep]; });
+  return { fk, sel };
+}
+function render() {
+  const wants0 = [].concat(S.focus || []); S.focus = null;
+  const y = window.scrollY, anim = !S.skipFlip; S.skipFlip = false;
+  let root, r, snap = null;
+  if (S.dlg) { root = document.getElementById('dlgBody'); r = paint(root, DIR.dlg(S.dlg)); }   // con el modal abierto la página de atrás no se toca
+  else { root = app(); snap = anim ? snapFlip(root) : null; r = paint(root, DIR.app()); window.scrollTo(0, y); }
+  for (const w of wants0.concat(r.fk ? [r.fk] : [])) {
+    const el = root.querySelector(`[data-fk="${w}"]`);
+    if (el) { el.focus({ preventScroll: true }); if (r.sel && el.dataset.fk === r.fk && el.setSelectionRange) try { el.setSelectionRange(r.sel[0], r.sel[1]); } catch (e) { } break; }
+  }
+  if (!S.dlg) { chrome(); reveal(document.activeElement); playFlip(root, snap); }
+}
+/* La barra fija no debe tapar lo que tiene el foco: Chromium no cuenta el scroll-padding para decidir si hace falta scroll. */
+function reveal(a) {
+  const bar = document.getElementById('bar');
+  if (!a || a === document.body || bar.contains(a) || (a.closest && a.closest('dialog'))) return;
+  const w = (a.type === 'checkbox' || a.type === 'radio') ? (a.closest('label') || a) : a;
+  const r = w.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  if (r.height && r.bottom > b.top - 12 && r.top < b.bottom) window.scrollBy(0, Math.min(r.bottom - b.top + 16, Math.max(0, r.top - 8)));
+}
+document.addEventListener('focusin', (e) => reveal(e.target));
+let lastSum = '';
+function chrome() {
+  const t = total(), p = pending(), r = remaining();
+  const counts = KINDS.map((K) => `${K.title.split(' ')[0] === 'Sets' ? 'Sets' : K.title.split(' ')[0]} ${S.items[K.k].length}`).join(' · ');
+  const meter = `<span class="meter" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.round(t / 3) ? 'on' : ''}"></i>`).join('')}</span>`;
+  const txt = `${t} de ${MAX} recomendaciones${p ? `, ${p} ${plural(p, 'elegida', 'elegidas')} sin agregar` : ''}. ${counts}. ${r <= 0 ? 'Sin lugares libres.' : r <= 3 ? `Quedan ${r}.` : ''}`;
+  const sum = document.getElementById('summary');
+  if (txt !== lastSum) {
+    lastSum = txt;
+    sum.innerHTML = `${meter}<span><b>${t} de ${MAX}</b> recomendaciones${p ? ` · <b>${p}</b> sin agregar` : ''}</span><span>${counts}</span>${r <= 3 ? `<span class="lim"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="fill:none;stroke:${r <= 0 ? 'var(--admin-error)' : 'var(--color-brass)'};stroke-width:1.8;stroke-linecap:round"><path d="M9 2v8M9 14.5v.5"/></svg>${r <= 0 ? '<b>Sin lugares libres</b>' : `<b>Quedan ${r}</b>`}</span>` : ''}`;
+  }
+  const d = dirty();
+  document.getElementById('barSt').innerHTML = d ? `<b>Cambios sin publicar</b> · ${t} de ${MAX} recomendaciones` : `Sin cambios para publicar · ${t} de ${MAX} recomendaciones`;
+  document.getElementById('discard').hidden = !d;
+  document.getElementById('publish').setAttribute('aria-disabled', d ? 'false' : 'true');
+  const bn = document.getElementById('barNote');
+  if (S.barNote) {
+    bn.hidden = false; bn.className = 'alert bar-n' + (S.barNote.err ? ' err' : '');
+    bn.innerHTML = `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${S.barNote.err ? ICONS.alert : ICONS.check}"/></svg><span class="tx">${esc(S.barNote.text)}</span>`;
+  } else bn.hidden = true;
+  const bar = document.getElementById('bar'); document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px');
+}
+
+/* ===== Eventos ===== */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, k = el.dataset.kind, id = el.dataset.id ? +el.dataset.id : null;
+  if (DIR.act && DIR.act(act, el, k, id, e)) return;
+  const sec = k && S.sec[k];
+  switch (act) {
+    case 'scen': loadScenario(el.dataset.v); document.querySelectorAll('[data-act=scen]').forEach((b) => b.setAttribute('aria-pressed', b === el)); say(`Cargaste: ${el.textContent.trim()}.`); S.focus = null; render(); break;
+    case 'open': sec.open = !sec.open; S.focus = sec.open ? [`q-${k}`] : [`open-${k}`]; render(); if (sec.open) say(`Se abrió el buscador de ${kd(k).noun}.`); break;
+    case 'scope': sec.scope = el.dataset.v; S.focus = [`scope-${k}-${el.dataset.v}`]; render(); say(`${visible(k).length} resultados.`); break;
+    case 'clearq': sec.q = ''; S.focus = [`q-${k}`]; render(); say(`Búsqueda borrada. ${visible(k).length} resultados.`); break;
+    case 'note': sec.notes[id] = !sec.notes[id]; S.focus = [sec.notes[id] ? `note-${k}-${id}` : `notebtn-${k}-${id}`]; render(); break;
+    case 'tier': { const c = cat(k, id); if (setTier(k, id, el.dataset.t)) { say(`${c.name} pasó a prioridad ${el.dataset.t}, ${placeOf(k, id)}.`); sec.undo = null; mutated(); } break; }
+    case 'up': case 'down': {
+      const L = S.items[k], i = L.findIndex((x) => x.id === id), j = i + (act === 'up' ? -1 : 1);
+      if (!L[j] || L[j].tier !== L[i].tier) { say(`${cat(k, id).name} ya está ${act === 'up' ? 'primero' : 'último'} en su prioridad.`); break; }
+      [L[i], L[j]] = [L[j], L[i]]; sec.undo = null; say(`${cat(k, id).name}, ${placeOf(k, id)}.`); mutated(); break; }
+    case 'rm': removeItems(k, [id]); mutated(); break;
+    case 'undo': restore(k); mutated(); break;
+    case 'undo-x': sec.undo = null; S.focus = [`open-${k}`]; render(); break;
+    case 'publish': publish(); break;
+    case 'discard': { const b = JSON.parse(S.base); KINDS.forEach(({ k: kk }, ki) => { S.items[kk] = b[ki].map(([i, t, n]) => ({ id: i, tier: t, note: n })); S.sec[kk].undo = null; S.sec[kk].picked = []; S.sec[kk].sel = []; }); say('Descartaste los cambios.'); S.barNote = null; render(); break; }
+  }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-chg]'); if (!el) return;
+  const k = el.dataset.kind, id = el.dataset.id ? +el.dataset.id : null;
+  if (DIR.change && DIR.change(el.dataset.chg, el, k, id, e)) return;
+  if (el.dataset.chg === 'rowpick') { const sec = S.sec[k]; sec.picked = el.checked ? [...sec.picked, id] : sec.picked.filter((i) => i !== id); S.focus = [`pick-${k}-${id}`]; render(); say(`${sec.picked.length} ${plural(sec.picked.length, 'elegido', 'elegidos')} en ${kd(k).noun}.`); }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.q) { const k = t.dataset.q; S.sec[k].q = t.value; render(); const n = visible(k).length; say(n === 0 ? 'Sin resultados.' : n === 1 ? '1 resultado.' : `${n} resultados.`); }
+  else if (t.dataset.note) {
+    const [k, id] = t.dataset.note.split(':'); const it = inBuild(k, +id); it.note = t.value; S.barNote = null;
+    const c = document.getElementById(`nc-${k}-${id}`), n = plen(t.value); c.textContent = `${n}/${NOTE_MAX}`; c.classList.toggle('over', n > NOTE_MAX); chrome();
+  } else if (t.id === 'patch') { S.patch = t.value; }
+});
+function publish() {
+  const p = pending();
+  if (p === 0 && !dirty()) { say('No hay cambios para publicar.'); return; }
+  if (p > 0) { S.barNote = { err: true, text: `Tenés ${p} ${plural(p, 'ítem elegido', 'ítems elegidos')} sin agregar. Agregalos o sacalos de lo elegido antes de publicar.` }; say(S.barNote.text); chrome(); return; }
+  for (const { k } of KINDS) { const long = S.items[k].find((i) => plen(i.note.trim()) > NOTE_MAX); if (long) { S.barNote = { err: true, text: `La nota de ${cat(k, long.id).name} supera los ${NOTE_MAX} caracteres. Acortala.` }; say(S.barNote.text); chrome(); return; } }
+  S.base = snap(); S.barNote = { err: false, text: `Publicación simulada: no se envió nada. La build de ${CHAR.name} queda con ${total()} recomendaciones.` };
+  say(S.barNote.text); chrome();
+}
+const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', document.getElementById('bar').offsetHeight + 'px'));
+function start() {
+  ro.observe(document.getElementById('bar'));
+  loadScenario('existente'); render();
+}
+
+/* ===== Dirección 1: marcar en un modal, repartir en su bandeja y reordenar arrastrando ===== */
+const markedTotal = () => KINDS.reduce((n, { k }) => n + S.sec[k].marked.length, 0);
+const dlgEl = () => document.getElementById('dlg');
+let KB = null, DR = null;
+
+function closeDlg(msg) {
+  const k = S.dlg; if (!k) return;
+  if (dlgEl().open) dlgEl().close();
+  S.dlg = null; document.documentElement.classList.remove('lock'); document.getElementById('dlgBody').innerHTML = '';
+  S.focus = S.focus || [`open-${k}`];
+  render();
+  const n = S.sec[k].marked.length;
+  if (msg !== false) say(n ? `Cerraste el buscador. Quedan ${n} ${plural(n, 'marcado', 'marcados')} sin agregar en ${kd(k).noun}; siguen ahí cuando lo abras de nuevo.` : 'Cerraste el buscador.');
+}
+dlgEl().addEventListener('close', () => { if (S.dlg) closeDlg(); });
+let downBackdrop = false;
+dlgEl().addEventListener('pointerdown', (e) => { downBackdrop = e.target === dlgEl(); });
+dlgEl().addEventListener('click', (e) => { if (e.target === dlgEl() && downBackdrop) closeDlg(); downBackdrop = false; });
+
+/* Mueve un ítem a (prioridad, puesto dentro de esa prioridad). Lo usan el arrastre y el teclado. */
+function moveTo(k, id, tier, idx) {
+  const L = S.items[k], it = L.find((i) => i.id === id), others = L.filter((i) => i !== it);
+  const before = others.filter((i) => rank(i.tier) < rank(tier)).length, n = others.filter((i) => i.tier === tier).length;
+  it.tier = tier; others.splice(before + Math.max(0, Math.min(idx, n)), 0, it); S.items[k] = others;
+}
+const tierPos = (k, id) => { const it = inBuild(k, id); return { tier: it.tier, idx: S.items[k].filter((x) => x.tier === it.tier).indexOf(it) }; };
+function moveUndo(k, id, from, to) {
+  if (from.tier === to.tier) return;
+  S.sec[k].undo = { mv: { id, tier: from.tier, idx: from.idx }, text: `Pasaste ${cat(k, id).name} de la prioridad ${from.tier} a la ${to.tier}.` };
+}
+
+const DIR = {
+  pending: markedTotal,
+  reset() { if (S.dlg) closeDlg(false); },
+  app() { return KINDS.map(({ k }) => section(k)).join(''); },
+  dlg(k) { return dlgHTML(k); },
+  act(act, el, k, id) {
+    const sec = k && S.sec[k];
+    switch (act) {
+      case 'open': {
+        S.dlg = k; sec.tab = 'cat'; document.documentElement.classList.add('lock'); dlgEl().showModal();
+        S.focus = [`q-${k}`]; render();
+        say(`Se abrió el buscador de ${kd(k).noun}. Escape lo cierra y lo que marques se conserva.`); return true; }
+      case 'dclose': closeDlg(); return true;
+      case 'dtab': sec.tab = el.dataset.t; S.focus = [`dtab-${k}-${el.dataset.t}`]; render(); return true;
+      case 'def': { // "Todos en": reparte a los marcados y queda como prioridad de los próximos
+        sec.defTier = el.dataset.t; sec.marked.forEach((m) => { m.tier = el.dataset.t; });
+        S.focus = [`def-${k}-${el.dataset.t}`]; say(sec.marked.length ? `${sec.marked.length} marcados en prioridad ${el.dataset.t}.` : `Lo que marques entra con prioridad ${el.dataset.t}.`); render(); return true; }
+      case 'unmark': { const c = cat(k, id); sec.marked = sec.marked.filter((m) => m.id !== id); const nx = sec.marked[0]; if (!nx) sec.tab = 'cat'; S.focus = nx ? [`rmk-${k}-${nx.id}`] : [`q-${k}`]; say(`Desmarcaste ${c.name}. ${sec.marked.length} marcados.`); render(); return true; }
+      case 'unmark-all': sec.marked = []; sec.tab = 'cat'; S.focus = [`q-${k}`]; say('Desmarcaste todo.'); render(); return true;
+      case 'add-marked': {
+        if (!sec.marked.length) { say('No marcaste nada para agregar.'); return true; }
+        const n = sec.marked.length, ids = []; sec.marked.forEach((m) => { if (addTo(k, m.id, m.tier)) ids.push(m.id); });
+        const by = TIERS.map((t) => [t, sec.marked.filter((m) => m.tier === t).length]).filter((x) => x[1]).map(([t, c]) => `${c} en ${t}`).join(', ');
+        const text = `Agregaste ${n} ${n === 1 ? kd(k).one : kd(k).noun}: ${by}.`;
+        sec.marked = []; sec.undo = { add: ids, text }; S.barNote = null; S.focus = [`open-${k}`];
+        closeDlg(false); say(`${text} Hay un botón Deshacer para todo el lote.`); return true; }
+      case 'pick-all': { sec.picked = sec.picked.length === S.items[k].length ? [] : S.items[k].map((i) => i.id); S.focus = [`pickall-${k}`]; render(); say(`${sec.picked.length} elegidos.`); return true; }
+      case 'multi': sec.multi = !sec.multi; sec.picked = []; S.focus = [sec.multi ? `pickall-${k}` : `multi-${k}`]; render(); return true;
+      case 'bulk-tier': { const t = el.dataset.t; let n = 0; sec.picked.slice().forEach((pid) => { if (setTier(k, pid, t)) n++; }); sec.undo = null; S.focus = [`bulk-${k}-${t}`]; say(`${sec.picked.length} pasaron a prioridad ${t}${n < sec.picked.length ? ` (${sec.picked.length - n} ya estaban ahí)` : ''}.`); mutated(); return true; }
+      case 'bulk-rm': { const ids = sec.picked.slice(); sec.picked = []; removeItems(k, ids); mutated(); return true; }
+    }
+    return false;
+  },
+  change(chg, el, k, id) {
+    const sec = S.sec[k];
+    if (chg === 'mark') {
+      const c = cat(k, id), has = sec.marked.find((m) => m.id === id);
+      if (has) { sec.marked = sec.marked.filter((m) => m.id !== id); say(`Desmarcaste ${c.name}. ${sec.marked.length} marcados.`); }
+      else {
+        if (remaining() <= 0) { el.checked = false; S.focus = [`mk-${k}-${id}`]; say(limitMsg()); render(); return true; }
+        sec.marked.push({ id, tier: sec.defTier }); say(`Marcaste ${c.name} con prioridad ${sec.defTier}. ${sec.marked.length} marcados, quedan ${remaining()} lugares.`);
+      }
+      S.focus = [`mk-${k}-${id}`]; render(); return true;
+    }
+    if (chg === 'mtier') { const m = sec.marked.find((x) => x.id === id); m.tier = el.value; S.focus = [`mt-${k}-${id}-${el.value}`]; say(`${cat(k, id).name}: prioridad ${el.value}.`); render(); return true; }
+    return false;
+  },
+};
+/* Las marcas se evalúan en el clic (no en el change) para poder frenar el límite sin perder el foco */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('input[data-chg=mark]'); if (!el) return;
+  const k = el.dataset.kind, id = +el.dataset.id, sec = S.sec[k];
+  if (!sec.marked.find((m) => m.id === id) && remaining() <= 0) { e.preventDefault(); S.focus = [`mk-${k}-${id}`]; say(limitMsg()); render(); }
+}, true);
+
+/* ---------- Modal ---------- */
+function cardHTML(k, c) {
+  const sec = S.sec[k], mk = sec.marked.find((m) => m.id === c.id), inb = inBuild(k, c.id), full = remaining() <= 0 && !mk;
+  const cls = `card${mk ? ' on' : ''}${inb ? ' in' : ''}${full && !inb ? ' off' : ''}`;
+  const tag = mk ? `<span class="tag on">${ic('check')}Entra como ${mk.tier}</span>` : inb ? `<span class="tag">${ic('check')}En la build · ${inb.tier}</span>` : `<span class="tag ghost" aria-hidden="true">${ic('check')}Entra como S</span>`;
+  return `<li><label class="${cls}"><input type="checkbox" class="vh" data-chg="mark" data-kind="${k}" data-id="${c.id}" data-fk="mk-${k}-${c.id}" ${mk || inb ? 'checked' : ''} ${inb ? 'disabled' : ''} ${full && !inb ? 'aria-disabled="true"' : ''}>
+    ${glyph(k, true)}<span class="body"><span class="nm">${esc(c.name)}</span>${metaOf(k, c) ? `<span class="sub">${metaOf(k, c)}</span>` : ''}${tag}</span>
+    <span class="chk" aria-hidden="true">${ic('check')}</span></label></li>`;
+}
+function trayHTML(k) {
+  const sec = S.sec[k], m = sec.marked, K = kd(k);
+  const all = m.length && m.every((x) => x.tier === m[0].tier) ? m[0].tier : null;
+  const defT = m.length ? all : sec.defTier;
+  const add = (fk) => `<button type="button" class="btn pri" data-act="add-marked" data-kind="${k}" aria-disabled="${!m.length}" data-fk="${fk}">${m.length ? `Agregar ${m.length} a la build` : 'Agregar a la build'}</button>`;
+  return `<aside class="dtray chamfer" aria-labelledby="tr-${k}">
+    <div class="dtr-h"><h3 id="tr-${k}">Para agregar <span class="mono muted">${m.length}</span></h3>${m.length ? `<button type="button" class="ib txt" data-act="unmark-all" data-kind="${k}" data-fk="unall-${k}">Desmarcar todo</button>` : ''}</div>
+    <div><span class="lbl" id="df-${k}">Todos en prioridad</span>
+      <div class="seg" role="group" aria-labelledby="df-${k}">${TIERS.map((t) => `<button type="button" data-act="def" data-kind="${k}" data-t="${t}" aria-pressed="${defT === t}" aria-label="Poner ${m.length ? 'todos los marcados' : 'lo que marques'} en prioridad ${t}" data-fk="def-${k}-${t}">${t}</button>`).join('')}</div></div>
+    <p class="small muted dhint">Reparte a los marcados y queda para los próximos.</p>
+    <div class="dtr-list" data-keep="tr-${k}">${m.length ? `<ul style="display:grid;gap:8px">${m.map((x) => { const c = cat(k, x.id); return `<li><div class="t"><b>${esc(c.name)}</b>
+        <button type="button" class="ib" data-act="unmark" data-kind="${k}" data-id="${x.id}" aria-label="Desmarcar ${esc(c.name)}" title="Desmarcar" data-fk="rmk-${k}-${x.id}">${ic('close')}</button></div>
+        <div class="seg" role="radiogroup" aria-label="Prioridad de ${esc(c.name)}">${TIERS.map((t) => `<label><input class="vh" type="radio" name="mt-${k}-${x.id}" value="${t}" data-chg="mtier" data-kind="${k}" data-id="${x.id}" data-fk="mt-${k}-${x.id}-${t}" ${x.tier === t ? 'checked' : ''}><span aria-hidden="true">${t}</span><span class="sr-only">Prioridad ${t}</span></label>`).join('')}</div></li>`; }).join('')}</ul>`
+      : `<p class="empty">Nada marcado todavía.<br><span class="small">Tocá ${K.noun} de la lista para elegir varios de una vez.</span></p>`}</div>
+    <div class="donly-d">${add(`add-${k}`)}</div></aside>`;
+}
+function dlgHTML(k) {
+  const sec = S.sec[k], K = kd(k), m = sec.marked, v = visible(k), shown = new Set(v.map((c) => c.id));
+  const hidden = m.filter((x) => !shown.has(x.id)).length, r = remaining(), used = total() + pending(), tab = sec.tab || 'cat';
+  const quota = r <= 0
+    ? `<p class="quota full"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v8M9 14.5v.5"/></svg><span><b>Sin lugares: ${used} de ${MAX}.</b> Desmarcá algo o quitá una recomendación de la build.</span></p>`
+    : `<p class="quota muted"><span><b class="mono" style="color:var(--color-ivory)">${used} de ${MAX}</b>${pending() ? ' con lo que elegiste' : ''} · ${r === 1 ? 'queda 1 lugar' : `quedan ${r} lugares`}</span></p>`;
+  return `<div class="dlg-in" data-tab="${tab}">
+    <header class="dh"><div style="min-width:0"><h2 id="dlg-title">Agregar · ${K.title}</h2>${quota}</div>
+      <button type="button" class="ib" data-act="dclose" data-kind="${k}" aria-label="Cerrar el buscador de ${K.noun} (lo marcado se conserva)" title="Cerrar" data-fk="dclose">${ic('close')}</button></header>
+    <div class="dtabs seg" role="group" aria-label="Qué ver">
+      <button type="button" data-act="dtab" data-kind="${k}" data-t="cat" aria-pressed="${tab === 'cat'}" data-fk="dtab-${k}-cat">Catálogo</button>
+      <button type="button" data-act="dtab" data-kind="${k}" data-t="tray" aria-pressed="${tab === 'tray'}" data-fk="dtab-${k}-tray">Marcados <span class="mono">&nbsp;${m.length}</span></button></div>
+    <div class="dmain"><div class="pane-cat">${toolsHTML(k)}${metaHTML(k, hidden)}
+        <div class="scroll" data-keep="sc-${k}">${v.length ? `<ul class="grid">${v.map((c) => cardHTML(k, c)).join('')}</ul>` : noResultsHTML(k)}</div></div>
+      ${trayHTML(k)}</div>
+    <div class="dfoot"><span class="mono">${m.length} ${plural(m.length, 'marcado', 'marcados')}</span><button type="button" class="btn pri" data-act="add-marked" data-kind="${k}" aria-disabled="${!m.length}" data-fk="addm-${k}">${m.length ? `Agregar ${m.length}` : 'Agregar'}</button></div></div>`;
+}
+
+/* ---------- Página ---------- */
+function listHTML(k, o) {
+  const L = S.items[k]; let html = '';
+  for (const t of TIERS) {
+    const items = L.filter((i) => i.tier === t);
+    html += `<li class="zone" data-flip="zone-${k}-${t}" data-tier="${t}" aria-hidden="true"><span class="zl">${t}</span><span>Prioridad ${t} · ${items.length}</span></li>`;
+    if (!items.length) html += `<li class="zempty" data-flip="zempty-${k}-${t}" data-tier="${t}" aria-hidden="true"><div>Sin ítems en ${t}${o.pick ? '' : `. Arrastrá una fila acá para pasarla a ${t}.`}</div></li>`;
+    items.forEach((it) => { html += rowHTML(k, it, o); });
+  }
+  return html;
+}
+function section(k) {
+  const sec = S.sec[k], K = kd(k), L = S.items[k], m = sec.marked.length, n = sec.picked.length;
+  const mrow = L.length > 1 ? `<div style="display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><button type="button" class="btn" data-act="multi" data-kind="${k}" aria-pressed="${sec.multi}" data-fk="multi-${k}">${sec.multi ? 'Listo, salir de elegir varios' : 'Cambiar varios a la vez'}</button>
+    ${sec.multi ? `<button type="button" class="btn" data-act="pick-all" data-kind="${k}" data-fk="pickall-${k}">${n === L.length ? 'Soltar todos' : 'Elegir todos'}</button>
+    <span class="small"><b>${n}</b> ${plural(n, 'elegido', 'elegidos')} · pasar a</span>
+    <span class="seg" role="group" aria-label="Pasar los elegidos a la prioridad">${TIERS.map((t) => `<button type="button" data-act="bulk-tier" data-kind="${k}" data-t="${t}" aria-disabled="${!n}" aria-pressed="false" aria-label="Pasar los elegidos a ${t}" data-fk="bulk-${k}-${t}">${t}</button>`).join('')}</span>
+    <button type="button" class="btn" data-act="bulk-rm" data-kind="${k}" aria-disabled="${!n}" data-fk="bulkrm-${k}">Quitar los elegidos</button>` : ''}</div>` : '';
+  return `<section aria-labelledby="h-${k}"><h2 id="h-${k}">${K.title} <span class="cnt">${L.length}</span></h2>
+    ${mrow}
+    ${L.length ? `<ul class="rows" data-list="${k}">${listHTML(k, { pick: sec.multi })}</ul>` : emptyHTML(k)}
+    <div class="addrow"><button type="button" class="btn" data-act="open" data-kind="${k}" aria-haspopup="dialog" data-fk="open-${k}">Agregar${m ? ` (${m} ${plural(m, 'marcado', 'marcados')})` : ''}<span class="sr-only"> de ${K.noun}</span></button>${undoHTML(k)}</div></section>`;
+}
+
+/* ---------- Arrastrar y reordenar ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function layoutOf(ul) {
+  const y0 = window.scrollY;
+  return [...ul.children].map((el) => { const r = el.getBoundingClientRect(); return { el, top: r.top + y0, h: r.height, type: el.classList.contains('row') ? 'row' : el.classList.contains('zone') ? 'zone' : 'empty', tier: el.dataset.tier, id: +el.dataset.id || 0 }; });
+}
+/* Dónde queda cada elemento si la fila arrastrada se suelta en (tier, idx). */
+function compose(L, dragId, tier, idx, base) {
+  const pos = new Map(), hide = new Set(); let y = base, gap = base;
+  const me = L.find((x) => x.type === 'row' && x.id === dragId);
+  for (const t of TIERS) {
+    const z = L.find((x) => x.type === 'zone' && x.tier === t); if (z) { pos.set(z.el, y); y += z.h; }
+    const rows = L.filter((x) => x.type === 'row' && x.tier === t && x.id !== dragId), em = L.find((x) => x.type === 'empty' && x.tier === t);
+    rows.forEach((r, i) => { if (t === tier && i === idx) { gap = y; y += me.h; } pos.set(r.el, y); y += r.h; });
+    if (t === tier && idx >= rows.length) { gap = y; y += me.h; }
+    if (em) { if (!rows.length && t !== tier) { pos.set(em.el, y); y += em.h; } else hide.add(em.el); }
+  }
+  return { pos, gap, hide };
+}
+
+window.addEventListener('pointerdown', (e) => {
+  const hd = e.target.closest && e.target.closest('[data-hd]');
+  if (KB && !(hd && hd.dataset.hd === `${KB.k}:${KB.id}`)) commitKB();
+  if (!hd || DR) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const [k, ids] = hd.dataset.hd.split(':');
+  DR = { k, id: +ids, hd, pid: e.pointerId, sx: e.clientX, sy: e.clientY, cy: e.clientY, startPage: e.clientY + window.scrollY, active: false, from: tierPos(k, +ids) };
+  try { hd.setPointerCapture(e.pointerId); } catch (_) { }
+  e.preventDefault(); hd.focus({ preventScroll: true });
+});
+function activate(d) {
+  const ul = d.hd.closest('ul'), li = d.hd.closest('li.row');
+  d.ul = ul; d.li = li; d.L = layoutOf(ul);
+  d.me = d.L.find((x) => x.el === li); d.zones = d.L.filter((x) => x.type === 'zone');
+  d.listTop = d.L[0].top; d.listBottom = d.L[d.L.length - 1].top + d.L[d.L.length - 1].h;
+  d.N = S.items[d.k].length;
+  d.slot = document.createElement('div'); d.slot.className = 'dslot'; d.slot.style.height = d.me.h + 'px'; ul.appendChild(d.slot);
+  d.tip = document.createElement('span'); d.tip.className = 'dtip'; d.tip.setAttribute('aria-hidden', 'true'); li.appendChild(d.tip);
+  d.L.forEach((x) => { if (x.el !== li) x.el.style.transition = reduceMQ.matches ? 'none' : `${EASE}, opacity 120ms`; });
+  li.style.transition = 'none'; li.classList.add('dragging'); document.documentElement.classList.add('dragging-now');
+  d.active = true; say(`Levantaste ${cat(d.k, d.id).name}. Soltala en otra posición o prioridad.`);
+  d.raf = requestAnimationFrame(tick);
+}
+function update() {
+  const d = DR; if (!d || !d.active) return;
+  const barTop = document.getElementById('bar').getBoundingClientRect().top;
+  const cy = clamp(d.cy, 0, barTop - 8);
+  const ty = clamp(cy + window.scrollY - d.startPage, d.listTop - d.me.top, d.listBottom - d.me.top - d.me.h);
+  const minTy = d.listTop - d.me.top, maxTy = d.listBottom - d.me.top - d.me.h;
+  const center = ty >= maxTy ? Infinity : ty <= minTy ? -Infinity : d.me.top + ty + d.me.h / 2;   // en los extremos de la lista siempre se llega al último / primer puesto
+  let tier = TIERS[0]; d.zones.forEach((z) => { if (z.top <= center) tier = z.tier; });
+  const rows = d.L.filter((x) => x.type === 'row' && x.tier === tier && x.id !== d.id);
+  let idx = 0; rows.forEach((r) => { if (r.top + r.h / 2 < center) idx++; });
+  const { pos, gap, hide } = compose(d.L, d.id, tier, idx, d.listTop);
+  d.L.forEach((x) => { if (x.el === d.li) return; const n = pos.get(x.el); x.el.style.transform = n == null ? '' : `translateY(${n - x.top}px)`; x.el.style.opacity = hide.has(x.el) ? '0' : ''; });
+  d.li.style.transform = `translateY(${ty}px) scale(1.01)`;
+  d.slot.style.transform = `translateY(${gap - d.listTop}px)`;
+  d.zones.forEach((z) => z.el.classList.toggle('over', z.tier === tier));
+  const before = d.L.filter((x) => x.type === 'row' && x.id !== d.id && rank(x.tier) < rank(tier)).length, n = before + idx + 1, changed = tier !== d.from.tier;
+  d.tip.textContent = `${changed ? `Pasa a ${tier}` : `Queda en ${tier}`} · puesto ${n} de ${d.N}`;
+  const sig = `${tier}:${idx}`;
+  if (sig !== d.sig) { d.sig = sig; d.target = { tier, idx }; if (d.announced) say(`${changed ? `Pasa a prioridad ${tier}, ` : ''}puesto ${n} de ${d.N}, prioridad ${tier}.`); d.announced = true; }
+}
+function tick() {
+  const d = DR; if (!d || !d.active) return;
+  const barTop = document.getElementById('bar').getBoundingClientRect().top, top = 80, bot = barTop - 80;
+  let dy = 0; if (d.cy < top) dy = -Math.ceil((top - d.cy) / 3); else if (d.cy > bot) dy = Math.ceil((d.cy - bot) / 3);
+  // solo se desplaza mientras quede lista por recorrer en esa dirección (y nunca bajo la barra de Publicar)
+  if (dy > 0 && d.listBottom <= window.scrollY + barTop - 12) dy = 0;
+  if (dy < 0 && d.listTop >= window.scrollY + 72) dy = 0;
+  if (dy) window.scrollBy(0, clamp(dy, -24, 24));
+  update(); d.raf = requestAnimationFrame(tick);
+}
+window.addEventListener('pointermove', (e) => {
+  const d = DR; if (!d || e.pointerId !== d.pid) return;
+  d.cy = e.clientY;
+  if (!d.active && Math.abs(e.clientY - d.sy) > 4) activate(d);
+  if (d.active) { e.preventDefault(); update(); }
+});
+function finishDrag(commit) {
+  const d = DR; if (!d) return; DR = null;
+  cancelAnimationFrame(d.raf);
+  if (!d.active) return;
+  document.documentElement.classList.remove('dragging-now');
+  const t = d.target || d.from;
+  if (commit && !(t.tier === d.from.tier && t.idx === d.from.idx)) {
+    d.slot.remove(); d.tip.remove();
+    moveTo(d.k, d.id, t.tier, t.idx);
+    S.barNote = null; S.sec[d.k].undo = null; moveUndo(d.k, d.id, d.from, t);
+    const N = S.items[d.k].length, n = S.items[d.k].findIndex((i) => i.id === d.id) + 1;
+    S.focus = [`hd-${d.k}-${d.id}`]; say(`${cat(d.k, d.id).name}, puesto ${n} de ${N}, prioridad ${t.tier}.${t.tier !== d.from.tier ? ' Hay un botón Deshacer.' : ''}`);
+    render();
+  } else {  // cancelar (Escape, pointercancel) o soltar donde estaba: vuelve a su lugar
+    d.L.forEach((x) => { x.el.style.transition = reduceMQ.matches ? 'none' : EASE; x.el.style.transform = ''; x.el.style.opacity = ''; });
+    d.zones.forEach((z) => z.el.classList.remove('over')); d.slot.remove(); d.tip.remove();
+    setTimeout(() => { d.L.forEach((x) => { x.el.style.transition = ''; }); d.li.classList.remove('dragging'); }, reduceMQ.matches ? 0 : 220);
+    if (!commit) say(`Cancelaste. ${cat(d.k, d.id).name} sigue en su lugar.`);
+  }
+  if (d.hd.isConnected) d.hd.focus({ preventScroll: true });
+}
+window.addEventListener('pointerup', (e) => { if (DR && e.pointerId === DR.pid) finishDrag(true); });
+window.addEventListener('pointercancel', (e) => { if (DR && e.pointerId === DR.pid) finishDrag(false); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('[data-hd]')) e.preventDefault(); });
+
+/* Teclado: Espacio levanta, flechas mueven, Espacio suelta, Escape cancela. */
+const posText = (k, id) => `${cat(k, id).name}, puesto ${S.items[k].findIndex((i) => i.id === id) + 1} de ${S.items[k].length}, prioridad ${inBuild(k, id).tier}`;
+function pickKB(k, id) {
+  KB = { k, id, snap: S.items[k].map((i) => ({ ...i })), from: tierPos(k, id) };
+  S.focus = [`hd-${k}-${id}`]; render();
+  say(`Levantaste ${posText(k, id)}. Flecha arriba o abajo para mover, Espacio para soltar, Escape para cancelar.`);
+}
+function stepKB(dir) {
+  const { k, id } = KB, it = inBuild(k, id), p = tierPos(k, id), count = (t) => S.items[k].filter((x) => x.tier === t && x !== it).length;
+  let tier = p.tier, idx = p.idx;
+  if (dir < 0) { if (idx > 0) idx--; else if (rank(tier) > 0) { tier = TIERS[rank(tier) - 1]; idx = count(tier); } else { say(`${cat(k, id).name} ya está primero.`); return; } }
+  else { if (idx < count(tier)) idx++; else if (rank(tier) < TIERS.length - 1) { tier = TIERS[rank(tier) + 1]; idx = 0; } else { say(`${cat(k, id).name} ya está último.`); return; } }
+  moveTo(k, id, tier, idx); S.barNote = null; S.focus = [`hd-${k}-${id}`]; render();
+  say(`${tier !== p.tier ? `Pasa a prioridad ${tier}. ` : ''}${posText(k, id)}.`);
+}
+function commitKB() {
+  const kb = KB; if (!kb) return; KB = null;
+  S.sec[kb.k].undo = null; const to = tierPos(kb.k, kb.id); moveUndo(kb.k, kb.id, kb.from, to);
+  S.focus = [`hd-${kb.k}-${kb.id}`]; render();
+  say(`Soltaste ${posText(kb.k, kb.id)}.${to.tier !== kb.from.tier ? ' Hay un botón Deshacer.' : ''}`);
+}
+function cancelKB() {
+  const kb = KB; if (!kb) return; KB = null; S.items[kb.k] = kb.snap; S.focus = [`hd-${kb.k}-${kb.id}`]; render();
+  say(`Cancelaste. ${posText(kb.k, kb.id)}.`);
+}
+document.addEventListener('click', (e) => {
+  const hd = e.target.closest('[data-hd]'); if (!hd || e.detail !== 0) return;   // clic de teclado (Espacio/Enter); el del mouse ya se resolvió al arrastrar
+  const [k, ids] = hd.dataset.hd.split(':'), id = +ids;
+  if (KB && KB.k === k && KB.id === id) commitKB(); else pickKB(k, id);
+});
+document.addEventListener('keydown', (e) => {
+  if (DR && DR.active && e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); finishDrag(false); return; }
+  if (!KB) return;
+  if (e.code === 'Escape') { e.preventDefault(); cancelKB(); return; }
+  if (!(e.target.closest && e.target.closest('[data-hd]'))) return;
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); stepKB(e.code === 'ArrowUp' ? -1 : 1); }
+  else if (e.code === 'Tab') commitKB();
+}, true);
+
+start();
+</script>
+</body>
+</html>

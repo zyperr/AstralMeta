@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 40
+    },
+    "01-marcar-y-repartir.html": {
+      "x": 1554,
+      "y": 0
+    },
+    "02-tablero-s-a-b.html": {
+      "x": 3040,
+      "y": 40
+    },
+    "03-en-la-tarjeta.html": {
+      "x": 4560,
+      "y": 40
+    }
+  }
+}

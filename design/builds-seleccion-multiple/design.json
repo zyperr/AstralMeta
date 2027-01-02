@@ -1,0 +1,28 @@
+{
+  "title": "Selección múltiple con tier en el editor de builds (US-26, T1)",
+  "brief": "Cómo cargar varios conos de luz, sets de caverna u ornamentos planetarios de una vez y darles prioridad S, A o B en el editor de build de un personaje (Seele) del panel de administración, al crear y al editar. Tres direcciones con estructura distinta, cada una con las tres secciones bajo el mismo patrón: buscador sin tildes, filtro de vía en conos, límite de 30 entre las tres secciones, notas, reordenar dentro de la prioridad, quitar con Deshacer y barra de Publicar simulada. Estados: nada marcado, sin resultados, ya está en la build, límite alcanzado y pendiente de publicar; el control punteado de arriba (fuera del producto) cambia entre build existente, nueva vacía y cerca del límite (28 de 30). Los nombres son reales, tomados de los fixtures del repo y del catálogo ya usado en design/personajes-jugador (es una muestra: 14 conos, 11 sets y 6 ornamentos); no hay imágenes remotas: cada ítem lleva un glifo SVG neutro en su lugar. Marcos de 390 y 1440 px en el mismo archivo, objetivos táctiles de 44 px, teclado completo y textos en voseo.",
+  "feature": "odd/tasks/us-26-seleccion-multiple.md",
+  "artboards": [
+    {
+      "file": "01-marcar-y-repartir.html",
+      "title": "Marcar y repartir",
+      "tradeoff": "“Agregar” abre un modal con el catálogo a la izquierda y la bandeja “Para agregar” a la derecha (en móvil, una hoja con pestañas Catálogo y Marcados), donde se marca, se reparte S/A/B y se confirma con “Agregar N”, sin mover la página de atrás; las filas de la build se reordenan arrastrando o con teclado. Pierde en clics: cargar 3 conos y 3 ornamentos mixtos cuesta 14 (16 en móvil por la pestaña) contra 12 del flujo actual, y gana en revisar el lote antes de confirmar y en cambiar varios ya cargados.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-tablero-s-a-b.html",
+      "title": "Tablero S / A / B",
+      "tradeoff": "La build se ve como tres franjas y se mandan varios juntos a una (tanto nuevos como ya cargados), por lo que mover grupos entre prioridades es lo más rápido y se ve el reparto completo; pierde en la carga mixta (14 clics contra 12 hoy, porque hay que tildar y mandar por franja) y ocupa más pantalla en móvil, donde las franjas se apilan.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-en-la-tarjeta.html",
+      "title": "En la tarjeta",
+      "tradeoff": "Cada tarjeta trae sus S/A/B y tocar una letra agrega, cambia o quita al instante, así que es la más corta (8 clics contra 12 hoy) y la más directa; pierde en seguridad (un segundo toque sobre la misma letra quita, aunque hay Deshacer) y en cambios en lote, que son un toque por ítem.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
