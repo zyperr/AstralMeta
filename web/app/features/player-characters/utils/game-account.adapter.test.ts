@@ -68,15 +68,15 @@ describe("toLinkResult (POST /game-account/link)", () => {
 
 describe("toVerifyResult (POST /game-account/verify)", () => {
   it("devuelve la cuenta y cuántos personajes llegaron", () => {
-    const result = toVerifyResult({ cuenta: accountApi(), mostrados: true, guardados: 3, conflictos: [] });
-    expect(result).toMatchObject({ shown: true, saved: 3, conflicts: [] });
+    const result = toVerifyResult({ cuenta: accountApi(), mostrados: true, guardados: 3, reemplazados: [] });
+    expect(result).toMatchObject({ shown: true, saved: 3, replaced: [] });
     expect(result?.account.uid).toBe(UID);
   });
   it.each([
-    ["guardados no entero", { cuenta: accountApi(), mostrados: true, guardados: 1.5, conflictos: [] }],
-    ["mostrados no booleano", { cuenta: accountApi(), mostrados: "si", guardados: 1, conflictos: [] }],
-    ["sin cuenta", { mostrados: true, guardados: 1, conflictos: [] }],
-    ["conflictos no es lista", { cuenta: accountApi(), mostrados: true, guardados: 1, conflictos: 2 }],
+    ["guardados no entero", { cuenta: accountApi(), mostrados: true, guardados: 1.5, reemplazados: [] }],
+    ["mostrados no booleano", { cuenta: accountApi(), mostrados: "si", guardados: 1, reemplazados: [] }],
+    ["sin cuenta", { mostrados: true, guardados: 1, reemplazados: [] }],
+    ["reemplazados no es lista", { cuenta: accountApi(), mostrados: true, guardados: 1, reemplazados: 2 }],
   ])("rechaza si %s", (_motivo, body) => {
     expect(toVerifyResult(body)).toBeNull();
   });
@@ -86,7 +86,7 @@ describe("toSyncResult (POST /game-account/sync)", () => {
   const body = (over: Record<string, unknown> = {}) => ({
     mostrados: true,
     guardados: 5,
-    conflictos: [],
+    reemplazados: [],
     sincronizadoEn: "2026-12-30T14:05:00.000Z",
     proximaEn: "2026-12-30T14:06:00.000Z",
     ...over,
@@ -96,7 +96,7 @@ describe("toSyncResult (POST /game-account/sync)", () => {
     expect(toSyncResult(body())).toEqual({
       shown: true,
       saved: 5,
-      conflicts: [],
+      replaced: [],
       syncedAt: "2026-12-30T14:05:00.000Z",
       nextSyncAt: "2026-12-30T14:06:00.000Z",
     });
@@ -111,13 +111,24 @@ describe("toSyncResult (POST /game-account/sync)", () => {
     });
   });
 
-  it("los conflictos quedan como los ids de los personajes que se conservaron", () => {
-    const result = toSyncResult(body({ conflictos: [{ characterId: 1303, manual: {}, enka: {} }, { characterId: 1304 }] }));
-    expect(result?.conflicts).toEqual([1303, 1304]);
+  it("los reemplazados llevan el id y el nombre de cada personaje", () => {
+    const result = toSyncResult(body({ reemplazados: [{ characterId: 1303, nombre: "Aventurina" }, { characterId: 1304, nombre: null }] }));
+    expect(result?.replaced).toEqual([
+      { characterId: 1303, name: "Aventurina" },
+      { characterId: 1304, name: null },
+    ]);
   });
 
-  it("rechaza un conflicto sin id de personaje", () => {
-    expect(toSyncResult(body({ conflictos: [{ manual: {} }] }))).toBeNull();
+  it.each([
+    ["sin id de personaje", [{ nombre: "A" }]],
+    ["con un nombre que no es texto", [{ characterId: 1303, nombre: 5 }]],
+    ["con un elemento que no es objeto", [1303]],
+  ])("rechaza un reemplazado %s", (_motivo, reemplazados) => {
+    expect(toSyncResult(body({ reemplazados }))).toBeNull();
+  });
+
+  it("ya no acepta la forma anterior con conflictos", () => {
+    expect(toSyncResult(body({ reemplazados: undefined, conflictos: [] }))).toBeNull();
   });
 
   it("rechaza una forma desconocida sin lanzar", () => {

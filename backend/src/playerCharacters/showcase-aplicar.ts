@@ -1,11 +1,6 @@
 import type { EnkaCharacter } from '../enka/enka.types.js';
-import type { PersonajeGuardado, RepoTx } from './player-characters.repo.js';
+import type { RepoTx } from './player-characters.repo.js';
 import { RELIC_SLOTS } from './player-characters.constants.js';
-
-export interface ConflictoCrudo {
-  manual: PersonajeGuardado;
-  enka: EnkaCharacter;
-}
 
 type Comparable = Pick<
   EnkaCharacter,
@@ -59,26 +54,25 @@ export const sonIguales = (a: Comparable, b: Comparable): boolean =>
   canonico(a) === canonico(b);
 
 /**
- * Guarda los personajes de Enka dentro de la transacción (R10, R12, R33): los
- * nuevos o `enka` se reemplazan enteros con sus reliquias; los `manual` no se
- * tocan y, si difieren, salen como conflicto. Nunca borra personajes (R11).
+ * Guarda los personajes de Enka dentro de la transacción (R10, R12, R33): Enka es la
+ * fuente de verdad, así que todos se reemplazan enteros con sus reliquias y quedan
+ * `enka`, también los `manual`. De estos, `reemplazados` lleva solo los que tenían una
+ * build distinta; si era igual, solo cambia el origen. Nunca borra personajes (R11):
+ * los que no llegan no se tocan.
  */
 export async function aplicarPersonajes(
   tx: RepoTx,
   userId: string,
   personajes: EnkaCharacter[],
   ahora: Date,
-): Promise<{ guardados: number; conflictos: ConflictoCrudo[] }> {
-  let guardados = 0;
-  const conflictos: ConflictoCrudo[] = [];
+): Promise<{ guardados: number; reemplazados: EnkaCharacter[] }> {
+  const reemplazados: EnkaCharacter[] = [];
   for (const enka of personajes) {
     const previo = await tx.personaje(userId, enka.character_id);
-    if (previo?.source === 'manual') {
-      if (!sonIguales(previo, enka)) conflictos.push({ manual: previo, enka });
-      continue;
+    if (previo?.source === 'manual' && !sonIguales(previo, enka)) {
+      reemplazados.push(enka);
     }
     await tx.reemplazarPorEnka(userId, enka, ahora);
-    guardados += 1;
   }
-  return { guardados, conflictos };
+  return { guardados: personajes.length, reemplazados };
 }

@@ -187,7 +187,7 @@ describe.skipIf(!URL_PRUEBA)(
       expect(resultado).toMatchObject({
         mostrados: true,
         guardados: 1,
-        conflictos: [],
+        reemplazados: [],
       });
       expect(await cuentas()).toEqual([{ user_id: ana, uid: UID_A }]);
       const { personajes: lista } = await personajes.listar(ana);
@@ -354,7 +354,7 @@ describe.skipIf(!URL_PRUEBA)(
 
       const resultado = await servicio.sincronizar(ana);
 
-      expect(resultado).toMatchObject({ guardados: 1, conflictos: [] });
+      expect(resultado).toMatchObject({ guardados: 1, reemplazados: [] });
       expect(await chars(ana)).toEqual([
         { character_id: CAT.personaje, source: 'enka', level: 70 },
         { character_id: CAT.trazacaminos, source: 'enka', level: 80 },
@@ -406,9 +406,11 @@ describe.skipIf(!URL_PRUEBA)(
       expect(cuenta.level).toBe(70);
     });
 
-    it('un manual distinto es conflicto, uno idéntico no, y aplicarlo lo reemplaza', async () => {
+    it('un manual distinto lo reemplaza Enka entero y se lista; el que no está en la vitrina no se toca', async () => {
       await verificar(ana, UID_A, { personajes: [], mostrados: false });
       await sembrarManual(ana, CAT.personaje, 40);
+      await sembrarManual(ana, CAT.trazacaminos, 20);
+      const fuera = await reliquias(ana);
       respuestas.set(
         UID_A,
         showcaseEnka(UID_A, { personajes: [personajeEnka(CAT.personaje)] }),
@@ -416,21 +418,28 @@ describe.skipIf(!URL_PRUEBA)(
 
       const sync = await servicio.sincronizar(ana);
 
-      expect(sync).toMatchObject({ guardados: 0 });
-      expect(sync.conflictos.map((c) => c.characterId)).toEqual([
+      expect(sync).toMatchObject({ guardados: 1 });
+      expect(sync.reemplazados.map((c) => c.characterId)).toEqual([
         CAT.personaje,
       ]);
       expect(await chars(ana)).toEqual([
-        { character_id: CAT.personaje, source: 'manual', level: 40 },
-      ]);
-
-      const aplicado = await servicio.resolverConflicto(ana, CAT.personaje);
-
-      expect(aplicado).toMatchObject({ origen: 'enka', nivel: 80 });
-      expect(await chars(ana)).toEqual([
         { character_id: CAT.personaje, source: 'enka', level: 80 },
+        { character_id: CAT.trazacaminos, source: 'manual', level: 20 },
       ]);
-      expect(await reliquias(ana)).toHaveLength(1);
+      expect(
+        (await reliquias(ana)).filter(
+          (r: { character_id: number }) => r.character_id === CAT.personaje,
+        ),
+      ).toHaveLength(1);
+      expect(
+        (await reliquias(ana)).filter(
+          (r: { character_id: number }) => r.character_id === CAT.trazacaminos,
+        ),
+      ).toEqual(
+        fuera.filter(
+          (r: { character_id: number }) => r.character_id === CAT.trazacaminos,
+        ),
+      );
     });
 
     it('desvincular borra el vínculo y lo de Enka; los manuales y sus reliquias quedan', async () => {
@@ -800,13 +809,15 @@ describe.skipIf(!URL_PRUEBA)(
         }
       });
 
-      it('un PUT contra una sincronización a la vez: sin errores y la edición manual nunca se pierde ni se mezcla', async () => {
+      it('un PUT contra una sincronización a la vez: sin errores, gana entero el último y nunca se mezclan', async () => {
         await verificar(ana, UID_A, { personajes: [], mostrados: false });
         for (let vuelta = 0; vuelta < 10; vuelta += 1) {
           await ds.query('TRUNCATE player_characters CASCADE');
           respuestas.set(
             UID_A,
-            showcaseEnka(UID_A, { personajes: [personajeEnka(CAT.personaje)] }),
+            showcaseEnka(UID_A, {
+              personajes: [personajeEnka(CAT.personaje)],
+            }),
           );
 
           const resultados = await Promise.allSettled([
@@ -818,37 +829,56 @@ describe.skipIf(!URL_PRUEBA)(
             'fulfilled',
             'fulfilled',
           ]);
-          expect(await chars(ana)).toEqual([
-            { character_id: CAT.personaje, source: 'manual', level: 30 },
+          const filas = await chars(ana);
+          expect(filas).toHaveLength(1);
+          // O quedó todo lo del PUT o todo lo de Enka, según quién escribió último (R33).
+          const ganoManual = filas[0].source === 'manual';
+          expect(filas).toEqual([
+            ganoManual
+              ? { character_id: CAT.personaje, source: 'manual', level: 30 }
+              : { character_id: CAT.personaje, source: 'enka', level: 80 },
           ]);
           expect(await reliquias(ana)).toEqual([
-            {
-              character_id: CAT.personaje,
-              slot: 'HAND',
-              source: 'manual',
-              level: 6,
-            },
+            ganoManual
+              ? {
+                  character_id: CAT.personaje,
+                  slot: 'HAND',
+                  source: 'manual',
+                  level: 6,
+                }
+              : {
+                  character_id: CAT.personaje,
+                  slot: 'HEAD',
+                  source: 'enka',
+                  level: 15,
+                },
           ]);
         }
       });
 
-      it('editar después de comparar vence el conflicto; sin edición se aplica', async () => {
+      it('un editor abierto antes de sincronizar recibe 409 personaje_cambiado y no pisa lo de Enka', async () => {
         await verificar(ana, UID_A, { personajes: [], mostrados: false });
         await sembrarManual(ana, CAT.personaje, 40);
+        const version = (await personajes.listar(ana)).personajes[0]
+          .actualizadoEn;
         respuestas.set(
           UID_A,
           showcaseEnka(UID_A, { personajes: [personajeEnka(CAT.personaje)] }),
         );
-        await servicio.sincronizar(ana);
         await new Promise((r) => setTimeout(r, 5));
-        await personajes.guardar(ana, CAT.personaje, cuerpoB);
+        await servicio.sincronizar(ana);
 
         await expect(
-          servicio.resolverConflicto(ana, CAT.personaje),
-        ).rejects.toMatchObject({ response: { codigo: 'conflicto_vencido' } });
+          personajes.guardar(ana, CAT.personaje, {
+            ...cuerpoB,
+            versionEsperada: version,
+          }),
+        ).rejects.toMatchObject({
+          response: { codigo: 'personaje_cambiado' },
+        });
 
         expect(await chars(ana)).toEqual([
-          { character_id: CAT.personaje, source: 'manual', level: 30 },
+          { character_id: CAT.personaje, source: 'enka', level: 80 },
         ]);
       });
 

@@ -70,7 +70,6 @@ describe('sesión obligatoria', () => {
     ['post', '/game-account/link'],
     ['post', '/game-account/verify'],
     ['post', '/game-account/sync'],
-    ['post', `/game-account/conflicts/${CAT.personaje}`],
     ['delete', '/game-account'],
     ['get', '/player-characters'],
     ['delete', `/player-characters/${CAT.personaje}`],
@@ -91,6 +90,21 @@ describe('sesión obligatoria', () => {
       expect(e.enka.llamadas).toEqual([]);
     },
   );
+});
+
+describe('POST /game-account/conflicts/:characterId (quitada: Enka siempre pisa)', () => {
+  it('ya no existe: con sesión responde 404 y no cambia nada', async () => {
+    e.repo.sembrar(ana.id, 'manual', { character_id: CAT.personaje });
+    const antes = e.instantanea();
+
+    const respuesta = await e.post(
+      `/game-account/conflicts/${CAT.personaje}`,
+      ana,
+    );
+
+    expect(respuesta.status).toBe(404);
+    expect(e.instantanea()).toEqual(antes);
+  });
 });
 
 describe('POST /game-account/link (R1-R4)', () => {
@@ -341,7 +355,7 @@ describe('POST /game-account/verify (R5-R9)', () => {
       },
       mostrados: true,
       guardados: 2,
-      conflictos: [],
+      reemplazados: [],
     });
     expect(e.enka.llamadas).toEqual([UID]);
     expect(
@@ -601,7 +615,7 @@ describe('POST /game-account/verify (R5-R9)', () => {
       },
       mostrados: false,
       guardados: 0,
-      conflictos: [],
+      reemplazados: [],
     });
     expect(e.repo.personajesGuardados).toEqual([]);
   });
@@ -627,18 +641,29 @@ describe('POST /game-account/verify (R5-R9)', () => {
     expect(e.repo.personajesGuardados).toEqual([]);
   });
 
-  it('un personaje manual con otros datos sale como conflicto y no se toca', async () => {
+  it('un personaje manual con otros datos lo reemplaza Enka: queda de Enka y se lista en reemplazados (R33)', async () => {
     const manual = e.repo.sembrar(ana.id, 'manual', {
       character_id: CAT.personaje,
       level: 40,
+      relics: [],
     });
 
     const cuerpo = await e.vincularYVerificar(ana, UID);
 
-    expect(cuerpo.guardados).toBe(0);
-    expect(cuerpo.conflictos).toHaveLength(1);
-    expect(cuerpo.conflictos[0].characterId).toBe(CAT.personaje);
-    expect(e.repo.personajesGuardados).toEqual([manual]);
+    expect(cuerpo.guardados).toBe(1);
+    expect(cuerpo.reemplazados).toEqual([
+      { characterId: CAT.personaje, nombre: 'Marzo 7th' },
+    ]);
+    expect(cuerpo).not.toHaveProperty('conflictos');
+    const guardado = e.repo.personajesGuardados.find(
+      (p) => p.character_id === CAT.personaje,
+    )!;
+    expect(e.repo.personajesGuardados).toHaveLength(1);
+    expect(guardado).toMatchObject({ source: 'enka', level: 80, eidolon: 2 });
+    expect(guardado.created_at).toEqual(manual.created_at);
+    expect(guardado.relics.map((r) => [r.slot, r.source])).toEqual([
+      ['HEAD', 'enka'],
+    ]);
   });
 });
 
@@ -843,7 +868,7 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
     expect(respuesta.body).toEqual({
       mostrados: true,
       guardados: 1,
-      conflictos: [],
+      reemplazados: [],
       sincronizadoEn: iso(AHORA.getTime() + 10 * MIN),
       proximaEn: iso(AHORA.getTime() + 11 * MIN),
     });
@@ -874,12 +899,49 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
     );
   });
 
-  it('un personaje manual distinto no se toca: sale como conflicto con las dos versiones y los demás se guardan', async () => {
+  it('si el catálogo falla después de guardar, igual responde 200 y avisa a quién reemplazó, sin nombre', async () => {
     await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
-    const manual = e.repo.sembrar(ana.id, 'manual', {
+    e.repo.sembrar(ana.id, 'manual', {
       character_id: CAT.personaje,
       level: 40,
-      relics: [],
+    });
+    e.enka.respuestas.set(
+      UID,
+      showcaseEnka(UID, { personajes: [personajeEnka(CAT.personaje)] }),
+    );
+    avanzar(2 * MIN);
+    e.catalogo.caido = true;
+
+    const respuesta = await e.post('/game-account/sync', ana);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body).toMatchObject({
+      guardados: 1,
+      reemplazados: [{ characterId: CAT.personaje, nombre: null }],
+    });
+    expect(e.repo.personajesGuardados[0]).toMatchObject({
+      source: 'enka',
+      level: 80,
+    });
+  });
+
+  it('un personaje manual distinto lo reemplaza Enka entero (personaje y reliquias), pasa a enka y se lista en reemplazados', async () => {
+    await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
+    e.repo.sembrar(ana.id, 'manual', {
+      character_id: CAT.personaje,
+      level: 40,
+      relics: [
+        {
+          id: 'vieja',
+          source: 'manual',
+          ...reliquiaEnka('FOOT', { level: 9 }),
+        },
+        {
+          id: 'otra',
+          source: 'manual',
+          ...reliquiaEnka('BODY', { level: 2 }),
+        },
+      ],
     });
     e.enka.respuestas.set(
       UID,
@@ -895,29 +957,20 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
     const respuesta = await e.post('/game-account/sync', ana);
 
     expect(respuesta.status).toBe(200);
-    expect(respuesta.body.guardados).toBe(1);
-    expect(respuesta.body.conflictos).toHaveLength(1);
-    const [conflicto] = respuesta.body.conflictos;
-    expect(conflicto.characterId).toBe(CAT.personaje);
-    expect(conflicto.manual).toMatchObject({
-      characterId: CAT.personaje,
-      origen: 'manual',
-      nivel: 40,
-      nombre: 'Marzo 7th',
-      reliquias: [],
+    expect(respuesta.body).toEqual({
+      mostrados: true,
+      guardados: 2,
+      reemplazados: [{ characterId: CAT.personaje, nombre: 'Marzo 7th' }],
+      sincronizadoEn: iso(AHORA.getTime() + 2 * MIN),
+      proximaEn: iso(AHORA.getTime() + 3 * MIN),
     });
-    expect(conflicto.enka).toMatchObject({
-      characterId: CAT.personaje,
-      origen: 'enka',
-      nivel: 80,
-      eidolon: 2,
-      creadoEn: null,
-      actualizadoEn: null,
-    });
-    expect(conflicto.enka.reliquias).toHaveLength(1);
-    expect(
-      e.repo.personajesGuardados.find((p) => p.character_id === CAT.personaje),
-    ).toEqual(manual);
+    const guardado = e.repo.personajesGuardados.find(
+      (p) => p.character_id === CAT.personaje,
+    )!;
+    expect(guardado).toMatchObject({ source: 'enka', level: 80, eidolon: 2 });
+    expect(guardado.relics.map((r) => [r.slot, r.source, r.level])).toEqual([
+      ['HEAD', 'enka', 15],
+    ]);
     expect(
       e.repo.personajesGuardados.find(
         (p) => p.character_id === CAT.trazacaminos,
@@ -925,7 +978,7 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
     ).toBe('enka');
   });
 
-  it('un personaje manual idéntico al de Enka no es conflicto ni se toca', async () => {
+  it('un personaje manual idéntico al de Enka solo cambia de origen y no se lista', async () => {
     await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
     const igual = personajeEnka(CAT.personaje, {
       traces: [
@@ -935,7 +988,7 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
       relics: [reliquiaEnka('HAND'), reliquiaEnka('HEAD')],
     });
     // Mismo contenido con otro orden de trazas, reliquias y substats.
-    const manual = e.repo.sembrar(ana.id, 'manual', {
+    e.repo.sembrar(ana.id, 'manual', {
       character_id: CAT.personaje,
       traces: [
         { point_id: 1, level: 3 },
@@ -956,8 +1009,80 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
 
     const respuesta = await e.post('/game-account/sync', ana);
 
-    expect(respuesta.body).toMatchObject({ guardados: 0, conflictos: [] });
-    expect(e.repo.personajesGuardados).toEqual([manual]);
+    expect(respuesta.body).toMatchObject({ guardados: 1, reemplazados: [] });
+    expect(respuesta.body).not.toHaveProperty('conflictos');
+    const guardado = e.repo.personajesGuardados[0];
+    expect(e.repo.personajesGuardados).toHaveLength(1);
+    expect(guardado.source).toBe('enka');
+    expect(guardado.relics.map((r) => r.source)).toEqual(['enka', 'enka']);
+  });
+
+  it('un personaje manual que no está en la vitrina no se toca; Enka caída tampoco toca nada', async () => {
+    await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
+    e.repo.sembrar(ana.id, 'manual', {
+      character_id: CAT.trazacaminos,
+      level: 20,
+    });
+    e.enka.respuestas.set(
+      UID,
+      showcaseEnka(UID, { personajes: [personajeEnka(CAT.personaje)] }),
+    );
+    avanzar(2 * MIN);
+    const antes = e.repo.personajesGuardados.find(
+      (p) => p.character_id === CAT.trazacaminos,
+    );
+
+    const sync = await e.post('/game-account/sync', ana);
+
+    expect(sync.status).toBe(200);
+    expect(sync.body.reemplazados).toEqual([]);
+    expect(
+      e.repo.personajesGuardados.find(
+        (p) => p.character_id === CAT.trazacaminos,
+      ),
+    ).toEqual(antes);
+
+    e.enka.respuestas.set(UID, new EnkaError('no_disponible', null));
+    avanzar(2 * MIN);
+    const estado = e.repo.estado();
+    const caida = await e.post('/game-account/sync', ana);
+    expect(caida.status).toBe(503);
+    expect(e.repo.estado()).toEqual(estado);
+  });
+
+  it('si la base falla al reemplazar un manual no queda nada a medias', async () => {
+    await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
+    e.repo.sembrar(ana.id, 'manual', {
+      character_id: CAT.personaje,
+      level: 40,
+    });
+    e.enka.respuestas.set(
+      UID,
+      showcaseEnka(UID, {
+        personajes: [
+          personajeEnka(CAT.trazacaminos),
+          personajeEnka(CAT.personaje),
+        ],
+      }),
+    );
+    avanzar(2 * MIN);
+    const antes = e.repo.estado();
+    const original = e.repo.transaccion.bind(e.repo);
+    e.repo.transaccion = (trabajo) =>
+      original(async (tx) => {
+        const reemplazar = tx.reemplazarPorEnka.bind(tx);
+        let llamadas = 0;
+        tx.reemplazarPorEnka = async (...args) => {
+          if (++llamadas === 2) throw new Error('falla a medias');
+          return reemplazar(...args);
+        };
+        return trabajo(tx);
+      });
+
+    const respuesta = await e.post('/game-account/sync', ana);
+
+    expect(respuesta.status).toBe(503);
+    expect(e.repo.estado()).toEqual(antes);
   });
 
   it('showcase oculto o vacío responde 200 con mostrados false y no cambia nada (R16)', async () => {
@@ -978,7 +1103,7 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
       expect(respuesta.body).toEqual({
         mostrados: false,
         guardados: 0,
-        conflictos: [],
+        reemplazados: [],
         sincronizadoEn: cuenta.sincronizadaEn,
         proximaEn: cuenta.proximaEn,
       });
@@ -1140,265 +1265,8 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
   });
 });
 
-describe('POST /game-account/conflicts/:characterId (R33, R34)', () => {
-  async function conConflicto() {
-    await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
-    const manual = e.repo.sembrar(ana.id, 'manual', {
-      character_id: CAT.personaje,
-      level: 40,
-      relics: [],
-    });
-    const otro = e.repo.sembrar(ana.id, 'manual', {
-      character_id: CAT.trazacaminos,
-      level: 20,
-      relics: [],
-    });
-    e.enka.respuestas.set(
-      UID,
-      showcaseEnka(UID, {
-        personajes: [
-          personajeEnka(CAT.personaje),
-          personajeEnka(CAT.trazacaminos, { level: 60 }),
-        ],
-      }),
-    );
-    avanzar(2 * MIN);
-    const sync = await e.post('/game-account/sync', ana);
-    expect(sync.body.conflictos).toHaveLength(2);
-    e.enka.llamadas.length = 0;
-    return { manual, otro };
-  }
-
-  it('reemplaza por la versión de Enka, vuelve a ser de Enka y no consulta a Enka', async () => {
-    const { otro } = await conConflicto();
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(respuesta.status).toBe(200);
-    expect(respuesta.headers['cache-control']).toBe('no-store');
-    expect(Object.keys(respuesta.body)).toEqual(['personaje']);
-    expect(respuesta.body.personaje).toMatchObject({
-      characterId: CAT.personaje,
-      origen: 'enka',
-      nivel: 80,
-      eidolon: 2,
-    });
-    expect(respuesta.body.personaje.reliquias).toHaveLength(1);
-    const guardado = e.repo.personajesGuardados.find(
-      (p) => p.character_id === CAT.personaje,
-    )!;
-    expect(guardado.source).toBe('enka');
-    expect(guardado.level).toBe(80);
-    expect(guardado.relics.map((r) => r.source)).toEqual(['enka']);
-    // El otro conflicto sigue pendiente y manual.
-    expect(
-      e.repo.personajesGuardados.find(
-        (p) => p.character_id === CAT.trazacaminos,
-      ),
-    ).toEqual(otro);
-    expect(e.enka.llamadas).toEqual([]);
-  });
-
-  it('aplicarlo dos veces responde 409 conflicto_vencido sin cambios; el otro conflicto sigue sirviendo', async () => {
-    await conConflicto();
-    expect(
-      (await e.post(`/game-account/conflicts/${CAT.personaje}`, ana)).status,
-    ).toBe(200);
-    const antes = e.repo.estado();
-
-    const repetida = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(repetida.status).toBe(409);
-    expect(repetida.body).toEqual({
-      message:
-        'Esa comparación venció o ya no corresponde. Sincronizá de nuevo para verla.',
-      codigo: 'conflicto_vencido',
-    });
-    expect(e.repo.estado()).toEqual(antes);
-    expect(
-      (await e.post(`/game-account/conflicts/${CAT.trazacaminos}`, ana)).status,
-    ).toBe(200);
-  });
-
-  it('editar a mano el personaje después de comparar vence el conflicto y no pisa la edición', async () => {
-    await conConflicto();
-    avanzar(MIN);
-    const edicion = await e
-      .put(`/player-characters/${CAT.personaje}`, ana)
-      .send({ nivel: 55 });
-    expect(edicion.status).toBe(200);
-    const antes = e.repo.estado();
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(respuesta.status).toBe(409);
-    expect(respuesta.body).toEqual({
-      message:
-        'Esa comparación venció o ya no corresponde. Sincronizá de nuevo para verla.',
-      codigo: 'conflicto_vencido',
-    });
-    expect(e.repo.estado()).toEqual(antes);
-    expect(
-      e.repo.personajesGuardados.find((p) => p.character_id === CAT.personaje),
-    ).toMatchObject({ source: 'manual', level: 55 });
-  });
-
-  it('un conflicto guardado con el formato anterior se trata como vencido, sin error', async () => {
-    await conConflicto();
-    const guardado = JSON.parse(
-      e.redis.valores.get(`enka:conflictos:${ana.id}`)!.valor,
-    );
-    // Antes cada entrada era la versión de Enka sola, sin la fecha de la versión manual.
-    const anterior = Object.fromEntries(
-      Object.entries(guardado.personajes).map(([id, c]) => [
-        id,
-        (c as { enka: unknown }).enka,
-      ]),
-    );
-    e.redis.valores.set(`enka:conflictos:${ana.id}`, {
-      valor: JSON.stringify({ ...guardado, personajes: anterior }),
-      segundos: 100,
-    });
-    const antes = e.repo.estado();
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(respuesta.status).toBe(409);
-    expect(respuesta.body.codigo).toBe('conflicto_vencido');
-    expect(e.repo.estado()).toEqual(antes);
-  });
-
-  it('el conflicto guarda la fecha de la versión manual que se comparó', async () => {
-    const { manual } = await conConflicto();
-    const guardado = JSON.parse(
-      e.redis.valores.get(`enka:conflictos:${ana.id}`)!.valor,
-    );
-
-    expect(guardado.personajes[String(CAT.personaje)]).toMatchObject({
-      manualActualizadoEn: manual.updated_at.toISOString(),
-      enka: { character_id: CAT.personaje, level: 80 },
-    });
-  });
-
-  it('a los 30 minutos vence: 409 conflicto_vencido y nada cambia (R34)', async () => {
-    await conConflicto();
-    const antes = e.repo.estado();
-    avanzar(30 * MIN + 1000);
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(respuesta.status).toBe(409);
-    expect(respuesta.body.codigo).toBe('conflicto_vencido');
-    expect(e.repo.estado()).toEqual(antes);
-  });
-
-  it('un conflicto de otro usuario no se puede aplicar', async () => {
-    await conConflicto();
-    await e.vincularYVerificar(beto, UID_B, {
-      personajes: [],
-      mostrados: false,
-    });
-    const manualDeBeto = e.repo.sembrar(beto.id, 'manual', {
-      character_id: CAT.personaje,
-      level: 5,
-    });
-    const antes = e.repo.estado();
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      beto,
-    );
-
-    expect(respuesta.status).toBe(409);
-    expect(respuesta.body.codigo).toBe('conflicto_vencido');
-    expect(e.repo.estado()).toEqual(antes);
-    expect(e.repo.personajesGuardados).toContainEqual(manualDeBeto);
-  });
-
-  it('un conflicto de otro UID no se aplica', async () => {
-    await conConflicto();
-    const guardado = JSON.parse(
-      e.redis.valores.get(`enka:conflictos:${ana.id}`)!.valor,
-    );
-    e.redis.valores.set(`enka:conflictos:${ana.id}`, {
-      valor: JSON.stringify({ ...guardado, uid: UID_B }),
-      segundos: 100,
-    });
-    const antes = e.repo.estado();
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(respuesta.status).toBe(409);
-    expect(respuesta.body.codigo).toBe('conflicto_vencido');
-    expect(e.repo.estado()).toEqual(antes);
-  });
-
-  it('si el personaje ya no es manual (se quitó o ya vino de Enka) responde 409', async () => {
-    await conConflicto();
-    e.repo.personajesGuardados = e.repo.personajesGuardados.filter(
-      (p) => p.character_id !== CAT.personaje,
-    );
-    const antes = e.repo.estado();
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
-    );
-
-    expect(respuesta.status).toBe(409);
-    expect(e.repo.estado()).toEqual(antes);
-  });
-
-  it('un id inválido responde 400', async () => {
-    const respuesta = await e.post('/game-account/conflicts/abc', ana);
-
-    expect(respuesta.status).toBe(400);
-    expect(respuesta.body.message).toEqual([
-      'characterId debe ser un entero mayor o igual a 1',
-    ]);
-  });
-
-  it('la sincronización siguiente reemplaza la lista de conflictos', async () => {
-    await conConflicto();
-    // El jugador resolvió a mano ambos en el juego: ya son iguales y no hay conflicto.
-    e.repo.personajesGuardados = [];
-    e.repo.sembrar(ana.id, 'manual', { character_id: CAT.personaje });
-    e.repo.sembrar(ana.id, 'manual', {
-      character_id: CAT.trazacaminos,
-      level: 60,
-    });
-    avanzar(2 * MIN);
-
-    const sync = await e.post('/game-account/sync', ana);
-
-    expect(sync.body.conflictos).toEqual([]);
-    expect(e.redis.valores.has(`enka:conflictos:${ana.id}`)).toBe(false);
-    expect(
-      (await e.post(`/game-account/conflicts/${CAT.personaje}`, ana)).status,
-    ).toBe(409);
-  });
-});
-
 describe('DELETE /game-account (R24)', () => {
-  it('borra el vínculo, los personajes de Enka, el pendiente y los conflictos; los manuales quedan', async () => {
+  it('borra el vínculo, los personajes de Enka y el pendiente; los manuales quedan', async () => {
     await e.vincularYVerificar(ana, UID, {
       personajes: [
         personajeEnka(CAT.personaje),
@@ -1414,9 +1282,6 @@ describe('DELETE /game-account (R24)', () => {
       level: 1,
       relics: [],
     });
-    avanzar(2 * MIN);
-    await e.post('/game-account/sync', ana);
-    expect(e.redis.valores.has(`enka:conflictos:${ana.id}`)).toBe(true);
     await e.post('/game-account/link', ana).send({ uid: UID_B });
     const deBeto = await e.vincularYVerificar(beto, UID_B, {
       personajes: [personajeEnka(1001)],
@@ -1450,7 +1315,6 @@ describe('DELETE /game-account (R24)', () => {
       e.repo.personajesGuardados.filter((p) => p.user_id === beto.id),
     ).toEqual(antesBeto);
     expect(e.redis.valores.has(`enka:vinculo:${ana.id}`)).toBe(false);
-    expect(e.redis.valores.has(`enka:conflictos:${ana.id}`)).toBe(false);
     expect(e.redis.valores.has(`enka:vinculo:${beto.id}`)).toBe(false);
     expect((await e.get('/game-account', ana)).body).toEqual({
       cuenta: null,
@@ -1515,7 +1379,6 @@ describe('aislamiento entre usuarios', () => {
     );
     await e.post('/game-account/sync', ana);
     await e.delete(`/player-characters/${CAT.trazacaminos}`, ana);
-    await e.post(`/game-account/conflicts/${CAT.trazacaminos}`, ana);
     expect((await e.get('/game-account', ana)).body.cuenta.uid).toBe(UID);
     await e.delete('/game-account', ana);
 
@@ -1541,23 +1404,27 @@ describe('bloqueo de los personajes del usuario (R31, R32)', () => {
     expect(e.repo.transacciones).toEqual([['cuenta', 'personajes']]);
   });
 
-  it('resolver un conflicto toma el de la cuenta y después el de los personajes', async () => {
-    await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
+  it('reemplazar un manual al sincronizar o verificar toma los bloqueos en el mismo orden', async () => {
     e.repo.sembrar(ana.id, 'manual', {
       character_id: CAT.personaje,
       level: 40,
     });
-    e.enka.respuestas.set(UID, showcaseEnka(UID));
-    avanzar(2 * MIN);
-    await e.post('/game-account/sync', ana);
-    e.repo.transacciones.length = 0;
-
-    const respuesta = await e.post(
-      `/game-account/conflicts/${CAT.personaje}`,
-      ana,
+    await e.vincularYVerificar(ana, UID);
+    expect(e.repo.transacciones).toEqual([['uid', 'cuenta', 'personajes']]);
+    e.repo.sembrar(ana.id, 'manual', {
+      character_id: CAT.trazacaminos,
+      level: 10,
+    });
+    e.enka.respuestas.set(
+      UID,
+      showcaseEnka(UID, { personajes: [personajeEnka(CAT.trazacaminos)] }),
     );
+    e.repo.transacciones.length = 0;
+    avanzar(2 * MIN);
 
-    expect(respuesta.status).toBe(200);
+    const respuesta = await e.post('/game-account/sync', ana);
+
+    expect(respuesta.body.reemplazados).toHaveLength(1);
     expect(e.repo.transacciones).toEqual([['cuenta', 'personajes']]);
   });
 

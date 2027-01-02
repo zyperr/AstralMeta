@@ -89,7 +89,6 @@ const ESCRITURAS_DE_LA_CUENTA = [
 const ESCRITURAS_DE_PERSONAJES = [
   'DELETE /game-account',
   'DELETE /player-characters/:characterId',
-  'POST /game-account/conflicts/:characterId',
   'POST /game-account/link',
   'POST /game-account/sync',
   'POST /game-account/verify',

@@ -1,5 +1,5 @@
 import type { NoticeTone } from "../../../core/components/Notice";
-import type { PlayerCharacter } from "../interfaces/player-character.interface";
+import type { PlayerCharacter, ReplacedCharacter } from "../interfaces/player-character.interface";
 
 const UID_LENGTH = 9;
 
@@ -92,13 +92,14 @@ const HIDDEN_SHOWCASE =
 
 /**
  * Qué se le dice a la persona cuando una verificación o una sincronización salió bien (R9, R16, R33).
- * Los personajes en conflicto (los cargados a mano) no se tocaron: se dice que quedaron como estaban.
+ * Enka es la fuente de verdad: si pisó personajes cargados a mano con otra build, se nombran. El aviso
+ * solo suma texto al final: nada se mueve (L11).
  */
 export function outcomeMessage(
   kind: "verify" | "sync",
-  outcome: { shown: boolean; saved: number; conflicts: readonly number[] },
+  outcome: { shown: boolean; saved: number; replaced: readonly ReplacedCharacter[] },
 ): { tone: NoticeTone; text: string } {
-  const { shown, saved, conflicts } = outcome;
+  const { shown, saved, replaced } = outcome;
   if (!shown) {
     return {
       tone: "info",
@@ -113,12 +114,8 @@ export function outcomeMessage(
       : kind === "verify"
         ? `Verificado. Traímos ${plural(saved, "personaje", "personajes")} en el mismo paso.`
         : `Sincronizamos ${plural(saved, "personaje", "personajes")}.`;
-  const kept =
-    conflicts.length === 0
-      ? ""
-      : conflicts.length === 1
-        ? " 1 personaje que cargaste a mano quedó como estaba."
-        : ` ${conflicts.length} personajes que cargaste a mano quedaron como estaban.`;
+  const names = replaced.map((r) => r.name ?? `personaje ${r.characterId}`).join(", ");
+  const kept = replaced.length === 0 ? "" : ` Enka reemplazó lo que habías cargado a mano en: ${names}.`;
   return { tone: "ok", text: head + kept };
 }
 

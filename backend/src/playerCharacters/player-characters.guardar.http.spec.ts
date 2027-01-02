@@ -650,23 +650,28 @@ describe('PUT /player-characters/:characterId: versionEsperada (JD-B-001)', () =
   });
 });
 
-describe('un personaje manual no lo pisa la sincronización (R33)', () => {
-  it('editar a mano uno que vino de Enka hace que la próxima sincronización lo trate como conflicto', async () => {
+describe('Enka pisa lo cargado a mano (R33)', () => {
+  it('editar a mano uno que vino de Enka: la próxima sincronización lo reemplaza y lo nombra en reemplazados', async () => {
     await e.vincularYVerificar(ana, '700000001');
     expect(e.repo.personajesGuardados[0].source).toBe('enka');
     expect((await guardar(ana, CAT.personaje, { nivel: 20 })).status).toBe(200);
+    expect(e.repo.personajesGuardados[0]).toMatchObject({
+      source: 'manual',
+      level: 20,
+    });
     avanzar(2 * 60 * 1000);
 
     const sync = await e.post('/game-account/sync', ana);
 
     expect(sync.status).toBe(200);
-    expect(sync.body.guardados).toBe(0);
-    expect(sync.body.conflictos).toHaveLength(1);
-    expect(sync.body.conflictos[0].manual.nivel).toBe(20);
-    expect(sync.body.conflictos[0].enka.nivel).toBe(80);
+    expect(sync.body.guardados).toBe(1);
+    expect(sync.body.reemplazados).toEqual([
+      { characterId: CAT.personaje, nombre: 'Marzo 7th' },
+    ]);
+    expect(sync.body).not.toHaveProperty('conflictos');
     expect(e.repo.personajesGuardados[0]).toMatchObject({
-      source: 'manual',
-      level: 20,
+      source: 'enka',
+      level: 80,
     });
   });
 });

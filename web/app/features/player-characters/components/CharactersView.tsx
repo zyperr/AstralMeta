@@ -44,7 +44,7 @@ const FALLBACK_RETRY_SECONDS = 60;
 /** Lo que hay que decir antes de quitar un personaje (R23). */
 function RemovalText({ kind, name }: { kind: "manual" | "gone" | "returns"; name: string }) {
   if (kind === "manual") {
-    return <p>Se borra tu copia guardada de {name}. La cargaste a mano: no vuelve con la sincronización.</p>;
+    return <p>Se borra tu copia guardada de {name}. La cargaste a mano: si se muestra en tu vitrina del juego, la próxima sincronización trae la versión de Enka.</p>;
   }
   if (kind === "gone") {
     return <p>Se borra tu copia guardada de {name}. Ya no aparece en tu vitrina del juego, así que no vuelve.</p>;

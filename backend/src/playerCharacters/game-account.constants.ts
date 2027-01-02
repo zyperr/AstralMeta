@@ -11,13 +11,10 @@ import { LimiteExcedidoException } from '../registro/limite-excedido.exception.j
 /** Claves de Redis (US-16). El código no es secreto: va a estar en una firma pública. */
 export const claveVinculo = (userId: string) => `enka:vinculo:${userId}`;
 export const claveShowcase = (uid: string) => `enka:showcase:${uid}`;
-export const claveConflictos = (userId: string) => `enka:conflictos:${userId}`;
 export const CLAVE_PAUSA = 'enka:pausa';
 
 /** El código pendiente dura 24 horas (R4). */
 export const VIGENCIA_CODIGO_SEGUNDOS = 24 * 60 * 60;
-/** La respuesta de Enka que sirve para resolver conflictos dura 30 minutos (R34). */
-export const VIGENCIA_CONFLICTOS_SEGUNDOS = 30 * 60;
 
 export const CARACTERES_CODIGO = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const PREFIJO_CODIGO = 'AM-';
@@ -41,8 +38,6 @@ export const MENSAJES = {
   cuentaNoVinculada: 'No tenés un UID vinculado.',
   cuentaCambio:
     'Tu UID vinculado cambió mientras sincronizábamos. No se guardó nada: probá de nuevo.',
-  conflictoVencido:
-    'Esa comparación venció o ya no corresponde. Sincronizá de nuevo para verla.',
   personajeNoEncontrado: 'No tenés ese personaje guardado.',
   personajeDesconocido: 'Ese personaje todavía no está en el catálogo.',
   personajeCambiado:
@@ -66,11 +61,6 @@ export const cuentaCambio = () =>
   });
 export const sinCodigo = () =>
   new ConflictException({ message: MENSAJES.sinCodigo, codigo: 'sin_codigo' });
-export const conflictoVencido = () =>
-  new ConflictException({
-    message: MENSAJES.conflictoVencido,
-    codigo: 'conflicto_vencido',
-  });
 export const uidNoEncontrado = () =>
   new NotFoundException({
     message: MENSAJES.uidNoEncontrado,

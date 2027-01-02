@@ -28,7 +28,7 @@ export interface RepoTx {
   /**
    * Serializa toda transacción que escribe o borra los personajes de un mismo usuario: el PUT,
    * `DELETE /player-characters/:id`, sync, verificar (el suyo y el del dueño anterior en un
-   * traspaso), conflictos y desvincular. Va siempre después de `bloquearUid` y de la fila de la
+   * traspaso) y desvincular. Va siempre después de `bloquearUid` y de la fila de la
    * cuenta (`bloquearCuentaDe`, o `borrarCuenta` en el traspaso) y antes de leer los personajes;
    * ese orden evita interbloqueos con quien desvincula o sincroniza. Así dos escrituras no chocan
    * con la clave única ni con la FK de las reliquias, y no se pierde una edición manual.
