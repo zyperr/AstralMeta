@@ -27,3 +27,9 @@ export interface CatalogItem {
 }
 
 export type BuildCatalog = Record<BuildKind, CatalogItem[]>;
+
+/** Cómo se nombra lo de una sección en los textos: "conos de luz" / "cono de luz". */
+export interface SectionNouns {
+  plural: string;
+  singular: string;
+}

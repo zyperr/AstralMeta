@@ -63,6 +63,8 @@ interface PublishDraftOptions<D extends { patch: string }> {
   onCleared?: () => void;
   /** Se llama cuando se descartan los cambios (por el botón o al salir), para soltar lo que dependía de ellos. */
   onDiscarded?: () => void;
+  /** Se llama al empezar a enviar, con el borrador ya fijado: lo que se edite desde ahora es posterior al envío. */
+  onSending?: () => void;
   /** Se llama cuando el servidor confirmó la publicación. */
   onPublished?: () => void;
 }
@@ -78,6 +80,7 @@ export function usePublishDraft<D extends { patch: string }>({
   clearConfirm,
   onCleared,
   onDiscarded,
+  onSending,
   onPublished,
 }: PublishDraftOptions<D>) {
   const clean = (value: D): D => {
@@ -146,6 +149,7 @@ export function usePublishDraft<D extends { patch: string }>({
     inFlight.current = true;
     setPublishing(true);
     clearNotice();
+    onSending?.();
 
     let result: PublishResult;
     try {

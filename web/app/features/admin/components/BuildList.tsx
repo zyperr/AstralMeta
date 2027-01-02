@@ -4,29 +4,23 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { flushSync } from "react-dom";
 import type { PathId } from "../../../core/utils/game.meta";
 import { useRowDrag } from "../hooks/useRowDrag";
-import type { BuildDraft, BuildItem, CatalogItem } from "../interfaces/build-draft.interface";
+import type { BuildDraft, BuildItem, CatalogItem, SectionNouns } from "../interfaces/build-draft.interface";
 import type { BuildKind, BuildPriority } from "../interfaces/publish.interface";
 import {
-  addedRecord,
   addItems,
-  applyUndo,
   canMove,
   MAX_BUILD_ITEMS,
   moveItem,
   moveItemTo,
-  movedRecord,
   placementOf,
-  removedRecord,
   removeItems,
-  setItemNote,
   setItemPriority,
   setItemsPriority,
   type Placement,
-  type UndoRecord,
 } from "../utils/build-draft";
+import { addLabel, moveLabel, priorityLabel, removeLabel } from "../utils/build-labels";
 import { stepPlacement } from "../utils/build-drag";
 import { marksToEntries, unmarkAll, type Marks } from "../utils/build-marks";
-import { undoOutcome, undoSummary, type SectionNouns } from "../utils/build-undo-text";
 import { playFlip, snapshotFlip } from "../utils/list-flip";
 import { BUILD_PRIORITIES } from "../utils/publish-request";
 import { nextFocusId } from "../utils/tier-draft";
@@ -48,14 +42,17 @@ interface BuildListProps {
   path?: { id: PathId; label: string };
   marks: Marks;
   defaultPriority: BuildPriority;
-  undo: UndoRecord | null;
-  /** Ids de las filas con la nota abierta. Vive en el editor para que vaciar o descartar la suelte. */
-  openNotes: number[];
-  onOpenNotes: (ids: number[]) => void;
-  onChange: (next: BuildDraft) => void;
+  /**
+   * Aplica un borrador nuevo. Con `entry` se anota en el historial de deshacer (el editor guarda el de antes);
+   * sin ella no (los pasos de una fila levantada con el teclado: se anotan juntos al soltarla).
+   */
+  onChange: (next: BuildDraft, entry?: { label: string; key?: string }) => void;
+  /** Anota en el historial un cambio que ya se aplicó, a partir del borrador de antes. */
+  onRecord: (before: BuildDraft, label: string) => void;
+  /** Abre el mini modal de la nota de un ítem. */
+  onEditNote: (kind: BuildKind, id: number, button: HTMLButtonElement) => void;
   onMarks: (next: Marks) => void;
   onDefaultPriority: (priority: BuildPriority) => void;
-  onUndo: (record: UndoRecord | null) => void;
   onError: (text: string) => void;
   onAnnounce: (text: string) => void;
 }
@@ -70,13 +67,11 @@ export function BuildList({
   path,
   marks,
   defaultPriority,
-  undo,
-  openNotes,
-  onOpenNotes,
   onChange,
+  onRecord,
+  onEditNote,
   onMarks,
   onDefaultPriority,
-  onUndo,
   onError,
   onAnnounce,
 }: BuildListProps) {
@@ -95,10 +90,7 @@ export function BuildList({
   const liftedId = lifted && items.some((item) => item.id === lifted.id) ? lifted.id : null;
   const marked = marks[kind].length;
 
-  const nameOf = (itemId: number) =>
-    items.find((item) => item.id === itemId)?.name ??
-    (undo?.type === "remove" ? undo.removed.find(({ item }) => item.id === itemId)?.item.name : undefined) ??
-    "";
+  const nameOf = (itemId: number) => items.find((item) => item.id === itemId)?.name ?? "";
   const placeText = (from: BuildDraft, itemId: number) => {
     const list = from.items[kind];
     return `puesto ${list.findIndex((current) => current.id === itemId) + 1} de ${list.length}`;
@@ -110,18 +102,15 @@ export function BuildList({
 
   /**
    * Aplica un cambio con la lista animada (FLIP). Mover una fila en el documento puede quitarle el foco:
-   * se le devuelve. `inside` corre en la misma actualización, para que el cambio y lo que depende de él
-   * (deshacer, selección) se dibujen juntos.
+   * se le devuelve. `entry` es la descripción para el historial de deshacer; `inside` corre en la misma
+   * actualización, para que el cambio y lo que depende de él (la selección) se dibujen juntos.
    */
-  const animated = (next: BuildDraft, inside?: () => void) => {
+  const animated = (next: BuildDraft, entry?: { label: string }, inside?: () => void) => {
     const list = listRef.current;
     const focused = document.activeElement;
     const first = list ? snapshotFlip(list) : null;
     flushSync(() => {
-      onChange(next);
-      // Una fila que ya no está no deja su nota abierta: si vuelve (deshacer), vuelve plegada.
-      const still = openNotes.filter((noteId) => next.items[kind].some((item) => item.id === noteId));
-      if (still.length !== openNotes.length) onOpenNotes(still);
+      onChange(next, entry);
       inside?.();
     });
     if (focused instanceof HTMLElement && focused.isConnected) focused.focus({ preventScroll: true });
@@ -139,14 +128,14 @@ export function BuildList({
   const changePriority = (item: BuildItem, priority: BuildPriority) => {
     const next = setItemPriority(draft, kind, item.id, priority);
     if (next === draft) return;
-    animated(next, () => onUndo(null));
+    animated(next, { label: priorityLabel([item], priority) });
     onAnnounce(`${item.name} pasó a prioridad ${priority}, ${placeText(next, item.id)}`);
   };
 
   const move = (item: BuildItem, delta: -1 | 1) => {
     const next = moveItem(draft, kind, item.id, delta);
     if (next === draft) return;
-    animated(next, () => onUndo(null));
+    animated(next, { label: moveLabel(item.name) });
     onAnnounce(`${item.name}, ${placeText(next, item.id)}`);
   };
 
@@ -155,18 +144,16 @@ export function BuildList({
       items.map((current) => current.id),
       item.id,
     );
-    animated(removeItems(draft, kind, [item.id]), () => onUndo(removedRecord(draft, kind, [item.id])));
+    animated(removeItems(draft, kind, [item.id]), { label: removeLabel([item], nouns) });
     focusRow(neighbor ?? undefined);
-    onAnnounce(`${item.name} quitado. Hay un botón Deshacer.`);
+    onAnnounce(`${item.name} quitado. Podés deshacerlo desde la barra de abajo.`);
   };
 
   // --- Arrastrar con el puntero ---
   const dropRow = (itemId: number, from: Placement, to: Placement) => {
     const next = moveItemTo(draft, kind, itemId, to);
-    onChange(next);
-    const crossed = from.priority !== to.priority;
-    onUndo(crossed ? movedRecord(draft, next, kind, itemId) : null);
-    onAnnounce(`${describe(next, itemId)}.${crossed ? " Hay un botón Deshacer." : ""}`);
+    onChange(next, { label: moveLabel(nameOf(itemId)) });
+    onAnnounce(`${describe(next, itemId)}.`);
   };
   const drag = useRowDrag(
     { list: listRef, slot: slotRef, tip: tipRef },
@@ -183,10 +170,13 @@ export function BuildList({
   // --- Arrastrar con el teclado: Espacio levanta, flechas mueven, Espacio suelta, Escape cancela ---
   const commitLift = () => {
     if (!lifted) return;
-    const record = movedRecord(lifted.before, draft, kind, lifted.id);
+    const from = placementOf(lifted.before, kind, lifted.id);
+    const to = placementOf(draft, kind, lifted.id);
+    const moved = !from || !to || from.priority !== to.priority || from.index !== to.index;
     setLifted(null);
-    if (record) onUndo(record);
-    onAnnounce(`Soltaste ${describe(draft, lifted.id)}.${record ? " Hay un botón Deshacer." : ""}`);
+    // Levantar, mover varias veces y soltar es un solo paso para deshacer; cancelar no deja ninguno.
+    if (moved) onRecord(lifted.before, moveLabel(nameOf(lifted.id)));
+    onAnnounce(`Soltaste ${describe(draft, lifted.id)}.`);
   };
   const cancelLift = () => {
     if (!lifted) return;
@@ -262,7 +252,7 @@ export function BuildList({
       onAnnounce(`Los ${chosen.length} elegidos ya estaban en prioridad ${priority}.`);
       return;
     }
-    animated(next, () => onUndo(null));
+    animated(next, { label: priorityLabel(items.filter((item) => ids.includes(item.id)), priority) });
     onAnnounce(`${chosen.length} ${plural(chosen.length, "pasó", "pasaron")} a prioridad ${priority}.`);
   };
   const bulkRemove = () => {
@@ -270,30 +260,13 @@ export function BuildList({
       onAnnounce("Elegí al menos uno para quitar.");
       return;
     }
-    const record = removedRecord(draft, kind, chosen);
-    animated(removeItems(draft, kind, chosen), () => {
-      onUndo(record);
-      setPicked([]);
-    });
+    animated(removeItems(draft, kind, chosen), { label: removeLabel(items.filter((item) => chosen.includes(item.id)), nouns) }, () =>
+      setPicked([]),
+    );
     toggleRef.current?.focus();
-    onAnnounce(`Quitaste ${chosen.length} ${chosen.length === 1 ? nouns.singular : nouns.plural}. Hay un botón Deshacer.`);
-  };
-
-  // --- Deshacer ---
-  const runUndo = () => {
-    if (!undo) return;
-    const result = applyUndo(draft, undo);
-    const text = undoOutcome(undo, result, nameOf);
-    if (result.applied === 0) {
-      if (result.reason !== "full") onUndo(null);
-      onError(text);
-      onAnnounce(text);
-      return;
-    }
-    animated(result.draft, () => onUndo(null));
-    if (undo.type === "add") toggleRef.current?.focus();
-    else focusRow(undo.type === "move" ? undo.id : undo.removed[0].item.id);
-    onAnnounce(text);
+    onAnnounce(
+      `Quitaste ${chosen.length} ${chosen.length === 1 ? nouns.singular : nouns.plural}. Podés deshacerlo desde la barra de abajo.`,
+    );
   };
 
   // --- Modal de agregar ---
@@ -311,14 +284,11 @@ export function BuildList({
       onError(`La build admite como máximo ${MAX_BUILD_ITEMS} recomendaciones. Desmarcá alguna o quitá una de la build.`);
       return;
     }
-    const record = addedRecord(draft, next, kind);
+    const added = next.items[kind].length - items.length;
     // Primero se cierra el modal, para que la lista se anime a la vista y el foco vuelva al botón.
     flushSync(() => setOpen(false));
-    animated(next, () => {
-      onMarks(unmarkAll(marks, kind));
-      onUndo(record);
-    });
-    if (record) onAnnounce(`${undoSummary(record, nouns, nameOf)} Hay un botón Deshacer para todo el lote.`);
+    animated(next, { label: addLabel(added, nouns) }, () => onMarks(unmarkAll(marks, kind)));
+    onAnnounce(`Agregaste ${added} ${added === 1 ? nouns.singular : nouns.plural}. Podés deshacerlo desde la barra de abajo.`);
   };
 
   const rows: ReactNode[] = [];
@@ -329,7 +299,7 @@ export function BuildList({
         key={`zone-${priority}`}
         data-box="zone"
         data-priority={priority}
-        data-flip={`zone-${priority}`}
+        data-flip={`zone-${kind}-${priority}`}
         aria-hidden="true"
         className="group flex items-center gap-2.5 pt-2.5 pb-0.5 text-[13px] leading-none text-mute after:h-px after:flex-1 after:bg-line data-over:text-brass data-over:after:bg-brass"
       >
@@ -347,7 +317,7 @@ export function BuildList({
           key={`empty-${priority}`}
           data-box="empty"
           data-priority={priority}
-          data-flip={`empty-${priority}`}
+          data-flip={`empty-${kind}-${priority}`}
           aria-hidden="true"
           className="pt-2 pb-1"
         >
@@ -362,6 +332,7 @@ export function BuildList({
       rows.push(
         <BuildRow
           key={item.id}
+          kind={kind}
           item={item}
           place={items.indexOf(item) + 1}
           total={items.length}
@@ -376,10 +347,7 @@ export function BuildList({
                 }
               : null
           }
-          noteOpen={openNotes.includes(item.id)}
-          onNoteOpen={(noteIsOpen) =>
-            onOpenNotes(noteIsOpen ? [...openNotes, item.id] : openNotes.filter((other) => other !== item.id))
-          }
+          onEditNote={(button) => onEditNote(kind, item.id, button)}
           handle={{
             lifted: liftedId === item.id,
             onPointerDown: (event) => drag.begin(event, item.id),
@@ -388,7 +356,6 @@ export function BuildList({
           }}
           onPriority={(priority) => changePriority(item, priority)}
           onMove={(delta) => move(item, delta)}
-          onNote={(note) => onChange(setItemNote(draft, kind, item.id, note))}
           onRemove={() => remove(item)}
         />,
       );
@@ -471,35 +438,6 @@ export function BuildList({
           Agregar{marked > 0 ? ` (${marked} ${plural(marked, "marcado", "marcados")})` : ""}
           <span className="sr-only"> de {nouns.plural}</span>
         </button>
-        {undo && (
-          <div className="flex min-w-0 flex-[1_1_300px] flex-wrap items-start gap-x-2.5 gap-y-2 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm">
-            <svg
-              viewBox="0 0 18 18"
-              aria-hidden="true"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mt-px size-5 flex-none fill-none stroke-brass stroke-[1.8]"
-            >
-              <path d="M3 9.5l4 4 8-9" />
-            </svg>
-            <span className="min-w-0 flex-[1_1_200px] wrap-anywhere">{undoSummary(undo, nouns, nameOf)}</span>
-            <span className="flex flex-wrap gap-2">
-              <button type="button" onClick={runUndo} className={PANEL_BUTTON}>
-                Deshacer
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onUndo(null);
-                  toggleRef.current?.focus();
-                }}
-                className={PANEL_BUTTON}
-              >
-                Cerrar aviso
-              </button>
-            </span>
-          </div>
-        )}
       </div>
       <BuildPicker
         open={open}

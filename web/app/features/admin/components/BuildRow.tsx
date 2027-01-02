@@ -1,11 +1,9 @@
-import { useId, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { flushSync } from "react-dom";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import type { BuildItem } from "../interfaces/build-draft.interface";
-import type { BuildPriority } from "../interfaces/publish.interface";
+import type { BuildKind, BuildPriority } from "../interfaces/publish.interface";
 import { MAX_NOTE_LENGTH, noteSummary } from "../utils/build-draft";
 import { BUILD_PRIORITIES } from "../utils/publish-request";
-import { pointLength } from "../utils/summary-draft";
 import { BuildItemIcon } from "./BuildItemIcon";
 import { IconButton } from "./IconButton";
 import { TierSegmented } from "./TierSegmented";
@@ -31,6 +29,7 @@ export interface HandleProps {
 }
 
 interface BuildRowProps {
+  kind: BuildKind;
   item: BuildItem;
   /** Puesto en toda la lista (desde 1) y cuántos ítems hay. */
   place: number;
@@ -40,17 +39,16 @@ interface BuildRowProps {
   /** Con "Cambiar varios a la vez" activo, la manija se cambia por una casilla. */
   selection: { checked: boolean; onChange: (checked: boolean) => void } | null;
   handle: HandleProps;
-  /** La nota se edita en la fila solo si está abierta; plegada, se ve su primera línea. */
-  noteOpen: boolean;
-  onNoteOpen: (open: boolean) => void;
+  /** Abre el mini modal de la nota; recibe el botón, para devolverle el foco al cerrar. */
+  onEditNote: (button: HTMLButtonElement) => void;
   onPriority: (priority: BuildPriority) => void;
   onMove: (delta: -1 | 1) => void;
-  onNote: (note: string) => void;
   onRemove: () => void;
 }
 
 /** Un cono o set elegido, con su manija, su orden, su prioridad y su nota. */
 export function BuildRow({
+  kind,
   item,
   place,
   total,
@@ -58,30 +56,19 @@ export function BuildRow({
   canMoveDown,
   selection,
   handle,
-  noteOpen,
-  onNoteOpen,
+  onEditNote,
   onPriority,
   onMove,
-  onNote,
   onRemove,
 }: BuildRowProps) {
-  const id = useId();
-  const length = pointLength(item.note);
   const summary = noteSummary(item.note);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const areaRef = useRef<HTMLTextAreaElement>(null);
-  const toggleNote = () => {
-    const open = !noteOpen;
-    flushSync(() => onNoteOpen(open));
-    (open ? areaRef : buttonRef).current?.focus();
-  };
   return (
     <li
       data-build-item={item.id}
       data-id={item.id}
       data-box="row"
       data-priority={item.priority}
-      data-flip={`row-${item.id}`}
+      data-flip={`row-${kind}-${item.id}`}
       className={`relative -mx-2 border-b border-line px-2 py-4 data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-hull-2 data-dragging:outline data-dragging:outline-brass ${
         handle.lifted ? "z-10 bg-hull-2 outline outline-brass" : ""
       }`}
@@ -146,7 +133,7 @@ export function BuildRow({
           <BuildItemIcon icon={item.icon} />
           <span className="min-w-0 flex-1">
             <b className="block leading-[1.25] wrap-anywhere">{item.name}</b>
-            {summary.has && !noteOpen && (
+            {summary.has && (
               <span
                 className={`mt-0.5 flex max-w-full items-center gap-1.5 text-[13px] ${
                   summary.over ? "font-semibold text-(--admin-error)" : "text-soft"
@@ -180,12 +167,11 @@ export function BuildRow({
         />
         <div className="flex gap-1.5">
           <button
-            ref={buttonRef}
             type="button"
-            aria-expanded={noteOpen}
-            aria-controls={`${id}-bloque`}
+            data-note-button
+            aria-haspopup="dialog"
             title={summary.has ? "Editar nota" : "Nota"}
-            onClick={toggleNote}
+            onClick={(event) => onEditNote(event.currentTarget)}
             className={NOTE_BUTTON}
           >
             <svg
@@ -215,29 +201,6 @@ export function BuildRow({
           <IconButton icon="down" label="Bajar un puesto" inactive={!canMoveDown} onClick={() => onMove(1)} />
           <IconButton icon="close" label={`Quitar ${item.name}`} onClick={onRemove} />
         </div>
-        {noteOpen && (
-        <div id={`${id}-bloque`} className="min-w-0 basis-full">
-          <div className="mb-1.5 flex justify-between gap-3 text-sm text-mute">
-            <label htmlFor={`${id}-nota`}>Nota (opcional)</label>
-            <span
-              id={`${id}-cuenta`}
-              className={`font-mono text-[13px] ${length > MAX_NOTE_LENGTH ? "text-(--admin-error)" : ""}`}
-            >
-              {length}/{MAX_NOTE_LENGTH}
-            </span>
-          </div>
-          {/* Sin maxLength: cortaría en silencio un texto pegado. Al publicar se avisa si se pasa. */}
-          <textarea
-            ref={areaRef}
-            id={`${id}-nota`}
-            rows={2}
-            value={item.note}
-            onChange={(event) => onNote(event.target.value)}
-            aria-describedby={`${id}-cuenta`}
-            className={`block w-full min-w-0 scroll-mb-64 resize-y rounded-xs border border-line-strong bg-hull px-3 py-2 text-ivory hover:border-brass ${FOCUS_RING}`}
-          />
-        </div>
-        )}
       </div>
     </li>
   );

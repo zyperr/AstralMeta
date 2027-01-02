@@ -313,14 +313,15 @@ function PickerBody({
           </p>
           <div className="-m-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5 [scrollbar-color:var(--color-line-strong)_transparent] [scrollbar-width:thin]">
             {visible.length > 0 ? (
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] content-start gap-2 max-[700px]:grid-cols-1">
+              // Filas de alto fijo: todas las tarjetas miden lo mismo, tengan el nombre que tengan y estén como estén.
+              <ul className="grid auto-rows-[5.5rem] grid-cols-[repeat(auto-fill,minmax(200px,1fr))] content-start gap-2 max-[700px]:grid-cols-1">
                 {visible.map((item) => {
                   const mark = markOf(marks, kind, item.id);
                   const added = inBuild.get(item.id);
                   const blocked = room === 0 && !mark && !added;
                   return (
-                    <li key={item.id} className="min-w-0">
-                      <label className={`relative block ${added ? "cursor-default" : blocked ? "cursor-not-allowed" : "cursor-pointer"}`}>
+                    <li key={item.id} className="h-full min-w-0">
+                      <label title={item.name} className={`relative block h-full ${added ? "cursor-default" : blocked ? "cursor-not-allowed" : "cursor-pointer"}`}>
                         <input
                           type="checkbox"
                           checked={Boolean(mark || added)}
@@ -330,7 +331,7 @@ function PickerBody({
                           className="peer sr-only"
                         />
                         <span
-                          className={`relative flex min-h-16 items-center gap-2.5 border px-2.5 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-brass ${
+                          className={`relative flex h-full items-center gap-2.5 overflow-hidden border px-2.5 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-brass ${
                             mark
                               ? "border-brass bg-hull-2"
                               : added
@@ -341,14 +342,14 @@ function PickerBody({
                           <BuildItemIcon icon={item.icon} small />
                           <span className="min-w-0 flex-1">
                             <span
-                              className={`block text-sm leading-tight wrap-break-word ${added ? "font-medium text-soft" : "font-semibold"}`}
+                              className={`line-clamp-2 min-h-[2.5em] text-sm leading-tight wrap-anywhere ${added ? "font-medium text-soft" : "font-semibold"}`}
                             >
                               {item.name}
                             </span>
                             {/* El lugar de la etiqueta siempre está reservado: marcar no agranda la tarjeta. */}
                             <span
                               aria-hidden={mark || added ? undefined : true}
-                              className={`mt-1 inline-flex max-w-full items-start gap-1 border px-1.5 py-[3px] text-xs leading-tight font-semibold ${
+                              className={`mt-1 flex w-fit max-w-full items-center gap-1 border px-1.5 py-[3px] text-xs leading-tight font-semibold whitespace-nowrap ${
                                 mark
                                   ? "border-ivory bg-ivory text-void"
                                   : added
@@ -357,11 +358,13 @@ function PickerBody({
                               }`}
                             >
                               <CheckIcon className="mt-px size-3 flex-none fill-none stroke-current stroke-[2.4]" />
-                              {mark
-                                ? `Entra como ${mark.priority}`
-                                : added
-                                  ? `En la build · ${added.priority}`
-                                  : "Entra como S"}
+                              <span className="min-w-0 truncate">
+                                {mark
+                                  ? `Entra como ${mark.priority}`
+                                  : added
+                                    ? `En la build · ${added.priority}`
+                                    : "Entra como S"}
+                              </span>
                             </span>
                           </span>
                           <span

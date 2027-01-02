@@ -8,6 +8,19 @@ import { PANEL_BUTTON, PANEL_PRIMARY_BUTTON } from "./panel-ui";
 import "../styles/panel.css";
 import "../styles/publish-bar.css";
 
+/** Deshacer de la barra: lo pasa el editor que lleva un historial. Los demás editores no lo pasan y la barra queda igual. */
+export interface PublishBarUndo {
+  /** Qué se va a deshacer, o null si no hay nada. */
+  label: string | null;
+  onUndo: () => void;
+}
+
+/** Rehacer de la barra, al lado de Deshacer. Solo icono: el nombre accesible dice qué se va a rehacer. */
+export interface PublishBarRedo {
+  label: string | null;
+  onRedo: () => void;
+}
+
 /** Las entrega `usePublishDraft` en `bar`. */
 export interface PublishBarProps {
   patch: string;
@@ -46,8 +59,10 @@ export function PublishBar({
   onReload,
   onCloseConfirm,
   detail,
+  undo,
+  redo,
   children,
-}: PublishBarProps & { detail?: string; children?: ReactNode }) {
+}: PublishBarProps & { detail?: string; undo?: PublishBarUndo; redo?: PublishBarRedo; children?: ReactNode }) {
   const noticeId = useId();
   const hasSlot = Boolean(children);
 
@@ -103,6 +118,56 @@ export function PublishBar({
             {dirty ? <b className="font-semibold text-ivory">{status}</b> : status}
             {detail && ` · ${detail}`}
           </p>
+          {undo && (
+            <button
+              type="button"
+              data-undo-button
+              onClick={undo.onUndo}
+              aria-disabled={!undo.label}
+              aria-label={undo.label ? `Deshacer: ${undo.label}` : "Deshacer"}
+              title={undo.label ? `Deshacer: ${undo.label} (Ctrl+Z)` : "No hay nada para deshacer"}
+              className={`${PANEL_BUTTON} max-w-full min-w-0 flex-none gap-2 px-3 max-[701px]:max-w-[40%] aria-disabled:cursor-default aria-disabled:border-line aria-disabled:text-faint aria-disabled:hover:bg-transparent`}
+            >
+              <svg
+                viewBox="0 0 18 18"
+                aria-hidden="true"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-[18px] flex-none fill-none stroke-current stroke-[1.8]"
+              >
+                <path d="M7 4L3 8l4 4M3 8h8a4 4 0 010 8H8" />
+              </svg>
+              <span className="flex min-w-0 flex-col items-start text-left leading-tight">
+                <span className="text-sm font-semibold">Deshacer</span>
+                {undo.label && (
+                  <span className="max-w-full truncate text-xs font-normal text-mute min-[702px]:max-w-56">
+                    {undo.label}
+                  </span>
+                )}
+              </span>
+            </button>
+          )}
+          {redo && (
+            <button
+              type="button"
+              data-redo-button
+              onClick={redo.onRedo}
+              aria-disabled={!redo.label}
+              aria-label={redo.label ? `Rehacer: ${redo.label}` : "Rehacer"}
+              title={redo.label ? `Rehacer: ${redo.label} (Ctrl+Shift+Z)` : "No hay nada para rehacer"}
+              className={`${PANEL_BUTTON} size-11 flex-none px-0 aria-disabled:cursor-default aria-disabled:border-line aria-disabled:text-faint aria-disabled:hover:bg-transparent`}
+            >
+              <svg
+                viewBox="0 0 18 18"
+                aria-hidden="true"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-[18px] flex-none fill-none stroke-current stroke-[1.8]"
+              >
+                <path d="M11 4l4 4-4 4M15 8H7a4 4 0 000 8h3" />
+              </svg>
+            </button>
+          )}
           <label className="flex items-center gap-2.5">
             <span className="max-[701px]:text-sm">Parche</span>
             <input

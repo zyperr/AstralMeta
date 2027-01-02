@@ -152,6 +152,8 @@ export function setItemPriority(
 }
 
 export function setItemNote(draft: BuildDraft, kind: BuildKind, id: number, note: string): BuildDraft {
+  const current = draft.items[kind].find((item) => item.id === id);
+  if (!current || current.note === note) return draft;
   return withItems(
     draft,
     kind,
@@ -237,77 +239,11 @@ export function moveItemTo(draft: BuildDraft, kind: BuildKind, id: number, to: P
 }
 
 /**
- * Lo necesario para deshacer una acción sobre una lista sin pisar lo que se editó después: cada registro
- * dice qué cambió, y `applyUndo` solo revierte lo que sigue como lo dejó esa acción.
+ * El borrador al deshacer: los ítems y las estadísticas de `previous`, con el parche de `current`
+ * (el parche no entra en el historial: se escribe en la barra y no se deshace).
  */
-export type UndoRecord =
-  | { type: "add"; kind: BuildKind; added: { id: number; priority: BuildPriority }[] }
-  | { type: "remove"; kind: BuildKind; removed: { item: BuildItem; index: number }[] }
-  | { type: "move"; kind: BuildKind; id: number; from: Placement; to: Placement };
-
-export function addedRecord(before: BuildDraft, after: BuildDraft, kind: BuildKind): UndoRecord | null {
-  const had = new Set(before.items[kind].map((item) => item.id));
-  const added = after.items[kind]
-    .filter((item) => !had.has(item.id))
-    .map(({ id, priority }) => ({ id, priority }));
-  return added.length > 0 ? { type: "add", kind, added } : null;
-}
-
-/** Guarda cada ítem quitado con su puesto dentro de su prioridad, en el orden en que estaban. */
-export function removedRecord(before: BuildDraft, kind: BuildKind, ids: readonly number[]): UndoRecord | null {
-  const removed = before.items[kind]
-    .filter((item) => ids.includes(item.id))
-    .map((item) => ({ item, index: placementOf(before, kind, item.id)?.index ?? 0 }));
-  return removed.length > 0 ? { type: "remove", kind, removed } : null;
-}
-
-export function movedRecord(before: BuildDraft, after: BuildDraft, kind: BuildKind, id: number): UndoRecord | null {
-  const from = placementOf(before, kind, id);
-  const to = placementOf(after, kind, id);
-  if (!from || !to || (from.priority === to.priority && from.index === to.index)) return null;
-  return { type: "move", kind, id, from, to };
-}
-
-export interface UndoResult {
-  draft: BuildDraft;
-  /** Cuántos ítems se revirtieron y cuántos se dejaron como están porque cambiaron después. */
-  applied: number;
-  skipped: number;
-  /** Por qué no se revirtió nada: no hay lugar en los 30, o lo que cambió después lo impide. */
-  reason?: "full" | "changed";
-}
-
-export function applyUndo(draft: BuildDraft, record: UndoRecord): UndoResult {
-  const { kind } = record;
-  if (record.type === "add") {
-    // Solo se quita lo que sigue tal como se agregó: con otra prioridad o con nota ya es trabajo nuevo.
-    const untouched = record.added
-      .filter(({ id, priority }) => {
-        const current = draft.items[kind].find((item) => item.id === id);
-        return current?.priority === priority && current.note === "";
-      })
-      .map(({ id }) => id);
-    const skipped = record.added.length - untouched.length;
-    if (untouched.length === 0) return { draft, applied: 0, skipped, reason: "changed" };
-    return { draft: removeItems(draft, kind, untouched), applied: untouched.length, skipped };
-  }
-  if (record.type === "remove") {
-    const present = new Set(draft.items[kind].map((item) => item.id));
-    const restorable = record.removed.filter(({ item }) => !present.has(item.id));
-    const skipped = record.removed.length - restorable.length;
-    if (restorable.length === 0) return { draft, applied: 0, skipped, reason: "changed" };
-    if (countItems(draft) + restorable.length > MAX_BUILD_ITEMS) {
-      return { draft, applied: 0, skipped: record.removed.length, reason: "full" };
-    }
-    let list = draft.items[kind];
-    for (const { item, index } of restorable) list = insertAt(list, item, index);
-    return { draft: withItems(draft, kind, list), applied: restorable.length, skipped };
-  }
-  const now = placementOf(draft, kind, record.id);
-  if (!now || now.priority !== record.to.priority || now.index !== record.to.index) {
-    return { draft, applied: 0, skipped: 1, reason: "changed" };
-  }
-  return { draft: moveItemTo(draft, kind, record.id, record.from), applied: 1, skipped: 0 };
+export function restoreDraft(current: BuildDraft, previous: BuildDraft): BuildDraft {
+  return { ...previous, patch: current.patch };
 }
 
 /** Solo se cambia el orden dentro de una misma prioridad: la prioridad manda. */

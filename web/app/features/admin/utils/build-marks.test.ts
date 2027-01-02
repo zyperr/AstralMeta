@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BuildDraft, BuildItem, CatalogItem } from "../interfaces/build-draft.interface";
-import { applyUndo, MAX_BUILD_ITEMS, removedRecord, removeItems } from "./build-draft";
+import { MAX_BUILD_ITEMS, removeItems } from "./build-draft";
 import {
   countMarks,
   emptyMarks,
@@ -37,20 +37,17 @@ function draftOf(counts: { light_cone?: number; relic_set?: number; planar?: num
 const draft = draftOf({ light_cone: 2 }); // ids 1 y 2 ya están en conos
 
 describe("marcas", () => {
-  it("deshacer un quitar con ítems marcados devuelve todo y dice cuántas marcas sobran", () => {
+  it("volver a un borrador con más ítems (deshacer un quitar) puede pasar de 30 junto con lo marcado, y dice cuánto", () => {
     const full = draftOf({ light_cone: MAX_BUILD_ITEMS - 1 });
-    const record = removedRecord(full, "light_cone", [1, 2]);
     const removed = removeItems(full, "light_cone", [1, 2]);
     let marks = emptyMarks();
     for (const id of [50, 51, 52]) marks = toggleMark(marks, removed, "planar", id, "A");
     expect(overflow(removed, marks)).toBe(0);
-    const undone = applyUndo(removed, record!);
-    expect(undone.applied).toBe(2);
-    expect(undone.draft).toEqual(full);
-    expect(overflow(undone.draft, marks)).toBe(2);
-    expect(roomLeft(undone.draft, marks)).toBe(0);
-    marks = toggleMark(toggleMark(marks, undone.draft, "planar", 50, "A"), undone.draft, "planar", 51, "A");
-    expect(overflow(undone.draft, marks)).toBe(0);
+    // Deshacer devuelve el borrador de antes: las marcas no se tocan.
+    expect(overflow(full, marks)).toBe(2);
+    expect(roomLeft(full, marks)).toBe(0);
+    marks = toggleMark(toggleMark(marks, full, "planar", 50, "A"), full, "planar", 51, "A");
+    expect(overflow(full, marks)).toBe(0);
   });
 
   it("empieza vacío y cuenta las de las tres secciones", () => {

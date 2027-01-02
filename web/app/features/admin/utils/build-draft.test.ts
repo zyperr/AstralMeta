@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BuildDraft, BuildItem, CatalogItem } from "../interfaces/build-draft.interface";
 import type { BuildKind } from "../interfaces/publish.interface";
 import {
-  addedRecord,
   addItems,
-  applyUndo,
   buildError,
   canMove,
   clearBuild,
@@ -13,14 +11,13 @@ import {
   MAX_BUILD_ITEMS,
   moveItem,
   moveItemTo,
-  movedRecord,
   normalizeBuild,
   noteSummary,
   parseLightCones,
   parseRelicSets,
   placementOf,
   readBuildDraft,
-  removedRecord,
+  restoreDraft,
   removeItems,
   searchCatalog,
   setItemNote,
@@ -466,103 +463,6 @@ describe("setItemsPriority y removeItems (varios a la vez)", () => {
   });
 });
 
-describe("deshacer exacto", () => {
-  const base = draftWith({
-    items: {
-      light_cone: [item(1, "S", "uno"), item(2, "S"), item(3, "A", "tres"), item(4, "A"), item(5, "B", "cinco")],
-      relic_set: [],
-      planar: [],
-    },
-  });
-
-  it("quitar varios y deshacer devuelve prioridad, puesto y nota de cada uno", () => {
-    const record = removedRecord(base, "light_cone", [1, 4, 5]);
-    const removed = removeItems(base, "light_cone", [1, 4, 5]);
-    const result = applyUndo(removed, record!);
-    expect(result.draft).toEqual(base);
-    expect(result).toMatchObject({ applied: 3, skipped: 0 });
-  });
-
-  it("deshacer no pisa lo editado después: una nota nueva en otro ítem se conserva", () => {
-    const record = removedRecord(base, "light_cone", [2]);
-    const edited = setItemNote(removeItems(base, "light_cone", [2]), "light_cone", 3, "tres, editada después");
-    const result = applyUndo(edited, record!);
-    expect(placed(result.draft)).toEqual(["S1", "S2", "A3", "A4", "B5"]);
-    expect(result.draft.items.light_cone.find((entry) => entry.id === 3)?.note).toBe("tres, editada después");
-  });
-
-  it("deshacer un quitado respeta el puesto aunque la lista haya cambiado: se acota", () => {
-    const record = removedRecord(base, "light_cone", [4]);
-    const changed = removeItems(removeItems(base, "light_cone", [4]), "light_cone", [3]);
-    expect(placed(applyUndo(changed, record!).draft)).toEqual(["S1", "S2", "A4", "B5"]);
-  });
-
-  it("no restaura lo que ya se volvió a agregar", () => {
-    const record = removedRecord(base, "light_cone", [2]);
-    const readded = addItems(removeItems(base, "light_cone", [2]), "light_cone", [{ item: catalogItem(2, "Ítem 2"), priority: "B" }]);
-    const result = applyUndo(readded, record!);
-    expect(result.draft).toBe(readded);
-    expect(result).toMatchObject({ applied: 0, skipped: 1 });
-  });
-
-  it("no restaura si ya no hay lugar en los 30", () => {
-    const record = removedRecord(base, "light_cone", [1, 2]);
-    const thin = removeItems(base, "light_cone", [1, 2]);
-    const filled = addItems(
-      thin,
-      "planar",
-      Array.from({ length: MAX_BUILD_ITEMS - 3 }, (_, index) => ({ item: catalogItem(200 + index, `P${index}`), priority: "S" as const })),
-    );
-    const result = applyUndo(filled, record!);
-    expect(result.draft).toBe(filled);
-    expect(result).toMatchObject({ applied: 0, skipped: 2, reason: "full" });
-  });
-
-  it("agregar un lote y deshacer lo quita, pero deja el que ya cambiaste después", () => {
-    const entries = [
-      { item: catalogItem(10, "Diez"), priority: "S" as const },
-      { item: catalogItem(11, "Once"), priority: "A" as const },
-      { item: catalogItem(12, "Doce"), priority: "B" as const },
-    ];
-    const added = addItems(base, "light_cone", entries);
-    const record = addedRecord(base, added, "light_cone");
-    expect(applyUndo(added, record!).draft).toEqual(base);
-
-    const typed = setItemNote(added, "light_cone", 11, "la escribí después");
-    const moved = moveItemTo(typed, "light_cone", 12, { priority: "S", index: 0 });
-    const result = applyUndo(moved, record!);
-    expect(placed(result.draft)).toEqual(["S12", "S1", "S2", "A3", "A4", "A11", "B5"]);
-    expect(result).toMatchObject({ applied: 1, skipped: 2 });
-  });
-
-  it("addedRecord es null si el lote no agregó nada", () => {
-    expect(addedRecord(base, base, "light_cone")).toBeNull();
-    expect(removedRecord(base, "light_cone", [77])).toBeNull();
-  });
-
-  it("mover de prioridad y deshacer vuelve al puesto exacto, con la nota de ahora", () => {
-    const to = moveItemTo(base, "light_cone", 3, { priority: "S", index: 1 });
-    const record = movedRecord(base, to, "light_cone", 3);
-    const typed = setItemNote(to, "light_cone", 3, "nota nueva");
-    const result = applyUndo(typed, record!);
-    expect(placed(result.draft)).toEqual(["S1", "S2", "A3", "A4", "B5"]);
-    expect(result.draft.items.light_cone.find((entry) => entry.id === 3)?.note).toBe("nota nueva");
-  });
-
-  it("mover y deshacer no pisa un movimiento posterior del mismo ítem", () => {
-    const to = moveItemTo(base, "light_cone", 3, { priority: "S", index: 1 });
-    const record = movedRecord(base, to, "light_cone", 3);
-    const later = moveItemTo(to, "light_cone", 3, { priority: "B", index: 0 });
-    const result = applyUndo(later, record!);
-    expect(result.draft).toBe(later);
-    expect(result).toMatchObject({ applied: 0, skipped: 1, reason: "changed" });
-  });
-
-  it("movedRecord es null si no cambió de lugar", () => {
-    expect(movedRecord(base, base, "light_cone", 3)).toBeNull();
-  });
-});
-
 describe("noteSummary (nota plegada)", () => {
   it("sin nota o solo espacios no hay nada que mostrar", () => {
     expect(noteSummary("")).toMatchObject({ has: false, line: "", length: 0, over: false, excess: 0 });
@@ -619,5 +519,43 @@ describe("findLongNote", () => {
   it("buildError sigue nombrando la nota larga", () => {
     const draft = draftWith({ items: { light_cone: [item(1, "S", long)], relic_set: [], planar: [] } });
     expect(buildError(draft)).toBe("La nota de Ítem 1 supera los 280 caracteres. Acortala.");
+  });
+});
+
+describe("setItemNote", () => {
+  const base = draftWith({ items: { light_cone: [item(1, "S", "igual"), item(2, "A")], relic_set: [], planar: [] } });
+
+  it("cambia solo la nota de ese ítem", () => {
+    const next = setItemNote(base, "light_cone", 2, "nueva");
+    expect(next.items.light_cone.map((entry) => entry.note)).toEqual(["igual", "nueva"]);
+    expect(base.items.light_cone[1].note).toBe("");
+  });
+
+  it("devuelve el mismo borrador si la nota no cambia o el ítem no existe", () => {
+    expect(setItemNote(base, "light_cone", 1, "igual")).toBe(base);
+    expect(setItemNote(base, "light_cone", 99, "x")).toBe(base);
+  });
+});
+
+describe("restoreDraft (deshacer)", () => {
+  it("vuelve a los ítems y las estadísticas de antes, pero conserva el parche de ahora", () => {
+    const before = draftWith({
+      patch: "3.2",
+      items: { light_cone: [item(1, "S")], relic_set: [], planar: [] },
+      mainStats: { BODY: ["CRIT"], FOOT: [], NECK: [], OBJECT: [] },
+    });
+    const now = { ...draftWith({ patch: "3.3", items: { light_cone: [item(1, "A"), item(2, "B")], relic_set: [], planar: [] } }) };
+    const restored = restoreDraft(now, before);
+    expect(restored.patch).toBe("3.3");
+    expect(restored.items).toBe(before.items);
+    expect(restored.mainStats).toBe(before.mainStats);
+  });
+
+  it("no toca los borradores originales", () => {
+    const before = draftWith({ patch: "1" });
+    const now = draftWith({ patch: "2" });
+    restoreDraft(now, before);
+    expect(before.patch).toBe("1");
+    expect(now.patch).toBe("2");
   });
 });

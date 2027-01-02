@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 interface ModalDialogProps {
   open: boolean;
@@ -23,6 +23,8 @@ interface ModalDialogProps {
    */
   restoreFocusRef?: RefObject<HTMLElement | null>;
   className?: string;
+  /** Estilo en línea del `<dialog>`, para lo que cambia en vivo (p. ej. subirlo sobre el teclado en pantalla). */
+  style?: CSSProperties;
   children: ReactNode;
 }
 
@@ -53,6 +55,7 @@ export function ModalDialog({
   initialFocusRef,
   restoreFocusRef,
   className = "",
+  style,
   children,
 }: ModalDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -102,6 +105,7 @@ export function ModalDialog({
       className={`${VARIANT[variant]} p-0 text-ivory backdrop:bg-void/70 ${
         variant === "center" ? "" : "open:flex open:flex-col"
       } ${className}`}
+      style={style}
     >
       {children}
     </dialog>
