@@ -51,6 +51,8 @@ export interface PendienteVista {
 export interface ReemplazadoVista {
   characterId: number;
   nombre: string | null;
+  /** La vía, igual que `PersonajeVista.via`: la web la usa para nombrar al Trazacaminos. */
+  via: string | null;
 }
 
 export interface ResultadoSync {
@@ -349,7 +351,7 @@ export class GameAccountService {
   }
 
   /**
-   * Nombre en español de cada personaje que Enka reemplazó, como el resto de las respuestas (`nombre`).
+   * Nombre en español y vía de cada personaje que Enka reemplazó, como el resto de las respuestas (`nombre`, `via`).
    * Corre con todo ya guardado: si el catálogo falla va `null`, porque un error acá ocultaría el
    * reemplazo y el próximo intento ya no lo encontraría (L55).
    */
@@ -365,10 +367,14 @@ export class GameAccountService {
         'No se pudieron leer los nombres de los personajes reemplazados',
       );
     }
-    return reemplazados.map((c) => ({
-      characterId: c.character_id,
-      nombre: catalogo ? vistaPersonaje(desdeEnka(c), catalogo).nombre : null,
-    }));
+    return reemplazados.map((c) => {
+      const vista = catalogo ? vistaPersonaje(desdeEnka(c), catalogo) : null;
+      return {
+        characterId: c.character_id,
+        nombre: vista?.nombre ?? null,
+        via: vista?.via ?? null,
+      };
+    });
   }
 
   private db<T>(operacion: () => Promise<T>): Promise<T> {

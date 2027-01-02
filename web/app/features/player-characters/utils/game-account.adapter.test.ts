@@ -112,16 +112,34 @@ describe("toSyncResult (POST /game-account/sync)", () => {
   });
 
   it("los reemplazados llevan el id y el nombre de cada personaje", () => {
-    const result = toSyncResult(body({ reemplazados: [{ characterId: 1303, nombre: "Aventurina" }, { characterId: 1304, nombre: null }] }));
+    const result = toSyncResult(body({ reemplazados: [{ characterId: 1303, nombre: "Aventurina", via: "Knight" }, { characterId: 1304, nombre: null, via: null }] }));
     expect(result?.replaced).toEqual([
       { characterId: 1303, name: "Aventurina" },
       { characterId: 1304, name: null },
     ]);
   });
 
+  it("el Trazacaminos reemplazado se nombra con su vía, nunca con {NICKNAME} (T14)", () => {
+    const result = toSyncResult(body({ reemplazados: [{ characterId: 8005, nombre: "{NICKNAME}", via: "Shaman" }] }));
+    expect(result?.replaced).toEqual([{ characterId: 8005, name: "Trazacaminos (Armonía)" }]);
+    expect(JSON.stringify(result)).not.toContain("NICKNAME");
+  });
+
+  it("el Trazacaminos sin vía conocida pierde la marca {NICKNAME} igual, sin inventar una vía", () => {
+    const result = toSyncResult(body({ reemplazados: [{ characterId: 8005, nombre: "{NICKNAME}", via: null }] }));
+    expect(result?.replaced[0].name).not.toContain("NICKNAME");
+    expect(result?.replaced[0].name).toBe("Trazacaminos");
+  });
+
+  it("verify también nombra al Trazacaminos con su vía", () => {
+    const result = toVerifyResult({ cuenta: accountApi(), mostrados: true, guardados: 1, reemplazados: [{ characterId: 8005, nombre: "{NICKNAME}", via: "Warrior" }] });
+    expect(result?.replaced[0].name).toBe("Trazacaminos (Destrucción)");
+  });
+
   it.each([
     ["sin id de personaje", [{ nombre: "A" }]],
     ["con un nombre que no es texto", [{ characterId: 1303, nombre: 5 }]],
+    ["con una vía que no es texto", [{ characterId: 1303, nombre: "A", via: 5 }]],
     ["con un elemento que no es objeto", [1303]],
   ])("rechaza un reemplazado %s", (_motivo, reemplazados) => {
     expect(toSyncResult(body({ reemplazados }))).toBeNull();

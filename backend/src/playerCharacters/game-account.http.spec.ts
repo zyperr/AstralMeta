@@ -652,7 +652,11 @@ describe('POST /game-account/verify (R5-R9)', () => {
 
     expect(cuerpo.guardados).toBe(1);
     expect(cuerpo.reemplazados).toEqual([
-      { characterId: CAT.personaje, nombre: 'Marzo 7th' },
+      {
+        characterId: CAT.personaje,
+        nombre: 'Marzo 7th',
+        via: 'Preservación',
+      },
     ]);
     expect(cuerpo).not.toHaveProperty('conflictos');
     const guardado = e.repo.personajesGuardados.find(
@@ -917,12 +921,39 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
     expect(respuesta.status).toBe(200);
     expect(respuesta.body).toMatchObject({
       guardados: 1,
-      reemplazados: [{ characterId: CAT.personaje, nombre: null }],
+      reemplazados: [
+        { characterId: CAT.personaje, nombre: null, via: null },
+      ],
     });
     expect(e.repo.personajesGuardados[0]).toMatchObject({
       source: 'enka',
       level: 80,
     });
+  });
+
+  it('el Trazacaminos reemplazado sale con el nombre real del catálogo ({NICKNAME}) y su vía, para que la web lo nombre', async () => {
+    await e.vincularYVerificar(ana, UID, { personajes: [], mostrados: false });
+    e.catalogo.datos.personajes.get(CAT.trazacaminos)!.name = '{NICKNAME}';
+    e.repo.sembrar(ana.id, 'manual', {
+      character_id: CAT.trazacaminos,
+      level: 20,
+    });
+    e.enka.respuestas.set(
+      UID,
+      showcaseEnka(UID, { personajes: [personajeEnka(CAT.trazacaminos)] }),
+    );
+    avanzar(2 * MIN);
+
+    const respuesta = await e.post('/game-account/sync', ana);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.reemplazados).toEqual([
+      {
+        characterId: CAT.trazacaminos,
+        nombre: '{NICKNAME}',
+        via: 'Destrucción',
+      },
+    ]);
   });
 
   it('un personaje manual distinto lo reemplaza Enka entero (personaje y reliquias), pasa a enka y se lista en reemplazados', async () => {
@@ -960,7 +991,13 @@ describe('POST /game-account/sync (R10-R19, R33)', () => {
     expect(respuesta.body).toEqual({
       mostrados: true,
       guardados: 2,
-      reemplazados: [{ characterId: CAT.personaje, nombre: 'Marzo 7th' }],
+      reemplazados: [
+        {
+          characterId: CAT.personaje,
+          nombre: 'Marzo 7th',
+          via: 'Preservación',
+        },
+      ],
       sincronizadoEn: iso(AHORA.getTime() + 2 * MIN),
       proximaEn: iso(AHORA.getTime() + 3 * MIN),
     });

@@ -1,3 +1,5 @@
+import { PATH_FROM_API } from "../../../core/utils/game.meta";
+import { characterName } from "./player-character.adapter";
 import type {
   GameAccount,
   GameAccountState,
@@ -46,16 +48,19 @@ function toPending(value: unknown): PendingLink | null {
   return { uid, code: codigo, expiresAt: venceEn };
 }
 
-/** Los personajes de `reemplazados`; null si la lista o alguno de sus elementos no tiene la forma. */
+/** Los personajes de `reemplazados` con el nombre de pantalla (el Trazacaminos lleva su vía); null si la lista o alguno de sus elementos no tiene la forma. */
 function toReplaced(value: unknown): ReplacedCharacter[] | null {
   if (!Array.isArray(value)) return null;
   const replaced: ReplacedCharacter[] = [];
   for (const item of value) {
     if (!isRecord(item)) return null;
-    const { characterId, nombre } = item;
+    const { characterId, nombre, via } = item;
     if (typeof characterId !== "number" || !Number.isInteger(characterId) || characterId <= 0) return null;
     if (nombre !== null && typeof nombre !== "string") return null;
-    replaced.push({ characterId, name: nombre });
+    if (via !== undefined && via !== null && typeof via !== "string") return null;
+    // Una vía que no se reconoce no rompe el aviso: el nombre queda sin ella.
+    const path = typeof via === "string" && Object.hasOwn(PATH_FROM_API, via) ? PATH_FROM_API[via] : null;
+    replaced.push({ characterId, name: characterName(nombre, path) });
   }
   return replaced;
 }

@@ -588,6 +588,100 @@ describe('PUT /player-characters/:characterId: versionEsperada (JD-B-001)', () =
     expect(e.instantanea()).toEqual(antes);
   });
 
+  describe('reintento de un guardado que sí se hizo (T14, JD-A3-005)', () => {
+    const cuerpo = { nivel: 40, eidolon: 2 };
+
+    it('mismo cuerpo y misma versionEsperada dos veces: 200 las dos, misma respuesta y updated_at sin cambios', async () => {
+      sembrarGuardado();
+      const version = GUARDADO_EN.toISOString();
+      const primera = await guardar(ana, CAT.personaje, {
+        ...cuerpo,
+        versionEsperada: version,
+      });
+      const guardado = e.instantanea();
+      const escrito = e.repo.personajesGuardados[0].updated_at;
+      avanzar(5000);
+
+      const segunda = await guardar(ana, CAT.personaje, {
+        ...cuerpo,
+        versionEsperada: version,
+      });
+
+      expect(primera.status).toBe(200);
+      expect(segunda.status).toBe(200);
+      expect(segunda.body).toEqual(primera.body);
+      expect(e.repo.personajesGuardados[0].updated_at).toEqual(escrito);
+      expect(e.instantanea()).toEqual(guardado);
+    });
+
+    it('con versionEsperada null (personaje nuevo) también: 200 las dos y updated_at sin cambios', async () => {
+      const primera = await guardar(ana, CAT.personaje, {
+        ...cuerpo,
+        versionEsperada: null,
+      });
+      const guardado = e.instantanea();
+      avanzar(5000);
+
+      const segunda = await guardar(ana, CAT.personaje, {
+        ...cuerpo,
+        versionEsperada: null,
+      });
+
+      expect(segunda.status).toBe(200);
+      expect(segunda.body).toEqual(primera.body);
+      expect(e.instantanea()).toEqual(guardado);
+    });
+
+    it('un cuerpo distinto con la versión vieja sigue dando 409 y no cambia nada', async () => {
+      await guardar(ana, CAT.personaje, { ...cuerpo, versionEsperada: null });
+      const antes = e.instantanea();
+
+      const respuesta = await guardar(ana, CAT.personaje, {
+        nivel: 41,
+        eidolon: 2,
+        versionEsperada: null,
+      });
+
+      expect(respuesta.status).toBe(409);
+      expect(respuesta.body).toEqual(CAMBIADO);
+      expect(e.instantanea()).toEqual(antes);
+    });
+
+    it('lo guardado es de Enka aunque sea igual a lo pedido: 409 (no fue este guardado)', async () => {
+      await guardar(ana, CAT.personaje, { ...cuerpo, versionEsperada: null });
+      e.repo.personajesGuardados[0].source = 'enka';
+      const antes = e.instantanea();
+
+      const respuesta = await guardar(ana, CAT.personaje, {
+        ...cuerpo,
+        versionEsperada: null,
+      });
+
+      expect(respuesta.status).toBe(409);
+      expect(respuesta.body).toEqual(CAMBIADO);
+      expect(e.instantanea()).toEqual(antes);
+    });
+
+    it('otra variante del Trazacaminos con el resto igual: 409', async () => {
+      await guardar(ana, CAT.trazacaminos, {
+        ...cuerpo,
+        varianteId: CAT.trazacaminos,
+        versionEsperada: null,
+      });
+      const antes = e.instantanea();
+
+      const respuesta = await guardar(ana, CAT.trazacaminos, {
+        ...cuerpo,
+        varianteId: CAT.trazacaminos + 1,
+        versionEsperada: null,
+      });
+
+      expect(respuesta.status).toBe(409);
+      expect(respuesta.body).toEqual(CAMBIADO);
+      expect(e.instantanea()).toEqual(antes);
+    });
+  });
+
   it('una fecha pero lo quitaron mientras tanto: 409 y no lo vuelve a crear', async () => {
     const antes = e.instantanea();
 
@@ -666,7 +760,11 @@ describe('Enka pisa lo cargado a mano (R33)', () => {
     expect(sync.status).toBe(200);
     expect(sync.body.guardados).toBe(1);
     expect(sync.body.reemplazados).toEqual([
-      { characterId: CAT.personaje, nombre: 'Marzo 7th' },
+      {
+        characterId: CAT.personaje,
+        nombre: 'Marzo 7th',
+        via: 'Preservación',
+      },
     ]);
     expect(sync.body).not.toHaveProperty('conflictos');
     expect(e.repo.personajesGuardados[0]).toMatchObject({

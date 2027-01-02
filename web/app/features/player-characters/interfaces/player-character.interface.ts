@@ -28,10 +28,11 @@ export interface GameAccountStateApi {
   pendiente: PendingLinkApi | null;
 }
 
-/** Personaje cargado a mano que Enka reemplazó con otra build; `nombre` es null si el catálogo no lo tiene. */
+/** Personaje cargado a mano que Enka reemplazó con otra build; `nombre` y `via` son null si el catálogo no lo tiene. */
 export interface ReplacedApi {
   characterId: number;
   nombre: string | null;
+  via: string | null;
 }
 
 /** POST /game-account/verify. */

@@ -716,6 +716,24 @@ describe.skipIf(!URL_PRUEBA)(
         }
       });
 
+      it('dos PUT simultáneos iguales con versionEsperada null (reintento): los dos 200, una fila y la misma versión', async () => {
+        for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+          await ds.query('TRUNCATE player_characters CASCADE');
+          const pedido = { ...cuerpoB, versionEsperada: null };
+
+          const [uno, dos] = await Promise.all([
+            personajes.guardar(ana, CAT.personaje, pedido),
+            personajes.guardar(ana, CAT.personaje, pedido),
+          ]);
+
+          expect(dos).toEqual(uno);
+          expect(await chars(ana)).toEqual([
+            { character_id: CAT.personaje, source: 'manual', level: 30 },
+          ]);
+          expect(await reliquias(ana)).toHaveLength(1);
+        }
+      });
+
       it('dos PUT simultáneos de un personaje nuevo con versionEsperada null: una sola fila y un 409', async () => {
         for (let vuelta = 0; vuelta < 10; vuelta += 1) {
           await ds.query('TRUNCATE player_characters CASCADE');

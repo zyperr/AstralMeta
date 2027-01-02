@@ -14,6 +14,7 @@ import {
   type PersonajeVista,
 } from './personaje-vista.js';
 import { PlayerCharactersRepo } from './player-characters.repo.js';
+import { sonIguales } from './showcase-aplicar.js';
 import {
   idsParaValidar,
   validarBuild,
@@ -40,7 +41,8 @@ export class PlayerCharactersService {
   /**
    * R27-R32: agrega o reemplaza entero el personaje con una carga manual. Valida todo con
    * el catálogo antes de abrir la transacción; un rechazo no escribe nada. Con
-   * `versionEsperada`, si el guardado cambió desde que se abrió el editor responde 409.
+   * `versionEsperada`, si el guardado cambió desde que se abrió el editor responde 409,
+   * salvo que lo guardado sea ya exactamente lo pedido (reintento): entonces responde 200 sin escribir.
    */
   async guardar(
     userId: string,
@@ -65,6 +67,16 @@ export class PlayerCharactersService {
           if (
             !mismaVersion(actual?.updated_at ?? null, cuerpo.versionEsperada)
           ) {
+            // Reintento de un guardado que sí se hizo pero cuya respuesta se perdió: lo guardado ya es
+            // lo pedido, así que se responde igual que la primera vez, sin escribir (T9: mismo pedido,
+            // mismo resultado). Solo si es manual y de la misma variante; si no, otro lo cambió.
+            if (
+              actual?.source === 'manual' &&
+              actual.variant_id === resultado.personaje.variant_id &&
+              sonIguales(actual, resultado.personaje)
+            ) {
+              return actual;
+            }
             throw personajeCambiado();
           }
         }
