@@ -12,9 +12,9 @@ describe("mantener apretado - o + (L50)", () => {
 
   it("un toque aplica exactamente un paso: el clic que sigue al toque no suma otro", () => {
     const { step, hold } = make();
-    hold.press();
-    hold.release();
-    hold.click(1);
+    hold.press("mouse");
+    hold.up();
+    hold.click();
     vi.advanceTimersByTime(2000);
     expect(step).toHaveBeenCalledTimes(1);
   });
@@ -75,8 +75,8 @@ describe("mantener apretado - o + (L50)", () => {
 
   it("el teclado (clic sin puntero, detail 0) aplica un paso por vez, sin temporizadores", () => {
     const { step, hold } = make();
-    hold.click(0);
-    hold.click(0);
+    hold.click();
+    hold.click();
     expect(step).toHaveBeenCalledTimes(2);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -87,6 +87,126 @@ describe("mantener apretado - o + (L50)", () => {
     hold.press();
     vi.advanceTimersByTime(5000);
     expect(step).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("toque, lápiz, mouse, teclado y clic virtual (T14)", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const make = () => {
+    const step = vi.fn(() => true);
+    return { step, hold: createHoldRepeat({ step, delay: 400, interval: 100 }) };
+  };
+
+  it.each(["touch", "pen"])("con %s, apoyar no cambia nada y cancelar el gesto antes de la espera no aplica ningún paso", (type) => {
+    const { step, hold } = make();
+    hold.press(type);
+    expect(step).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(399);
+    hold.release();
+    vi.advanceTimersByTime(5000);
+    expect(step).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(["touch", "pen"])("con %s, un toque aplica un paso al soltar y el clic que sigue no suma otro", (type) => {
+    const { step, hold } = make();
+    hold.press(type);
+    vi.advanceTimersByTime(100);
+    hold.up();
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.release(); // pointerleave después de soltar
+    hold.click();
+    vi.advanceTimersByTime(5000);
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("con el dedo, mantener apretado aplica el primero al cumplirse la espera, repite, y soltar ni el clic suman otro", () => {
+    const { step, hold } = make();
+    hold.press("touch");
+    vi.advanceTimersByTime(399);
+    expect(step).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(step).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(200);
+    expect(step).toHaveBeenCalledTimes(3);
+    hold.up();
+    hold.release();
+    hold.click();
+    vi.advanceTimersByTime(5000);
+    expect(step).toHaveBeenCalledTimes(3);
+  });
+
+  it("con el dedo, si la espera ya se cumplió y el navegador cancela, no queda repetición ni marca vieja", () => {
+    const { step, hold } = make();
+    hold.press("touch");
+    vi.advanceTimersByTime(400);
+    hold.release();
+    vi.advanceTimersByTime(5000);
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(2);
+  });
+
+  it("con mouse, apretar aplica en el momento y el clic que sigue no suma otro", () => {
+    const { step, hold } = make();
+    hold.press("mouse");
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.up();
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(1);
+  });
+
+  it("con mouse que sale del botón apretado, un clic de teclado posterior sigue aplicando un paso", () => {
+    const { step, hold } = make();
+    hold.press("mouse");
+    hold.release(); // pointerleave con el botón apretado
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(2);
+  });
+
+  it("la marca de un toque cuyo clic no llegó caduca: un clic de teclado mucho después aplica un paso", () => {
+    const { step, hold } = make();
+    hold.press("mouse");
+    hold.up();
+    vi.advanceTimersByTime(5000);
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(2);
+  });
+
+  it("un clic de teclado y un clic virtual con detail > 0 sin pointerdown aplican uno cada uno", () => {
+    const { step, hold } = make();
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("pointerdown y pointerup seguidos de un clic con detail 0 (lector de pantalla) dan un solo paso", () => {
+    for (const type of ["mouse", "touch"]) {
+      const { step, hold } = make();
+      hold.press(type);
+      hold.up();
+      hold.click();
+      expect(step).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("el paso que se queda en el extremo no repite ni deja marca pendiente para el clic siguiente de otro gesto", () => {
+    const step = vi.fn(() => false);
+    const hold = createHoldRepeat({ step, delay: 400, interval: 100 });
+    hold.press("touch");
+    vi.advanceTimersByTime(5000);
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.up();
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(1);
+    hold.click();
+    expect(step).toHaveBeenCalledTimes(2);
   });
 });
 

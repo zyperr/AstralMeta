@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useId, useState } from "react";
+import { type Ref, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { ModalDialog } from "../../../core/components/ModalDialog";
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../../core/utils/form-ui";
 import type { RelicSlot } from "../../../core/utils/game.meta";
@@ -8,6 +8,7 @@ import { FOCUS_RING } from "../../../core/utils/ui";
 import type { CharacterDraft, RelicCatalog } from "../interfaces/character-editor.interface";
 import type { PlayerRelic } from "../interfaces/player-character.interface";
 import { copyRelicSet, type RelicSetCopyPlan, toDraftRelic } from "../utils/character-draft";
+import { copyFocusTarget } from "../utils/copy-ui";
 import { pieceOf } from "../utils/relic-rules";
 import { EDITOR_SLOT_TITLE } from "../utils/slots";
 import { CatalogImage } from "./CatalogImage";
@@ -42,16 +43,21 @@ interface CopySetConfirmProps {
   catalog: RelicCatalog;
   onConfirm: () => void;
   onBack: () => void;
+  /** Para llevar el foco al encabezado al aparecer la confirmación (lo anuncia el lector de pantalla). */
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
 /** Antes de pisar piezas ya puestas: dice cuáles se reemplazan, cuáles se agregan y cuáles quedan. */
-export function CopySetConfirm({ name, plan, draft, catalog, onConfirm, onBack }: CopySetConfirmProps) {
+export function CopySetConfirm({ name, plan, draft, catalog, onConfirm, onBack, headingRef }: CopySetConfirmProps) {
   const current = (slot: RelicSlot) => {
     const relic = draft.relics.find((r) => r.slot === slot);
     return (relic && pieceOf(catalog, relic.id)?.name) ?? NO_DATA;
   };
   return (
     <div className="flex flex-col gap-4">
+      <h3 ref={headingRef} tabIndex={-1} className="font-body text-lg font-semibold outline-none">
+        Confirmá la copia del set de {name}
+      </h3>
       <p className="text-[15px] leading-normal text-soft">
         Vas a copiar el set de <b className="font-semibold text-ivory">{name}</b>.
       </p>
@@ -96,8 +102,19 @@ interface CopySetPanelProps {
 export function CopySetPanel({ sources, draft, catalog, onApply, onClose }: CopySetPanelProps) {
   const [pending, setPending] = useState<{ source: SetSource; plan: RelicSetCopyPlan } | null>(null);
   const [nothing, setNothing] = useState<string | null>(null);
+  // El foco acompaña el cambio de pantalla (JD-A3-003): al encabezado de la confirmación y, al volver, a la fila elegida.
+  const chosenId = useRef<number | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const rowRefs = useRef(new Map<number, HTMLButtonElement>());
+  const confirming = pending !== null;
+  useEffect(() => {
+    const target = copyFocusTarget({ confirming, chosenId: chosenId.current });
+    if (target?.kind === "heading") headingRef.current?.focus();
+    else if (target) rowRefs.current.get(target.characterId)?.focus();
+  }, [confirming]);
 
   const pick = (source: SetSource) => {
+    chosenId.current = source.characterId;
     const { plan } = copyRelicSet({ draft, trimmed: [] }, source.relics.map(toDraftRelic), catalog);
     if (plan.copied.length === 0) {
       setNothing(
@@ -122,6 +139,7 @@ export function CopySetPanel({ sources, draft, catalog, onApply, onClose }: Copy
         plan={pending.plan}
         draft={draft}
         catalog={catalog}
+        headingRef={headingRef}
         onBack={() => setPending(null)}
         onConfirm={() => {
           onApply(pending.source, pending.plan);
@@ -139,7 +157,15 @@ export function CopySetPanel({ sources, draft, catalog, onApply, onClose }: Copy
           const sets = [...new Set(source.relics.map((r) => r.set?.name).filter((n): n is string => Boolean(n)))];
           return (
             <li key={source.characterId}>
-              <button type="button" onClick={() => pick(source)} className={`${ROW_BUTTON} min-h-14`}>
+              <button
+                type="button"
+                ref={(node) => {
+                  if (node) rowRefs.current.set(source.characterId, node);
+                  else rowRefs.current.delete(source.characterId);
+                }}
+                onClick={() => pick(source)}
+                className={`${ROW_BUTTON} min-h-14`}
+              >
                 <CatalogImage src={source.icon} size={48} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] leading-tight font-semibold break-words">{source.name}</span>

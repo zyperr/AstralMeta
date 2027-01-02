@@ -7,6 +7,7 @@ import { OkIcon, WarnIcon } from "../../../core/components/StatusIcons";
 import { SECONDARY_BUTTON } from "../../../core/utils/form-ui";
 import { RELIC_SLOT_LABEL, type RelicSlot } from "../../../core/utils/game.meta";
 import { FOCUS_RING } from "../../../core/utils/ui";
+import { type PieceNote, pieceNoteVisible } from "../utils/copy-ui";
 import type { DraftAction, DraftRelic, RecommendedRelics, RelicCatalog, RelicTrim } from "../interfaces/character-editor.interface";
 import type { PlayerRelic } from "../interfaces/player-character.interface";
 import {
@@ -63,6 +64,8 @@ interface RelicEditorProps {
   /** Piezas de esta ranura en otros personajes guardados. */
   sources: CopySource[];
   dispatch: (action: DraftAction) => void;
+  /** Cuenta las copias y deshacer del set completo: una nota de antes de ellas ya no dice la verdad. */
+  copyEpoch?: number;
 }
 
 const BADGE = "shrink-0 border border-line-strong px-2 py-0.5 text-xs text-brass";
@@ -413,10 +416,10 @@ const sameRelic = (a: DraftRelic | null, b: DraftRelic | undefined) => Boolean(a
  * substats; copiar de otro personaje, restaurar la recomendada y quitar. Las listas se abren en el mismo panel
  * y el foco vuelve al botón que las abrió.
  */
-export function RelicEditor({ slot, relic, view, catalog, recommended, trim, sources, dispatch }: RelicEditorProps) {
+export function RelicEditor({ slot, relic, view, catalog, recommended, trim, sources, dispatch, copyEpoch = 0 }: RelicEditorProps) {
   const reasonId = useId();
   const [screen, setScreen] = useState<View>({ kind: "piece" });
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<PieceNote | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const focusKey = useRef<string | null>(null);
 
@@ -469,7 +472,11 @@ export function RelicEditor({ slot, relic, view, catalog, recommended, trim, sou
           sources={sources}
           onPick={(source) => {
             dispatch({ type: "relic-copy", slot, relic: source.draft });
-            setNote(`Copiaste la pieza de ${source.name}. Es una copia: si la cambiás, la de ${source.name} no cambia.`);
+            setNote({
+              text: `Copiaste la pieza de ${source.name}. Es una copia: si la cambiás, la de ${source.name} no cambia.`,
+              copiedId: source.draft.id,
+              epoch: copyEpoch,
+            });
             back("set");
           }}
         />
@@ -566,7 +573,7 @@ export function RelicEditor({ slot, relic, view, catalog, recommended, trim, sou
     const main = view?.main;
     const budget = upgradeBudget(piece.rarity, relic.level, relic.subs);
     const rows = Math.min(MAX_SUBSTATS, Math.max(relic.subs.length, budget.maxSubs));
-    const notice = trim ? trimText(trim) : note;
+    const notice = trim ? trimText(trim) : pieceNoteVisible(note, relic, copyEpoch) ? note!.text : null;
     content = (
       <>
         <button type="button" data-focus="set" onClick={() => open({ kind: "set" })} className={`${ROW_BUTTON} min-h-16`}>

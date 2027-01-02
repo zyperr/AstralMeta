@@ -1,8 +1,15 @@
 /**
  * Mantener apretado - o + repite el paso (L50). Sin React: el componente le pasa `step` (que lee lo último y
- * devuelve si se aplicó) y llama a `release` al soltar, salir del botón, cancelar el gesto, perder el foco y
- * desmontar. Un toque aplica un solo paso: el clic que el navegador manda después del toque (`detail > 0`) se
- * ignora; el del teclado (`detail === 0`) aplica uno y no arranca temporizadores.
+ * devuelve si se aplicó) y avisa de cada evento del puntero y del clic.
+ *
+ * - Mouse: apretar aplica el primer paso en el momento y repite si se mantiene.
+ * - Dedo y lápiz: apoyar no cambia nada (puede ser el comienzo de un deslizamiento). Soltar antes de la espera aplica un
+ *   paso (un toque); mantener aplica el primero al cumplirse la espera y repite; si el navegador cancela el gesto
+ *   antes de la espera (`release`), no se aplica nada.
+ * - El clic que el navegador manda después de un gesto de puntero no suma otro paso, llegue con `detail` 0 (lector de
+ *   pantalla) o mayor. Lo decide una marca "el gesto ya aplicó": se borra al usarla, al salir o cancelar con el botón
+ *   apretado, al apretar de nuevo y a los `CLICK_WINDOW_MS` de soltar, para que no se trague un clic legítimo posterior.
+ * - Un clic sin gesto de puntero (teclado, clic virtual): un paso.
  */
 
 interface HoldRepeatOptions {
@@ -15,37 +22,79 @@ interface HoldRepeatOptions {
 }
 
 export interface HoldRepeat {
-  press: () => void;
+  /** `pointerdown` con el tipo de puntero (`mouse`, `touch` o `pen`). */
+  press: (pointerType?: string) => void;
+  /** `pointerup`: termina el gesto. Un toque de dedo o lápiz aplica aquí su paso. */
+  up: () => void;
+  /** Salir del botón, cancelar el gesto, perder el foco o desmontar: corta todo sin aplicar nada. */
   release: () => void;
-  click: (detail: number) => void;
+  click: () => void;
 }
 
 export const HOLD_DELAY_MS = 400;
 export const HOLD_INTERVAL_MS = 100;
+/** Hasta cuándo, tras soltar, un clic se considera parte del mismo gesto. */
+export const CLICK_WINDOW_MS = 1000;
 
 export function createHoldRepeat({ step, delay = HOLD_DELAY_MS, interval = HOLD_INTERVAL_MS }: HoldRepeatOptions): HoldRepeat {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let pressed = false;
+  let immediate = true;
+  // El gesto de puntero ya aplicó (o decidió no aplicar) el paso: el clic que sigue no suma otro.
+  let handled = false;
+  let upAt: number | null = null;
+  // Dedo o lápiz apoyado que todavía no cumplió la espera: soltar ahora es un toque.
+  let waiting = false;
 
-  const release = () => {
+  const clearTimer = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    waiting = false;
   };
 
   const schedule = (wait: number) => {
     timer = setTimeout(() => {
       timer = null;
+      waiting = false;
       if (step()) schedule(interval);
     }, wait);
   };
 
   return {
-    press() {
-      release();
-      if (step()) schedule(delay);
+    press(pointerType = "mouse") {
+      clearTimer();
+      pressed = true;
+      handled = true;
+      upAt = null;
+      immediate = pointerType === "mouse";
+      if (immediate) {
+        if (step()) schedule(delay);
+      } else {
+        // El primer paso llega con la espera: si el gesto se cancela antes, no se aplicó nada.
+        schedule(delay);
+        waiting = true;
+      }
     },
-    release,
-    click(detail) {
-      if (detail === 0) step();
+    up() {
+      if (!pressed) return;
+      const tap = waiting;
+      clearTimer();
+      pressed = false;
+      upAt = Date.now();
+      if (tap) step();
+    },
+    release() {
+      clearTimer();
+      // Después de soltar, el pointerleave del dedo llega antes del clic: no borra la marca.
+      if (!pressed) return;
+      pressed = false;
+      handled = false;
+    },
+    click() {
+      const sameGesture = handled && (pressed || (upAt !== null && Date.now() - upAt <= CLICK_WINDOW_MS));
+      handled = false;
+      upAt = null;
+      if (!sameGesture) step();
     },
   };
 }

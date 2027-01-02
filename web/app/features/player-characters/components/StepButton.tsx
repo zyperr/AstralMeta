@@ -8,7 +8,8 @@ export const STEP_BUTTON = `grid size-12 shrink-0 place-items-center rounded-xs 
 
 /**
  * Un botón - o + del editor (nivel de personaje, cono y pieza; substats). Mantenerlo apretado repite el paso
- * (L50) y aplica uno solo con un toque. Nunca abre el menú del navegador ni selecciona texto (L53): sin selección
+ * (L50) y aplica uno solo con un toque. Con el dedo o el lápiz apoyar no cambia nada: el paso llega al soltar o al
+ * cumplirse la espera, y un gesto cancelado (deslizar la pantalla) no aplica ninguno (T14). Nunca abre el menú del navegador ni selecciona texto (L53): sin selección
  * ni callout por CSS, con el ícono sin recibir el toque, y mientras está apretado (y un rato después) el menú
  * contextual y el inicio de selección se frenan en toda la página, caigan donde caigan (`createHoldGuard`).
  */
@@ -60,14 +61,17 @@ export function StepButton({
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         guard.current?.start();
-        hold.current?.press();
+        hold.current?.press(event.pointerType);
       }}
-      onPointerUp={release}
+      onPointerUp={() => {
+        hold.current?.up();
+        guard.current?.end();
+      }}
       onPointerLeave={release}
       onPointerCancel={release}
       onBlur={release}
       onContextMenu={(event) => event.preventDefault()}
-      onClick={(event) => hold.current?.click(event.detail)}
+      onClick={() => hold.current?.click()}
       className={`${STEP_BUTTON} touch-manipulation select-none [-webkit-touch-callout:none]`}
     >
       <span aria-hidden="true" className="pointer-events-none grid place-items-center">

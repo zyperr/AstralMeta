@@ -624,6 +624,20 @@ describe("copiar el set completo (S5, Diseño T13)", () => {
     expect(out).toMatch(/<button[^>]*min-h-14[^>]*>/);
   });
 
+  it("la confirmación tiene un encabezado que puede recibir el foco y nombra al personaje (T14)", () => {
+    const out = html(
+      createElement(CopySetConfirm, {
+        name: "Bronya",
+        plan: { copied: ["HEAD"], replaced: ["HEAD"], added: [], unusable: [], kept: [] },
+        draft: { ...mine, relics: [{ slot: "HEAD" as const, id: 61081, level: 9, main: 1, subs: [] }] },
+        catalog: RELICS,
+        onConfirm: vi.fn(),
+        onBack: vi.fn(),
+      }),
+    );
+    expect(out).toMatch(/<h3[^>]*tabindex="-1"[^>]*>Confirmá la copia del set de (<!-- -->)?Bronya/);
+  });
+
   it("la confirmación dice qué piezas ya puestas se reemplazan, cuáles ranuras se conservan y que no se guarda nada todavía", () => {
     const draft = { ...mine, relics: [{ slot: "HEAD" as const, id: 61081, level: 9, main: 1, subs: [] }, { slot: "HAND" as const, id: 61082, level: 15, main: 1, subs: [] }] };
     const out = html(

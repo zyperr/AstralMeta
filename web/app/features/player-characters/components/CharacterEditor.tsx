@@ -18,6 +18,7 @@ import { saveCharacterAction } from "../actions/save-character.action";
 import type { CharacterDraft, DraftAction, DraftContext, EditorCatalog, EditorCone, EditorState, RelicCatalog } from "../interfaces/character-editor.interface";
 import type { PlayerCharacter } from "../interfaces/player-character.interface";
 import { checkBuild, isEnhancedNode, versionNodes } from "../utils/build-rules";
+import { keepCopyNoteAfterSave } from "../utils/copy-ui";
 import { copyRelicSet, draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, type RelicSetCopyPlan, reduceDraft, toDraft, toDraftRelic, toPutBody } from "../utils/character-draft";
 import { type EditorIssue, toIssues } from "../utils/editor-issues";
 import { editorHeading, expectedVersion, pickRecommendedCone, recommendationNote, slotStatus, toEditorView } from "../utils/editor-view";
@@ -132,6 +133,8 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
   // Copiar el set de otro personaje (S5): el diálogo, su aviso y el estado anterior para deshacer.
   const [copyOpen, setCopyOpen] = useState(false);
   const [copyKey, setCopyKey] = useState(0);
+  // Cuenta las copias y deshacer del set: las notas de pieza de antes de ellas ya no valen (T14).
+  const [copyEpoch, setCopyEpoch] = useState(0);
   const [copyNote, setCopyNote] = useState<{ text: string; undo: EditorState } | null>(null);
   const copyButtonRef = useRef<HTMLButtonElement>(null);
   const [serverIssues, setServerIssues] = useState<EditorIssue[]>([]);
@@ -193,6 +196,11 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
   // Lo que se puede comprobar acá frena el guardado; lo que dijo el servidor se muestra, pero guardar reintenta.
   const blocking = toIssues([...blockers, ...localProblems, ...relicProblems]);
   const issues = toIssues([...blockers, ...localProblems, ...relicProblems, ...serverIssues]);
+  // El borrador de ahora, para comparar al terminar un guardado que salió con el de antes (T14).
+  const latestDraft = useRef(draft);
+  useEffect(() => {
+    latestDraft.current = draft;
+  });
   const dirty = isDraftDirty(draft, saved.draft);
   const trimmed = pendingTrim(state, nodes);
 
@@ -220,6 +228,7 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
     setSaveError(null);
     setSaved((current) => (current.justSaved ? { ...current, justSaved: false } : current));
     dispatch({ type: "set-state", to: next });
+    setCopyEpoch((n) => n + 1);
     setCopyNote({ text: copyNotice(source.name, plan), undo: state });
   };
   const undoCopy = () => {
@@ -227,6 +236,7 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
     setServerIssues([]);
     setSaveError(null);
     dispatch({ type: "set-state", to: copyNote.undo });
+    setCopyEpoch((n) => n + 1);
     setCopyNote(null);
     copyButtonRef.current?.focus();
   };
@@ -277,8 +287,9 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
     if (result.ok) {
       setSaved({ draft: sent, stored: result.data, justSaved: true });
       setServerIssues([]);
-      // El aviso de la copia dice que todavía no se guardó nada: ya no vale.
-      setCopyNote(null);
+      // El aviso de la copia dice que todavía no se guardó nada: ya no vale... salvo que el borrador haya cambiado
+      // mientras se guardaba (una copia hecha en el medio): eso todavía no está guardado y "Deshacer" sigue vigente.
+      if (!keepCopyNoteAfterSave(sent, latestDraft.current)) setCopyNote(null);
       requestFocus("saved");
       // Desde el cliente y solo si sigue en el editor: un refresh de la Server Action mientras se navega corta
       // el stream y muestra error.tsx. Invalida también lo que el navegador guardó para "atrás".
@@ -394,6 +405,7 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
         trim={state.relicTrims?.[relicSlot]}
         sources={copySources.get(relicSlot) ?? []}
         dispatch={edit}
+        copyEpoch={copyEpoch}
       />
     );
   }
