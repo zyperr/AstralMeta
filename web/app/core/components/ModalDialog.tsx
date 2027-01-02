@@ -82,8 +82,10 @@ export function ModalDialog({
         onCloseRef.current();
       }}
       // El navegador puede cerrarlo sin pasar por Escape (p. ej. un form method=dialog).
-      onClose={() => {
-        if (open) onCloseRef.current();
+      // El evento llega tarde: si ya se volvió a abrir (StrictMode monta dos veces un diálogo que nace
+      // abierto), ese cierre es viejo y no cuenta.
+      onClose={(event) => {
+        if (open && !event.currentTarget.open) onCloseRef.current();
       }}
       onPointerDown={(event) => {
         pressedOnBackdrop.current = event.target === event.currentTarget;
