@@ -123,7 +123,7 @@ Aprobado sobre un prototipo navegable. Lo que define:
 - **Contenido:** una barra por modo con la proporción de cada tier y la grilla de retratos. El retrato va en gris hasta que el personaje tiene build o resumen, con las marcas B y R y una leyenda que las explica.
 - **Tier list:** la grilla de la web, editable, con el panel "Sin asignar" al costado. En pantallas angostas son dos vistas.
 - **Barra inferior fija:** estado, parche, Descartar y Publicar. Ahí aparecen también los errores y las opciones para mover el personaje elegido.
-- **Personaje:** pestañas Build y Resumen, y un selector con búsqueda para conos (filtrados por la vía del personaje, con opción de ver todos), sets y ornamentos.
+- **Personaje:** pestañas Build y Resumen. En Build, conos, sets y ornamentos se agregan desde un modal con búsqueda (los conos, filtrados por la vía del personaje, con opción de ver todos): se marcan varios a la vez, cada uno con su prioridad S/A/B, y se agregan de una vez (US-26).
 
 ### Mover personajes con botones, no arrastrando
 
@@ -168,7 +168,8 @@ R22 a R25 valen para T2 a T5. T3 y T4 pueden ir en paralelo.
 - El panel lee y relee la build por `GET /admin/characters/:id/builds`, con la sesión. Si trae `issues`, el editor no se abre y muestra los motivos; la acción de publicar lo vuelve a comprobar, porque un sync puede cambiar las opciones con el editor abierto (R21).
 - Con la edición bloqueada, el panel no puede reparar la build: hay que sincronizar las reliquias o corregir los datos guardados con un `PUT /characters/:id/builds`.
 - Los tres editores tienen un botón para vaciar el borrador de una vez (R15). No borra nada de la web hasta publicar y confirmar; solo aparece si hay algo publicado, y confirma antes si hay cambios sin publicar.
-- El orden se cambia dentro de cada prioridad. Al cambiar de prioridad, el ítem pasa al final de la nueva.
+- El orden se cambia dentro de cada prioridad. Al cambiar de prioridad con los botones S/A/B, el ítem pasa al final de la nueva. Lo que se agrega entra al final de su prioridad, en el orden marcado.
+- US-26: cada fila se reordena arrastrándola de su manija (mouse, táctil o lápiz) o con el teclado (Espacio, flechas, Espacio; Escape cancela), también hacia otra prioridad, con Deshacer. "Cambiar varios a la vez" pasa o quita varios de una vez. Lo marcado sin agregar no se publica: publicar lo avisa y no avanza.
 
 ## Cierre (T6), 2026-12-27
 

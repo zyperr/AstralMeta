@@ -61,6 +61,10 @@ interface PublishDraftOptions<D extends { patch: string }> {
   clearConfirm: { title: string; confirmLabel: string };
   /** Se llama cuando el borrador se vació, no si se cancela la confirmación. */
   onCleared?: () => void;
+  /** Se llama cuando se descartan los cambios (por el botón o al salir), para soltar lo que dependía de ellos. */
+  onDiscarded?: () => void;
+  /** Se llama cuando el servidor confirmó la publicación. */
+  onPublished?: () => void;
 }
 
 export function usePublishDraft<D extends { patch: string }>({
@@ -73,6 +77,8 @@ export function usePublishDraft<D extends { patch: string }>({
   validate,
   clearConfirm,
   onCleared,
+  onDiscarded,
+  onPublished,
 }: PublishDraftOptions<D>) {
   const clean = (value: D): D => {
     const normalized = normalize ? normalize(value) : value;
@@ -122,7 +128,8 @@ export function usePublishDraft<D extends { patch: string }>({
     setNotice(null);
     setPatchInvalid(false);
     setConfirm(null);
-  }, [published]);
+    onDiscarded?.();
+  }, [published, onDiscarded]);
 
   useUnsavedChanges(dirty, discard, publishing);
 
@@ -159,6 +166,7 @@ export function usePublishDraft<D extends { patch: string }>({
       sentVersions.current = [];
       setPublished({ value: sent, version: result.version });
       setDraft((current) => settleDraft(current, sent, clean));
+      onPublished?.();
     }
     setNotice(publishNotice(result, isEmpty(sent)));
   };
@@ -254,5 +262,5 @@ export function usePublishDraft<D extends { patch: string }>({
     onClear: requestClear,
   };
 
-  return { draft, update, dirty, publishing, showError, bar, clear };
+  return { draft, update, dirty, publishing, showError, clearNotice, bar, clear };
 }

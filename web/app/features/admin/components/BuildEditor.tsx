@@ -1,189 +1,49 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import type { PathId } from "../../../core/utils/game.meta";
 import { usePublishDraft } from "../hooks/usePublishDraft";
-import type { BuildCatalog, BuildDraft, BuildItem, CatalogItem } from "../interfaces/build-draft.interface";
+import type { BuildCatalog, BuildDraft } from "../interfaces/build-draft.interface";
 import type { BuildKind, BuildPriority, MainStatSlot } from "../interfaces/publish.interface";
 import {
-  addItem,
   buildError,
-  canMove,
   clearBuild,
+  countItems,
+  findLongNote,
   isBuildEmpty,
-  isFull,
   MAX_BUILD_ITEMS,
   MAX_MAIN_STATS_PER_SLOT,
-  moveItem,
   normalizeBuild,
-  removeItem,
-  setItemNote,
-  setItemPriority,
   toBuildsRequest,
   toggleMainStat,
+  type UndoRecord,
 } from "../utils/build-draft";
+import { countMarks, emptyMarks, pruneMarks, type Marks } from "../utils/build-marks";
+import type { SectionNouns } from "../utils/build-undo-text";
 import type { MainStatSlotOptions } from "../utils/main-stat-options";
-import { nextFocusId } from "../utils/tier-draft";
-import { BuildPicker } from "./BuildPicker";
-import { BuildRow } from "./BuildRow";
+import { BuildList } from "./BuildList";
 import { ClearDraftButton } from "./ClearDraftButton";
 import { MainStatPicker } from "./MainStatPicker";
-import { PANEL_BUTTON } from "./panel-ui";
 import { PublishBar } from "./PublishBar";
 
-type Announce = (text: string) => void;
-
-interface SectionCopy {
-  title: string;
-  /** En plural y minúsculas, para el buscador. */
-  noun: string;
-}
-
-const SECTIONS: readonly (SectionCopy & { kind: BuildKind })[] = [
-  { kind: "light_cone", title: "Conos de luz", noun: "conos de luz" },
-  { kind: "relic_set", title: "Sets de caverna", noun: "sets de caverna" },
-  { kind: "planar", title: "Ornamentos planetarios", noun: "ornamentos planetarios" },
+const SECTIONS: readonly { kind: BuildKind; title: string; nouns: SectionNouns }[] = [
+  { kind: "light_cone", title: "Conos de luz", nouns: { plural: "conos de luz", singular: "cono de luz" } },
+  {
+    kind: "relic_set",
+    title: "Sets de caverna",
+    nouns: { plural: "sets de caverna", singular: "set de caverna" },
+  },
+  {
+    kind: "planar",
+    title: "Ornamentos planetarios",
+    nouns: { plural: "ornamentos planetarios", singular: "ornamento planetario" },
+  },
 ];
 
-function placeOf(draft: BuildDraft, kind: BuildKind, id: number): string {
-  const list = draft.items[kind];
-  return `puesto ${list.findIndex((item) => item.id === id) + 1} de ${list.length}`;
-}
+const NO_OPEN_NOTES: Record<BuildKind, number[]> = { light_cone: [], relic_set: [], planar: [] };
 
-interface BuildListProps extends SectionCopy {
-  kind: BuildKind;
-  draft: BuildDraft;
-  catalog: readonly CatalogItem[];
-  path?: { id: PathId; label: string };
-  onChange: (next: BuildDraft) => void;
-  onError: (text: string) => void;
-  onAnnounce: Announce;
-}
-
-function BuildList({
-  kind,
-  title,
-  noun,
-  draft,
-  catalog,
-  path,
-  onChange,
-  onError,
-  onAnnounce,
-}: BuildListProps) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const listRef = useRef<HTMLUListElement>(null);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const items = draft.items[kind];
-  const added = useMemo(() => new Set(items.map((item) => item.id)), [items]);
-
-  /** Reordenar mueve la fila en el documento y puede quitarle el foco: se le devuelve. */
-  const changeKeepingFocus = (next: BuildDraft) => {
-    const focused = document.activeElement;
-    flushSync(() => onChange(next));
-    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
-  };
-
-  const add = (item: CatalogItem, priority: BuildPriority): boolean => {
-    if (isFull(draft)) {
-      onError(`La build admite como máximo ${MAX_BUILD_ITEMS} recomendaciones. Quita una para agregar otra.`);
-      return false;
-    }
-    onChange(addItem(draft, kind, item, priority));
-    onAnnounce(`${item.name} agregado con prioridad ${priority}`);
-    return true;
-  };
-
-  const changePriority = (item: BuildItem, priority: BuildPriority) => {
-    const next = setItemPriority(draft, kind, item.id, priority);
-    if (next === draft) return;
-    changeKeepingFocus(next);
-    onAnnounce(`${item.name} pasó a prioridad ${priority}, ${placeOf(next, kind, item.id)}`);
-  };
-
-  const move = (item: BuildItem, delta: -1 | 1) => {
-    const next = moveItem(draft, kind, item.id, delta);
-    if (next === draft) return;
-    changeKeepingFocus(next);
-    onAnnounce(`${item.name}, ${placeOf(next, kind, item.id)}`);
-  };
-
-  const remove = (item: BuildItem) => {
-    const neighbor = nextFocusId(
-      items.map((current) => current.id),
-      item.id,
-    );
-    flushSync(() => onChange(removeItem(draft, kind, item.id)));
-    const row =
-      neighbor === null
-        ? null
-        : listRef.current?.querySelector<HTMLButtonElement>(`[data-build-item="${neighbor}"] button`);
-    (row ?? toggleRef.current)?.focus();
-    onAnnounce(`${item.name} quitado`);
-  };
-
-  const toggle = () => {
-    flushSync(() => setOpen(!open));
-    if (!open) searchRef.current?.focus();
-  };
-
-  return (
-    <section aria-labelledby={`${id}-titulo`} className="min-w-0">
-      <h2
-        id={`${id}-titulo`}
-        className="mb-4 font-display text-[1.35rem] leading-[1.1] font-semibold tracking-[-0.02em]"
-      >
-        {title} <span className="font-mono text-sm text-mute tabular-nums">{items.length}</span>
-      </h2>
-      {items.length > 0 ? (
-        <ul ref={listRef} className="mb-4">
-          {items.map((item) => (
-            <BuildRow
-              key={item.id}
-              item={item}
-              canMoveUp={canMove(draft, kind, item.id, -1)}
-              canMoveDown={canMove(draft, kind, item.id, 1)}
-              onPriority={(priority) => changePriority(item, priority)}
-              onMove={(delta) => move(item, delta)}
-              onNote={(note) => onChange(setItemNote(draft, kind, item.id, note))}
-              onRemove={() => remove(item)}
-            />
-          ))}
-        </ul>
-      ) : (
-        <p className="mb-4 border border-dashed border-line-strong px-5 py-7 text-center text-mute">
-          Sin {noun}.
-        </p>
-      )}
-      <button
-        ref={toggleRef}
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? `${id}-catalogo` : undefined}
-        onClick={toggle}
-        className={PANEL_BUTTON}
-      >
-        {open ? "Cerrar buscador" : "Agregar"}
-        <span className="sr-only">{open ? ` de ${noun}` : ` ${noun}`}</span>
-      </button>
-      {open && (
-        <BuildPicker
-          id={`${id}-catalogo`}
-          noun={noun}
-          items={catalog}
-          added={added}
-          path={path}
-          searchRef={searchRef}
-          onAdd={add}
-          onAnnounce={onAnnounce}
-        />
-      )}
-    </section>
-  );
-}
+const DEFAULT_PRIORITIES: Record<BuildKind, BuildPriority> = { light_cone: "S", relic_set: "S", planar: "S" };
 
 interface BuildEditorProps {
   characterId: number;
@@ -204,7 +64,25 @@ export function BuildEditor({
   initial,
   version,
 }: BuildEditorProps) {
-  const { draft, update, showError, bar, clear } = usePublishDraft<BuildDraft>({
+  // Lo que vive en el editor y no es parte del borrador: lo marcado sin agregar, la prioridad por defecto
+  // de lo próximo que se marque y lo que se puede deshacer. Vaciar o descartar lo suelta todo (y, con
+  // `epoch`, vuelve a armar las listas para que no queden selecciones de lo que ya no está).
+  const [rawMarks, setMarks] = useState<Marks>(emptyMarks);
+  const [defaults, setDefaults] = useState(DEFAULT_PRIORITIES);
+  const [undos, setUndos] = useState<Partial<Record<BuildKind, UndoRecord | null>>>({});
+  const [openNotes, setOpenNotes] = useState<Record<BuildKind, number[]>>(NO_OPEN_NOTES);
+  const [epoch, setEpoch] = useState(0);
+  const [warned, setWarned] = useState(false);
+  const resetTransient = useCallback(() => {
+    setMarks(emptyMarks());
+    setUndos({});
+    setOpenNotes(NO_OPEN_NOTES);
+    setWarned(false);
+    setEpoch((current) => current + 1);
+  }, []);
+  const dropUndos = useCallback(() => setUndos({}), []);
+
+  const { draft, update, dirty, showError, clearNotice, bar, clear } = usePublishDraft<BuildDraft>({
     initial,
     version,
     isEmpty: isBuildEmpty,
@@ -213,15 +91,52 @@ export function BuildEditor({
     normalize: normalizeBuild,
     validate: buildError,
     clearConfirm: { title: "¿Borrar la build?", confirmLabel: "Borrar build" },
+    onCleared: resetTransient,
+    onDiscarded: resetTransient,
+    onPublished: dropUndos,
   });
+  // Un ítem que ya entró a la build (p. ej. al descartar) deja de estar marcado.
+  const marks = useMemo(() => pruneMarks(rawMarks, draft), [rawMarks, draft]);
+  const pending = countMarks(marks);
   const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
-  const announce: Announce = (text) =>
-    setAnnouncement((current) => ({ text, count: current.count + 1 }));
+  const announce = (text: string) => setAnnouncement((current) => ({ text, count: current.count + 1 }));
+
+  const changeMarks = (next: Marks) => {
+    setMarks(next);
+    // El aviso de la barra hablaba de las marcas que había: si ya no quedan, deja de valer.
+    if (warned && countMarks(next) === 0) {
+      setWarned(false);
+      clearNotice();
+    }
+  };
+
+  /** Publicar no avanza con ítems marcados sin agregar: se perderían sin que nadie lo note. */
+  const publish = () => {
+    if (pending > 0) {
+      setWarned(true);
+      showError(
+        `Tenés ${pending} ${pending === 1 ? "ítem marcado" : "ítems marcados"} sin agregar. Agregalos a la build o desmarcalos antes de publicar.`,
+      );
+      return;
+    }
+    // Si se rechaza por una nota larga, la fila se abre con su texto a mano para acortarla.
+    const long = dirty ? findLongNote(normalizeBuild(draft)) : null;
+    bar.onPublish();
+    if (!long) return;
+    flushSync(() =>
+      setOpenNotes((current) =>
+        current[long.kind].includes(long.id) ? current : { ...current, [long.kind]: [...current[long.kind], long.id] },
+      ),
+    );
+    document
+      .querySelector<HTMLTextAreaElement>(`section[data-kind="${long.kind}"] [data-build-item="${long.id}"] textarea`)
+      ?.focus();
+  };
 
   const toggleStat = (slot: MainStatSlot, type: string, name: string) => {
     const next = toggleMainStat(draft, slot, type);
     if (next === draft) {
-      announce(`Ya hay ${MAX_MAIN_STATS_PER_SLOT} elegidas. Quita una para agregar ${name}.`);
+      announce(`Ya hay ${MAX_MAIN_STATS_PER_SLOT} elegidas. Quitá una para agregar ${name}.`);
       return;
     }
     update(next);
@@ -236,16 +151,24 @@ export function BuildEditor({
         <span key={announcement.count}>{announcement.text}</span>
       </p>
       <div className="grid grid-cols-1 gap-12">
-        {SECTIONS.map(({ kind, title, noun }) => (
+        {SECTIONS.map(({ kind, title, nouns }) => (
           <BuildList
-            key={kind}
+            key={`${kind}-${epoch}`}
             kind={kind}
             title={title}
-            noun={noun}
+            nouns={nouns}
             draft={draft}
             catalog={catalog[kind]}
             path={kind === "light_cone" && path ? path : undefined}
+            marks={marks}
+            defaultPriority={defaults[kind]}
+            undo={undos[kind] ?? null}
+            openNotes={openNotes[kind]}
+            onOpenNotes={(ids) => setOpenNotes((current) => ({ ...current, [kind]: ids }))}
             onChange={update}
+            onMarks={changeMarks}
+            onDefaultPriority={(priority) => setDefaults((current) => ({ ...current, [kind]: priority }))}
+            onUndo={(record) => setUndos((current) => ({ ...current, [kind]: record }))}
             onError={showError}
             onAnnounce={announce}
           />
@@ -253,7 +176,11 @@ export function BuildEditor({
         <MainStatPicker slots={mainStatOptions} selected={draft.mainStats} onToggle={toggleStat} />
       </div>
       <ClearDraftButton label="Vaciar build" {...clear} />
-      <PublishBar {...bar} />
+      <PublishBar
+        {...bar}
+        onPublish={publish}
+        detail={`${countItems(draft)} de ${MAX_BUILD_ITEMS} recomendaciones`}
+      />
     </>
   );
 }

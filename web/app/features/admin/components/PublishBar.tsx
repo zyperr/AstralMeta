@@ -29,7 +29,7 @@ export interface PublishBarProps {
 const ROW =
   "mx-auto flex w-full max-w-[1240px] flex-wrap items-center gap-x-3.5 gap-y-2.5 px-4 max-[701px]:gap-x-2.5 max-[701px]:gap-y-2";
 
-/** Barra fija de los editores. `children` son acciones sobre lo elegido y se muestran arriba. */
+/** Barra fija de los editores. `children` son acciones sobre lo elegido y se muestran arriba; `detail` acompaña al estado. */
 export function PublishBar({
   patch,
   patchInvalid,
@@ -45,8 +45,9 @@ export function PublishBar({
   onDiscard,
   onReload,
   onCloseConfirm,
+  detail,
   children,
-}: PublishBarProps & { children?: ReactNode }) {
+}: PublishBarProps & { detail?: string; children?: ReactNode }) {
   const noticeId = useId();
   const hasSlot = Boolean(children);
 
@@ -100,6 +101,7 @@ export function PublishBar({
         <div className={`contents ${hasSlot ? "max-[701px]:hidden" : ""}`}>
           <p className="min-w-0 flex-[1_1_180px] text-[15px] text-mute max-[701px]:order-first max-[701px]:basis-full max-[701px]:text-sm">
             {dirty ? <b className="font-semibold text-ivory">{status}</b> : status}
+            {detail && ` · ${detail}`}
           </p>
           <label className="flex items-center gap-2.5">
             <span className="max-[701px]:text-sm">Parche</span>

@@ -10,8 +10,11 @@ interface ModalDialogProps {
   role?: "dialog" | "alertdialog";
   labelledBy: string;
   describedBy?: string;
-  /** `center`: tarjeta centrada. `sheet`: hoja que sale desde abajo. */
-  variant: "center" | "sheet";
+  /**
+   * `center`: tarjeta centrada. `sheet`: hoja que sale desde abajo. `wide`: ventana grande de tamaño fijo
+   * (alto completo y sin bordes en móvil), para un diálogo que no debe cambiar de tamaño mientras se usa.
+   */
+  variant: "center" | "sheet" | "wide";
   /** Elemento que recibe el foco al abrir; por defecto el primero del diálogo. */
   initialFocusRef?: RefObject<HTMLElement | null>;
   /**
@@ -30,6 +33,8 @@ const VARIANT: Record<ModalDialogProps["variant"], string> = {
   // 65 % del alto de la pantalla (L17): proporcional, no fija. Va pegada abajo y sin márgenes.
   sheet:
     "sheet-in m-0 mt-auto h-[65dvh] max-h-none w-full max-w-none border-t border-brass bg-hull shadow-[0_-14px_24px_rgb(10_12_26/0.7)]",
+  // Alto completo en móvil; desde 701 px, una ventana centrada de 1120 × 760 px como máximo.
+  wide: "m-0 h-dvh max-h-none w-full max-w-none overflow-hidden overscroll-contain border-0 bg-hull min-[701px]:m-auto min-[701px]:h-[min(760px,calc(100dvh-48px))] min-[701px]:w-[min(1120px,calc(100vw-48px))] min-[701px]:border min-[701px]:border-line-strong",
 };
 
 /**
@@ -95,7 +100,7 @@ export function ModalDialog({
         pressedOnBackdrop.current = false;
       }}
       className={`${VARIANT[variant]} p-0 text-ivory backdrop:bg-void/70 ${
-        variant === "sheet" ? "open:flex open:flex-col" : ""
+        variant === "center" ? "" : "open:flex open:flex-col"
       } ${className}`}
     >
       {children}
