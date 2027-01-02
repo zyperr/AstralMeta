@@ -2,8 +2,9 @@
 
 import { useId, useState } from "react";
 import { FOCUS_RING } from "../../../core/utils/ui";
-import { parseLevelText, stepLevel } from "../utils/level-field";
+import { parseLevelText, stepLevelTo } from "../utils/level-field";
 import { MinusIcon, PlusIcon } from "./GameIcons";
+import { StepButton } from "./StepButton";
 
 interface LevelFieldProps {
   label: string;
@@ -17,12 +18,11 @@ interface LevelFieldProps {
   hint?: string;
 }
 
-const STEP_BUTTON = `grid size-12 shrink-0 place-items-center rounded-xs border border-line-strong text-ivory transition-colors hover:border-brass hover:text-brass aria-disabled:cursor-default aria-disabled:text-faint aria-disabled:hover:border-line-strong aria-disabled:hover:text-faint ${FOCUS_RING}`;
-
 /**
  * Campo de nivel entre − y + (L12). Se escribe el número y se aplica con Enter o al salir, nunca a medio
  * escribir; fuera de rango se ajusta; vacío vuelve al valor anterior; tocar + o − parte de lo escrito; cada
- * toque selecciona todo el número. Botones de 48 px.
+ * toque selecciona todo el número. Botones de 48 px (`StepButton`): mantener apretado repite y frena en los límites,
+ * sin menú del navegador.
  */
 export function LevelField({ label, value, min, max, prefix = "", onCommit, hint }: LevelFieldProps) {
   const id = useId();
@@ -36,10 +36,13 @@ export function LevelField({ label, value, min, max, prefix = "", onCommit, hint
     setTyped(null);
     if (parsed !== null && parsed !== value) onCommit(parsed);
   };
-  const step = (delta: number) => {
-    const next = stepLevel(text, value, delta, min, max);
+  // Un paso desde lo escrito (o el valor); dice si se aplicó, así mantener apretado frena en el mínimo y el máximo.
+  const step = (delta: number): boolean => {
+    const next = stepLevelTo(text, value, delta, min, max);
     setTyped(null);
-    if (next !== value) onCommit(next);
+    if (next === null) return false;
+    onCommit(next);
+    return true;
   };
 
   return (
@@ -48,15 +51,9 @@ export function LevelField({ label, value, min, max, prefix = "", onCommit, hint
         {label}
       </label>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label={`Bajar ${label.toLowerCase()}`}
-          aria-disabled={value <= min && !pending}
-          onClick={() => step(-1)}
-          className={STEP_BUTTON}
-        >
+        <StepButton label={`Bajar ${label.toLowerCase()}`} disabled={value <= min && !pending} step={() => step(-1)}>
           <MinusIcon />
-        </button>
+        </StepButton>
         <div className="relative flex-1">
           {prefix && (
             <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-lg text-mute">
@@ -87,15 +84,9 @@ export function LevelField({ label, value, min, max, prefix = "", onCommit, hint
             className={`min-h-12 w-full rounded-xs border border-line-strong bg-void text-center font-mono text-xl font-semibold text-brass hover:border-brass ${FOCUS_RING} ${prefix ? "pl-6" : ""}`}
           />
         </div>
-        <button
-          type="button"
-          aria-label={`Subir ${label.toLowerCase()}`}
-          aria-disabled={value >= max && !pending}
-          onClick={() => step(1)}
-          className={STEP_BUTTON}
-        >
+        <StepButton label={`Subir ${label.toLowerCase()}`} disabled={value >= max && !pending} step={() => step(1)}>
           <PlusIcon />
-        </button>
+        </StepButton>
       </div>
       {hint && (
         <p id={`${id}-hint`} className="text-sm leading-normal text-mute">

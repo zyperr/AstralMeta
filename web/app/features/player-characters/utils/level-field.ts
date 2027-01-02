@@ -15,3 +15,9 @@ export function stepLevel(text: string, current: number, delta: number, min: num
   const base = parseLevelText(text, min, max) ?? current;
   return Math.min(max, Math.max(min, base + delta));
 }
+
+/** Como `stepLevel`, pero null si el toque no cambia nada (ya está en el mínimo o el máximo): frena la repetición al mantener apretado. */
+export function stepLevelTo(text: string, current: number, delta: number, min: number, max: number): number | null {
+  const next = stepLevel(text, current, delta, min, max);
+  return next === current ? null : next;
+}

@@ -10,6 +10,7 @@ import { InfoIcon, WarnIcon } from "../../../core/components/StatusIcons";
 import { GuardedLink, useLeaveGuard, useUnsavedChanges } from "../../../core/components/UnsavedChanges";
 import { useMediaQuery } from "../../../core/hooks/useMediaQuery";
 import { ELEMENTS, PATHS, type RelicSlot } from "../../../core/utils/game.meta";
+import { SECONDARY_BUTTON } from "../../../core/utils/form-ui";
 import type { LeaveCopies, LeaveCopy } from "../../../core/utils/leave-guard";
 import { ROUTES } from "../../../core/utils/routes";
 import { FOCUS_RING } from "../../../core/utils/ui";
@@ -17,18 +18,19 @@ import { saveCharacterAction } from "../actions/save-character.action";
 import type { CharacterDraft, DraftAction, DraftContext, EditorCatalog, EditorCone, EditorState, RelicCatalog } from "../interfaces/character-editor.interface";
 import type { PlayerCharacter } from "../interfaces/player-character.interface";
 import { checkBuild, isEnhancedNode, versionNodes } from "../utils/build-rules";
-import { draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, reduceDraft, toDraft, toDraftRelic, toPutBody } from "../utils/character-draft";
+import { copyRelicSet, draftBlockers, draftDefaultVariant, initialDraft, isDraftDirty, pendingTrim, type RelicSetCopyPlan, reduceDraft, toDraft, toDraftRelic, toPutBody } from "../utils/character-draft";
 import { type EditorIssue, toIssues } from "../utils/editor-issues";
 import { editorHeading, expectedVersion, pickRecommendedCone, recommendationNote, slotStatus, toEditorView } from "../utils/editor-view";
 import { checkRelics, RELIC_SLOTS, recommendedRelics } from "../utils/relic-rules";
 import { useRefreshWhileMounted } from "../hooks/useRefreshWhileMounted";
 import { EDITOR_SLOT_TITLE, type EditorSlotId, editorSlotSummary, neighborEditorSlot, type SlotId } from "../utils/slots";
-import { ArrowIcon, PenIcon, PlusIcon } from "./GameIcons";
+import { ArrowIcon, CopyIcon, PenIcon, PlusIcon } from "./GameIcons";
 import { DESKTOP, LEFT, Portrait, RIGHT, SlotButton, SlotPanel, STRIP } from "./CharacterStage";
 import { ConeEditor, EidolonEditor, LevelPanel, TraceEditor } from "./EditorPanels";
 import { EnkaCredit } from "./EnkaCredit";
 import { SaveBar, SaveButton, SaveFooter, type SaveStatus, SheetNotices } from "./SaveBar";
 import { type CopySource, RelicEditor } from "./RelicEditor";
+import { copyNotice, CopySetDialog, type SetSource } from "./RelicSetCopy";
 import { SourceTag } from "./SourceTag";
 
 /** El aviso al salir con cambios dice "guardar", no "publicar" como el del panel de administración. */
@@ -55,7 +57,8 @@ const RELOAD_COPY: LeaveCopy = {
   cancelLabel: "Seguir editando",
 };
 
-type Action = DraftAction | { type: "reset"; to: CharacterDraft };
+/** `reset` vuelve a un borrador; `set-state` pone un estado entero (copiar el set y deshacerlo: un solo cambio). */
+type Action = DraftAction | { type: "reset"; to: CharacterDraft } | { type: "set-state"; to: EditorState };
 
 interface CharacterEditorProps {
   catalog: EditorCatalog;
@@ -100,7 +103,7 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
 
   const reducer = useCallback(
     (state: EditorState, action: Action): EditorState =>
-      action.type === "reset" ? { draft: action.to, trimmed: [] } : reduceDraft(state, action, ctx),
+      action.type === "reset" ? { draft: action.to, trimmed: [] } : action.type === "set-state" ? action.to : reduceDraft(state, action, ctx),
     [ctx],
   );
   const [state, dispatch] = useReducer(reducer, undefined, (): EditorState => ({
@@ -126,6 +129,11 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
   const { confirmLeave, allowUnload } = useLeaveGuard();
   // Tras guardar, la lista y la vista de solo lectura no pueden mostrar lo de antes al volver (JD-A-001).
   const { refresh } = useRefreshWhileMounted();
+  // Copiar el set de otro personaje (S5): el diálogo, su aviso y el estado anterior para deshacer.
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [copyKey, setCopyKey] = useState(0);
+  const [copyNote, setCopyNote] = useState<{ text: string; undo: EditorState } | null>(null);
+  const copyButtonRef = useRef<HTMLButtonElement>(null);
   const [serverIssues, setServerIssues] = useState<EditorIssue[]>([]);
   const [folded, setFolded] = useState(false);
   const focusRequest = useRef<"issues" | "saved" | "error" | null>(null);
@@ -158,6 +166,13 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
     }
     return bySlot;
   }, [savedCharacters, characterId]);
+  const setSources = useMemo<SetSource[]>(
+    () =>
+      savedCharacters
+        .filter((other) => other.id !== characterId && other.relics.length > 0)
+        .map((other) => ({ characterId: other.id, name: other.name ?? `Personaje ${other.id}`, icon: other.icon, relics: other.relics })),
+    [savedCharacters, characterId],
+  );
   const nodes = useMemo(() => versionNodes(catalog.traces, characterId, draft.enhancedId !== null), [catalog.traces, characterId, draft.enhancedId]);
 
   const localProblems = checkBuild({
@@ -193,8 +208,28 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
     setServerIssues([]);
     setSaveError(null);
     setSaved((current) => (current.justSaved ? { ...current, justSaved: false } : current));
+    // Editar algo más vuelve lo anterior irreversible con "Deshacer": se quita.
+    setCopyNote(null);
     dispatch(action);
   }, []);
+
+  // Copiar el set de otro personaje: un solo cambio del borrador, que "Deshacer" revierte entero. Nada se guarda.
+  const applyCopy = (source: SetSource, plan: RelicSetCopyPlan) => {
+    const { state: next } = copyRelicSet(state, source.relics.map(toDraftRelic), relicCatalog);
+    setServerIssues([]);
+    setSaveError(null);
+    setSaved((current) => (current.justSaved ? { ...current, justSaved: false } : current));
+    dispatch({ type: "set-state", to: next });
+    setCopyNote({ text: copyNotice(source.name, plan), undo: state });
+  };
+  const undoCopy = () => {
+    if (!copyNote) return;
+    setServerIssues([]);
+    setSaveError(null);
+    dispatch({ type: "set-state", to: copyNote.undo });
+    setCopyNote(null);
+    copyButtonRef.current?.focus();
+  };
 
   // El foco vuelve a la ranura que quedó abierta (con las flechas puede ser otra que la que se tocó).
   useEffect(() => {
@@ -242,6 +277,8 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
     if (result.ok) {
       setSaved({ draft: sent, stored: result.data, justSaved: true });
       setServerIssues([]);
+      // El aviso de la copia dice que todavía no se guardó nada: ya no vale.
+      setCopyNote(null);
       requestFocus("saved");
       // Desde el cliente y solo si sigue en el editor: un refresh de la Server Action mientras se navega corta
       // el stream y muestra error.tsx. Invalida también lo que el navegador guardó para "atrás".
@@ -450,7 +487,7 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
               <p className="mt-5 flex items-start gap-2.5 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
                 <InfoIcon className="mt-0.5 size-4 shrink-0 text-brass" />
                 <span>
-                  Este personaje viene de Enka. Al guardarlo pasa a ser <b className="font-semibold">a mano</b>: la próxima sincronización no lo pisa y te pregunta si hay diferencias.
+                  Este personaje viene de Enka. Al guardarlo pasa a ser <b className="font-semibold">a mano</b>, pero la próxima sincronización lo vuelve a reemplazar con lo de Enka si sigue en tu vitrina.
                 </span>
               </p>
             )}
@@ -463,6 +500,46 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
             <div className="mt-3.5 grid grid-cols-3 gap-2.5 md:mx-auto md:max-w-[22rem] md:gap-4">{EDITOR_STRIP.map(slot)}</div>
 
             <div className="mt-5 flex flex-col gap-3">
+              <button
+                ref={copyButtonRef}
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={copyOpen}
+                aria-disabled={setSources.length === 0 || undefined}
+                aria-describedby={setSources.length === 0 ? `${titleId}-copy-none` : undefined}
+                onClick={() => {
+                  if (setSources.length === 0) return;
+                  setCopyKey((n) => n + 1);
+                  setCopyOpen(true);
+                }}
+                className={`${SECONDARY_BUTTON} aria-disabled:cursor-default aria-disabled:border-line aria-disabled:text-faint aria-disabled:hover:border-line aria-disabled:hover:text-faint`}
+              >
+                <CopyIcon className="size-4" />
+                Copiar el set de otro personaje
+              </button>
+              {setSources.length === 0 && (
+                <p id={`${titleId}-copy-none`} className="text-sm leading-normal text-mute">
+                  Ninguno de tus otros personajes guardados tiene reliquias para copiar.
+                </p>
+              )}
+              {/* Debajo del botón y siempre montado: el aviso no mueve lo que se toca y se anuncia solo. */}
+              <div role="status">
+                {copyNote && (
+                  <p className="flex flex-col items-start gap-1 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
+                    <span className="flex items-start gap-2.5">
+                      <InfoIcon className="mt-0.5 size-4 shrink-0 text-brass" />
+                      <span>{copyNote.text}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={undoCopy}
+                      className={`inline-flex min-h-12 items-center font-semibold text-brass underline underline-offset-3 hover:text-ivory ${FOCUS_RING}`}
+                    >
+                      Deshacer la copia
+                    </button>
+                  </p>
+                )}
+              </div>
               {startedEmpty && (
                 <p className="flex items-start gap-2.5 border-l-2 border-brass bg-hull-2 px-3 py-2.5 text-sm leading-normal text-ivory">
                   <InfoIcon className="mt-0.5 size-4 shrink-0 text-brass" />
@@ -533,6 +610,17 @@ export function CharacterEditor({ catalog, cones, relicCatalog, stored, savedCha
         issuesRef={issuesRef}
         savedRef={savedRef}
         errorRef={errorRef}
+      />
+
+      <CopySetDialog
+        key={copyKey}
+        open={copyOpen}
+        sources={setSources}
+        draft={draft}
+        catalog={relicCatalog}
+        restoreFocusRef={copyButtonRef}
+        onApply={applyCopy}
+        onClose={() => setCopyOpen(false)}
       />
 
       <ModalDialog open={!desktop && open !== null} variant="sheet" labelledBy={titleId} restoreFocusRef={restoreRef} onClose={close}>

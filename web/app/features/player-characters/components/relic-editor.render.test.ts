@@ -87,10 +87,23 @@ describe("reliquia: pieza cargada (Diseño T10, fila Reliquia)", () => {
     expect(out).toContain("size-12");
   });
 
+  it("- y + no abren el menú del navegador ni seleccionan texto, con el ícono sin recibir el toque (L53)", () => {
+    const steps = out.match(/<button[^>]*aria-label="(?:Bajar|Subir) Prob\. CRIT[^>]*>/g)!;
+    expect(steps).toHaveLength(2);
+    for (const button of steps) {
+      expect(button).toContain("select-none");
+      expect(button).toContain("[-webkit-touch-callout:none]");
+      expect(button).toContain("touch-manipulation");
+    }
+    expect(out).toMatch(/aria-label="Subir Prob\. CRIT[^>]*><span[^>]*pointer-events-none[^>]*><svg/);
+  });
+
   it("el valor es un spinbutton con teclado: Re Pág / Av Pág saltan una mejora y las flechas un valor (L50)", () => {
     expect(out).toContain('role="spinbutton"');
     expect(out).toContain('tabindex="0"');
     expect(out).toContain('aria-valuetext="8,4\u00a0%"');
+    // La posición sigue el orden de - y + (L53): valor 0 = 1 aparición sin pasos, y sube con cada +.
+    expect(out).toMatch(/aria-valuenow="\d+" aria-valuemin="0" aria-valuemax="\d+"/);
     expect(out).toContain('aria-label="Valor de Prob. CRIT"');
     expect(out).toContain("Mantené apretado - o + para repetir");
     expect(out).toContain("Av Pág");

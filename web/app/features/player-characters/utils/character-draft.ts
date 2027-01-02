@@ -374,3 +374,43 @@ export const isDraftDirty = (draft: CharacterDraft, saved: CharacterDraft): bool
 export function draftBlockers(draft: CharacterDraft, catalog: RelicCatalog): BuildProblem[] {
   return draft.relics.flatMap((relic) => (pieceOf(catalog, relic.id) ? [] : [unknownPieceProblem(relic.slot, relic.id)]));
 }
+
+/** Qué hizo (o haría) copiar el set de otro personaje, ranura por ranura (S5). */
+export interface RelicSetCopyPlan {
+  /** Piezas que se copian (distintas de lo que ya hay). */
+  copied: RelicSlot[];
+  /** De esas, las que pisan una pieza ya puesta: se avisan antes. */
+  replaced: RelicSlot[];
+  /** De esas, las que llenan una ranura vacía. */
+  added: RelicSlot[];
+  /** Ranuras del otro que no se pueden usar (pieza fuera del catálogo). */
+  unusable: RelicSlot[];
+  /** Ranuras que quedan como estaban. */
+  kept: RelicSlot[];
+}
+
+const sameRelicPiece = (a: DraftRelic | undefined, b: DraftRelic) => a !== undefined && JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Copia al borrador todas las piezas de otro personaje (S5), reutilizando `copyRelic` por ranura: copias
+ * independientes y solo si la pieza está en el catálogo. Las ranuras que el otro no tiene quedan como estaban.
+ * Es un solo cambio del borrador; nada se guarda hasta "Guardar". Sin nada que copiar devuelve el mismo estado.
+ */
+export function copyRelicSet(state: EditorState, source: readonly DraftRelic[], catalog: RelicCatalog): { state: EditorState; plan: RelicSetCopyPlan } {
+  const plan: RelicSetCopyPlan = { copied: [], replaced: [], added: [], unusable: [], kept: [] };
+  let next = state;
+  for (const slot of RELIC_SLOTS) {
+    const from = source.find((r) => r.slot === slot);
+    const current = state.draft.relics.find((r) => r.slot === slot);
+    const copy = from ? copyRelic(catalog, slot, from) : null;
+    if (from && !copy) plan.unusable.push(slot);
+    if (!copy || sameRelicPiece(current, copy)) {
+      plan.kept.push(slot);
+      continue;
+    }
+    plan.copied.push(slot);
+    (current ? plan.replaced : plan.added).push(slot);
+    next = putRelic(next, slot, copy, null);
+  }
+  return { state: next, plan };
+}

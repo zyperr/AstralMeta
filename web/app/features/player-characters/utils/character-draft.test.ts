@@ -9,6 +9,7 @@ import {
   draftBlockers,
   draftDefaultVariant,
   initialDraft,
+  copyRelicSet,
   isDraftDirty,
   pendingTrim,
   reduceDraft,
@@ -433,5 +434,63 @@ describe("reliquias: build recomendada, set, rareza, nivel y substats (T10b)", (
     const edited = relicRun(s, { type: "relic-sub-step", slot: "BODY", index: 0, delta: 1 });
     expect(toPutBody(edited.draft).reliquias).toEqual([{ ranura: "BODY", id: 61083, nivel: 15, principal: 5, substats: [{ afijoId: 8, cantidad: 1, mejoras: 1 }] }]);
     expect(isDraftDirty(edited.draft, s.draft)).toBe(true);
+  });
+});
+
+describe("copiar el set completo de otro personaje (S5, Diseño T13)", () => {
+  const piece = (slot: DraftRelic["slot"], id: number, main: number, subs: DraftRelic["subs"] = []): DraftRelic => ({ slot, id, level: 15, main, subs });
+  const source: DraftRelic[] = [
+    piece("HEAD", 61081, 1, [{ affixId: 8, count: 2, steps: 1 }]),
+    piece("BODY", 61083, 4, [{ affixId: 9, count: 1, steps: 0 }]),
+    piece("NECK", 63095, 1),
+  ];
+  const mine: DraftRelic[] = [piece("HEAD", 61081, 1), piece("HAND", 61082, 1), piece("BODY", 61013, 5)];
+  const start = (): EditorState => ({ ...state({ relics: mine }), relicTrims: { BODY: { rarity: 4, level: null, subs: 1, upgrades: 0, main: false } } });
+
+  it("copia todas las piezas que el otro tiene y deja como estaban las ranuras que no tiene", () => {
+    const { state: next, plan } = copyRelicSet(start(), source, RELIC_CATALOG);
+    expect(next.draft.relics.map((r) => [r.slot, r.id])).toEqual([["HEAD", 61081], ["HAND", 61082], ["BODY", 61083], ["NECK", 63095]]);
+    expect(next.draft.relics.find((r) => r.slot === "HAND")).toBe(mine[1]);
+    expect(next.draft.relics.find((r) => r.slot === "BODY")?.subs).toEqual([{ affixId: 9, count: 1, steps: 0 }]);
+    expect(plan.copied).toEqual(["HEAD", "BODY", "NECK"]);
+    expect(plan.kept).toEqual(["HAND", "FOOT", "OBJECT"].filter((slot) => !plan.copied.includes(slot as never)));
+  });
+
+  it("son copias independientes: cambiar el borrador no toca al otro personaje", () => {
+    const { state: next } = copyRelicSet(start(), source, RELIC_CATALOG);
+    const head = next.draft.relics.find((r) => r.slot === "HEAD")!;
+    expect(head).not.toBe(source[0]);
+    expect(head.subs[0]).not.toBe(source[0].subs[0]);
+  });
+
+  it("dice cuáles piezas ya puestas se reemplazan (las iguales no cuentan) y cuáles ranuras estaban vacías", () => {
+    const { plan } = copyRelicSet(start(), source, RELIC_CATALOG);
+    // HEAD: mismo id, nivel y principal pero con substats distintos: se reemplaza. BODY: otra pieza. NECK: estaba vacía.
+    expect(plan.replaced).toEqual(["HEAD", "BODY"]);
+    expect(plan.added).toEqual(["NECK"]);
+    const same = copyRelicSet(state({ relics: [source[0]] }), [source[0]], RELIC_CATALOG);
+    expect(same.plan.replaced).toEqual([]);
+    expect(same.plan.copied).toEqual([]);
+    expect(same.state.draft.relics).toEqual([source[0]]);
+  });
+
+  it("es un solo cambio del borrador: limpia el aviso de rareza de lo copiado y conserva el de lo demás", () => {
+    const { state: next } = copyRelicSet({ ...start(), relicTrims: { BODY: { rarity: 4, level: null, subs: 1, upgrades: 0, main: false }, HAND: { rarity: 4, level: null, subs: 1, upgrades: 0, main: false } } }, source, RELIC_CATALOG);
+    expect(next.relicTrims).toEqual({ HAND: { rarity: 4, level: null, subs: 1, upgrades: 0, main: false } });
+  });
+
+  it("una pieza que el catálogo no tiene no se copia: se avisa y se deja la que estaba", () => {
+    const { state: next, plan } = copyRelicSet(start(), [piece("HEAD", 999999, 1), source[1]], RELIC_CATALOG);
+    expect(plan.unusable).toEqual(["HEAD"]);
+    expect(plan.copied).toEqual(["BODY"]);
+    expect(next.draft.relics.find((r) => r.slot === "HEAD")).toBe(mine[0]);
+  });
+
+  it("sin nada que copiar devuelve el mismo estado, y lo copiado va al cuerpo del PUT y cuenta como cambio", () => {
+    const s = start();
+    expect(copyRelicSet(s, [], RELIC_CATALOG).state).toBe(s);
+    const { state: next } = copyRelicSet(s, source, RELIC_CATALOG);
+    expect(isDraftDirty(next.draft, s.draft)).toBe(true);
+    expect(toPutBody(next.draft).reliquias.map((r) => r.ranura)).toEqual(["HEAD", "HAND", "BODY", "NECK"]);
   });
 });

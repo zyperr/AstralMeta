@@ -49,3 +49,50 @@ export function createHoldRepeat({ step, delay = HOLD_DELAY_MS, interval = HOLD_
     },
   };
 }
+
+/** Lo que se sigue frenando después de soltar: el navegador manda el menú contextual al soltar o al cancelar el toque. */
+export const HOLD_GUARD_GRACE_MS = 700;
+
+export interface HoldGuard {
+  start: () => void;
+  end: () => void;
+  dispose: () => void;
+}
+
+const GUARDED_EVENTS = ["contextmenu", "selectstart"] as const;
+
+/**
+ * Mientras un - o + está apretado (y un rato después de soltarlo), frena en toda la página el menú contextual y el
+ * inicio de selección de texto (L53). El `onContextMenu` del botón solo alcanza si el evento cae en ese botón: un
+ * toque largo puede mandarlo a otro elemento, a un texto vecino que el navegador selecciona o llegar después de
+ * soltar. En captura y sobre `document`, no depende de dónde caiga.
+ */
+export function createHoldGuard(target: EventTarget): HoldGuard {
+  let attached = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const stop = (event: Event) => event.preventDefault();
+
+  const detach = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    if (!attached) return;
+    attached = false;
+    for (const type of GUARDED_EVENTS) target.removeEventListener(type, stop, { capture: true });
+  };
+
+  return {
+    start() {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      if (attached) return;
+      attached = true;
+      for (const type of GUARDED_EVENTS) target.addEventListener(type, stop, { capture: true });
+    },
+    end() {
+      if (!attached) return;
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(detach, HOLD_GUARD_GRACE_MS);
+    },
+    dispose: detach,
+  };
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { SegmentedControl } from "../../../core/components/SegmentedControl";
 import { Stars } from "../../../core/components/Stars";
 import { OkIcon, WarnIcon } from "../../../core/components/StatusIcons";
@@ -27,16 +27,16 @@ import {
   stripBase,
   subOptions,
   subRoom,
-  subValues,
+  subPosition,
   subValue,
   upgradeBudget,
 } from "../utils/relic-rules";
-import { createHoldRepeat, type HoldRepeat } from "../utils/hold-repeat";
 import { formatStatValue } from "../utils/stat-format";
 import { CatalogImage } from "./CatalogImage";
 import { Hint, NO_DATA, Note, NOTE_SLOT, ROW_BUTTON } from "./EditorPanels";
 import { ArrowIcon, CopyIcon, MinusIcon, PlusIcon } from "./GameIcons";
 import { LevelField } from "./LevelField";
+import { StepButton } from "./StepButton";
 import { RelicPanel } from "./SlotPanels";
 
 /** Una pieza de otro personaje guardado, para copiarla (R41). */
@@ -65,7 +65,6 @@ interface RelicEditorProps {
   dispatch: (action: DraftAction) => void;
 }
 
-const STEP_BUTTON = `grid size-12 shrink-0 place-items-center rounded-xs border border-line-strong text-ivory transition-colors hover:border-brass hover:text-brass aria-disabled:cursor-default aria-disabled:text-faint aria-disabled:hover:border-line-strong aria-disabled:hover:text-faint ${FOCUS_RING}`;
 const BADGE = "shrink-0 border border-line-strong px-2 py-0.5 text-xs text-brass";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const listOf = (items: string[]) => (items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`);
@@ -306,60 +305,6 @@ interface SubRowProps {
   dispatch: (action: DraftAction) => void;
 }
 
-/** Un botón - o + que repite mientras se mantiene apretado (L50) y aplica un solo paso con un toque. */
-function StepButton({
-  label,
-  disabled,
-  describedBy,
-  step,
-  children,
-}: {
-  label: string;
-  /** Sin margen: `aria-disabled` (no `disabled`) para que el foco no se pierda. */
-  disabled: boolean;
-  describedBy?: string;
-  /** Aplica un paso sobre lo último y dice si se aplicó. */
-  step: () => boolean;
-  children: ReactNode;
-}) {
-  const latest = useRef(step);
-  const hold = useRef<HoldRepeat | null>(null);
-  useEffect(() => {
-    latest.current = step;
-  });
-  // Se arma y se desarma con el botón: al desmontar (por ejemplo al cerrar la hoja con el botón apretado) no
-  // queda ningún temporizador.
-  useEffect(() => {
-    const repeat = createHoldRepeat({ step: () => latest.current() });
-    hold.current = repeat;
-    return () => {
-      repeat.release();
-      hold.current = null;
-    };
-  }, []);
-  const release = () => hold.current?.release();
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-disabled={disabled || undefined}
-      aria-describedby={disabled ? describedBy : undefined}
-      onPointerDown={(event) => {
-        if (event.button === 0) hold.current?.press();
-      }}
-      onPointerUp={release}
-      onPointerLeave={release}
-      onPointerCancel={release}
-      onBlur={release}
-      onContextMenu={(event) => event.preventDefault()}
-      onClick={(event) => hold.current?.click(event.detail)}
-      className={`${STEP_BUTTON} touch-manipulation select-none`}
-    >
-      {children}
-    </button>
-  );
-}
-
 /** Un substat: el stat (se toca para cambiarlo), su valor entre - y + y "Mejoras" de 0 a 5 (R39, L24, L50). */
 function SubRow({ relic, index, catalog, reasonId, onPick, dispatch }: SubRowProps) {
   const sub = relic.subs[index];
@@ -380,12 +325,11 @@ function SubRow({ relic, index, catalog, reasonId, onPick, dispatch }: SubRowPro
   }
   const label = affixLabel(affix);
   const room = subRoom(piece.rarity, relic.level, relic.subs, index);
-  const values = subValues(affix);
   const current = subValue(affix, sub.count, sub.steps);
-  const valueIndex = values.findIndex((v) => Math.abs(v.value - current) < 1e-9);
-  const first = valueIndex === 0;
-  const last = valueIndex === values.length - 1;
-  const blockedUp = last || stepSub(sub, affix, 1, room) === sub;
+  // Dónde está en el recorrido de - y + (mismo orden que los botones) y si cada uno tiene adónde ir.
+  const position = subPosition(affix, sub);
+  const first = stepSub(sub, affix, -1, room) === sub;
+  const blockedUp = stepSub(sub, affix, 1, room) === sub;
   const upgrades = Math.min(MAX_UPGRADES, Math.max(0, sub.count - 1));
   const shown = formatStatValue({ property: affix.property, value: current, isPercent: affix.isPercent });
 
@@ -421,9 +365,9 @@ function SubRow({ relic, index, catalog, reasonId, onPick, dispatch }: SubRowPro
           tabIndex={0}
           role="spinbutton"
           aria-label={`Valor de ${label}`}
-          aria-valuenow={valueIndex}
+          aria-valuenow={position.index}
           aria-valuemin={0}
-          aria-valuemax={values.length - 1}
+          aria-valuemax={position.max}
           aria-valuetext={shown ?? undefined}
           onKeyDown={(event) => {
             const keys: Record<string, ["step" | "jump", 1 | -1]> = {

@@ -12,7 +12,7 @@ import type {
 } from "../interfaces/character-editor.interface";
 import type { PlayerRelic, PlayerStat } from "../interfaces/player-character.interface";
 import type { BuildProblem } from "./build-rules";
-import { statLabel } from "./stat-format";
+import { formatStatValue, statLabel } from "./stat-format";
 
 /**
  * Reglas de las reliquias (T10b): espejo de `validarReliquia` en backend/src/playerCharacters/validar-build.ts
@@ -128,18 +128,13 @@ export function subValues(affix: RelicSubAffix): SubValue[] {
   return [...seen.values()].sort((a, b) => a.value - b.value);
 }
 
-/** El índice del valor actual en la lista de valores posibles (el más cercano por debajo si no coincide exacto). */
-function indexOfValue(values: readonly SubValue[], current: number, delta: number): number {
-  const exact = values.findIndex((v) => Math.abs(v.value - current) < 1e-9);
-  if (exact >= 0) return exact;
-  const above = values.findIndex((v) => v.value > current);
-  return (above < 0 ? values.length : above) - (delta > 0 ? 1 : 0);
-}
+/** Lo que se ve de un valor: la misma definición de "distinto" que usa todo el editor (`formatStatValue`). */
+const shownSub = (affix: RelicSubAffix, count: number, steps: number): string | null =>
+  formatStatValue({ property: affix.property, value: subValue(affix, count, steps), isPercent: affix.isPercent });
 
 /**
  * Los valores a los que puede moverse el substat: sin más mejoras que el margen, o que las que ya tiene si se
- * pasa. Se filtran antes de moverse porque los valores de una cantidad y la siguiente se intercalan (Velocidad:
- * 4 apariciones llegan a 10,4 y 5 empiezan en 10): así + alcanza el mayor valor posible y - no suma mejoras.
+ * pasa. Lo usa Re Pág / Av Pág; - y + recorren cantidad por cantidad (`stepSub`).
  */
 function reachableValues(sub: DraftSub, affix: RelicSubAffix, maxUpgrades: number): SubValue[] {
   const maxCount = Math.max(maxUpgrades + 1, sub.count);
@@ -147,14 +142,65 @@ function reachableValues(sub: DraftSub, affix: RelicSubAffix, maxUpgrades: numbe
 }
 
 /**
- * El valor posible siguiente (+1) o anterior (-1); en los bordes queda igual. `maxUpgrades` es el margen del
- * substat (`subRoom`): nunca pasa a un valor con más mejoras que eso (L50). Bajar siempre se puede.
+ * El paso siguiente (+1) o anterior (-1), sin mezclar cantidades (L53): recorre los pasos de la cantidad de
+ * mejoras actual y recién cuando se acaban (o ya no cambia lo que se ve) pasa a la cantidad siguiente o anterior,
+ * al primer valor que se MUESTRA distinto en esa dirección. Nunca + baja la cantidad ni - la sube, ni un toque
+ * aplicado deja el mismo número a la vista. `maxUpgrades` es el margen del substat (`subRoom`): no pasa a una
+ * cantidad con más mejoras que eso (L50); bajar siempre se puede. En los bordes queda igual.
  */
 export function stepSub(sub: DraftSub, affix: RelicSubAffix, delta: 1 | -1, maxUpgrades: number = MAX_UPGRADES): DraftSub {
-  const values = reachableValues(sub, affix, maxUpgrades);
-  const index = indexOfValue(values, subValue(affix, sub.count, sub.steps), delta);
-  const next = values[index + delta];
-  return next ? { ...sub, count: next.count, steps: next.steps } : sub;
+  const current = subValue(affix, sub.count, sub.steps);
+  const shown = shownSub(affix, sub.count, sub.steps);
+  const maxCount = Math.max(maxUpgrades + 1, sub.count);
+  const ahead = (count: number, steps: number) => {
+    const value = subValue(affix, count, steps);
+    return (value - current) * delta > 1e-9 && shownSub(affix, count, steps) !== shown;
+  };
+  // Primero, los pasos de la misma cantidad.
+  for (let steps = sub.steps + delta; steps >= 0 && steps <= affix.stepsPerUpgrade * sub.count; steps += delta) {
+    if (ahead(sub.count, steps)) return { ...sub, steps };
+  }
+  // Después, la cantidad siguiente (o anterior): el primer valor que se ve distinto hacia ese lado.
+  for (let count = sub.count + delta; count >= 1 && count <= maxCount; count += delta) {
+    const last = affix.stepsPerUpgrade * count;
+    for (let i = 0; i <= last; i += 1) {
+      const steps = delta > 0 ? i : last - i;
+      if (ahead(count, steps)) return { ...sub, count, steps };
+    }
+  }
+  return sub;
+}
+
+const PATH = new WeakMap<RelicSubAffix, DraftSub[]>();
+
+/** El recorrido completo con +: de 1 aparición sin pasos hasta el máximo, en el mismo orden que `stepSub`. */
+function subPath(affix: RelicSubAffix): DraftSub[] {
+  let path = PATH.get(affix);
+  if (!path) {
+    let sub: DraftSub = { affixId: affix.affixId, count: 1, steps: 0 };
+    path = [sub];
+    for (let i = 0; i < 1000; i += 1) {
+      const next = stepSub(sub, affix, 1, MAX_UPGRADES);
+      if (next === sub) break;
+      path.push(next);
+      sub = next;
+    }
+    PATH.set(affix, path);
+  }
+  return path;
+}
+
+/**
+ * Dónde está el substat en el recorrido de - y + (para `aria-valuenow` y `aria-valuemax`): sube con cada + y baja
+ * con cada -, en el mismo orden que los botones. Un valor fuera del recorrido queda en el último anterior.
+ */
+export function subPosition(affix: RelicSubAffix, sub: Pick<DraftSub, "count" | "steps">): { index: number; max: number } {
+  const path = subPath(affix);
+  let index = 0;
+  for (let i = 0; i < path.length; i += 1) {
+    if (path[i].count < sub.count || (path[i].count === sub.count && path[i].steps <= sub.steps)) index = i;
+  }
+  return { index, max: path.length - 1 };
 }
 
 /**

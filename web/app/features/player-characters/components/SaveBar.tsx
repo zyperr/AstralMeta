@@ -49,9 +49,13 @@ const STATUS_TAG: Record<SaveStatus, { text: string; tone: string }> = {
 
 const plural = (n: number) => (n === 1 ? "1 cosa" : `${n} cosas`);
 
-/** El botón de guardar: activo siempre, salvo mientras guarda; sin cambios nuevos tras guardar dice "Guardado". */
+/**
+ * El botón de guardar: activo salvo mientras guarda o cuando no hay nada que guardar. Tras guardar dice "Guardado";
+ * sobre algo ya guardado y sin tocar (`clean`, por ejemplo al recargar) dice "Sin cambios". Un personaje nuevo
+ * (`new`) se puede guardar siempre, y un reintento o un problema también dejan el botón activo.
+ */
 export function SaveButton({ status, saving, retry, issues, onSave }: Pick<SaveBarProps, "status" | "saving" | "retry" | "issues" | "onSave">) {
-  const done = status === "saved" && !retry && issues.length === 0;
+  const done = (status === "saved" || status === "clean") && !retry && issues.length === 0;
   return (
     <>
       <button
@@ -64,7 +68,7 @@ export function SaveButton({ status, saving, retry, issues, onSave }: Pick<SaveB
         className={`${PRIMARY_BUTTON} aria-disabled:cursor-default aria-disabled:border-line aria-disabled:bg-hull aria-disabled:text-soft aria-disabled:hover:border-line aria-disabled:hover:bg-hull`}
       >
         {saving ? <Spinner /> : done ? <OkIcon /> : null}
-        {saving ? "Guardando…" : done ? "Guardado" : retry ? "Reintentar guardado" : "Guardar personaje"}
+        {saving ? "Guardando…" : done ? (status === "clean" ? "Sin cambios" : "Guardado") : retry ? "Reintentar guardado" : "Guardar personaje"}
       </button>
       {done && (
         <span id="save-done" className="sr-only">

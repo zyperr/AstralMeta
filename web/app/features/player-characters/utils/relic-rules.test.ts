@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DraftRelic, RecommendedRelics, RelicCatalog } from "../interfaces/character-editor.interface";
 import { AFFIXES_API, RELICS_API, SETS_API } from "./__fixtures__/relic-catalog";
 import { toRelicCatalog } from "./relic-catalog.adapter";
+import { formatStatValue } from "./stat-format";
 import {
   bestPiece,
   changeRelicRarity,
@@ -19,6 +20,7 @@ import {
   stepSub,
   subOptions,
   subRoom,
+  subPosition,
   subValues,
   toRelicView,
   upgradeBudget,
@@ -167,13 +169,14 @@ describe("tope de mejoras de la pieza al recorrer los valores (L50)", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("con el margen justo, + llega hasta el mayor valor de esas mejoras aunque otro con más mejoras quede en el medio", () => {
+  it("con el margen justo, + llega hasta el mayor valor que se ve de esas mejoras aunque otra cantidad quede en el medio", () => {
+    const shown = (affix: (typeof CATALOG.subs)[number], sub: { count: number; steps: number }) =>
+      formatStatValue({ property: affix.property, value: affix.base * sub.count + affix.step * sub.steps, isPercent: affix.isPercent });
     for (const affix of CATALOG.subs) {
       for (let room = 0; room <= 5; room += 1) {
         let sub = { affixId: affix.affixId, count: 1, steps: 0 };
         for (let i = 0; i < 200; i += 1) sub = stepSub(sub, affix, 1, room);
-        const top = affix.base * (room + 1) + affix.step * affix.stepsPerUpgrade * (room + 1);
-        expect(affix.base * sub.count + affix.step * sub.steps).toBeCloseTo(top, 6);
+        expect(shown(affix, sub)).toBe(shown(affix, { count: room + 1, steps: affix.stepsPerUpgrade * (room + 1) }));
       }
     }
   });
@@ -182,6 +185,118 @@ describe("tope de mejoras de la pieza al recorrer los valores (L50)", () => {
     expect(withUpgrades({ affixId: 8, count: 1, steps: 0 }, crit, 5, 2)).toEqual({ affixId: 8, count: 3, steps: 0 });
     expect(withUpgrades({ affixId: 8, count: 4, steps: 0 }, crit, 1, 2).count).toBe(2);
     expect(withUpgrades({ affixId: 8, count: 4, steps: 0 }, crit, 5, 2).count).toBe(4);
+  });
+});
+
+describe("- y + no mezclan las mejoras (L53, Diseño T13)", () => {
+  const atk = CATALOG.subs.find((s) => s.group === 5 && s.property === "AttackDelta")!;
+  const shownOf = (affix: (typeof CATALOG.subs)[number], sub: { count: number; steps: number }) =>
+    formatStatValue({ property: affix.property, value: affix.base * sub.count + affix.step * sub.steps, isPercent: affix.isPercent });
+  const at = (count: number, steps: number) => ({ affixId: atk.affixId, count, steps });
+
+  it("ATQ: de 82 a 84 sigue en la misma cantidad y el paso siguiente sube a 5 apariciones, sin volver a 4", () => {
+    const first = stepSub(at(4, 7), atk, 1);
+    expect([first.count, first.steps, shownOf(atk, first)]).toEqual([4, 8, "84"]);
+    const second = stepSub(first, atk, 1);
+    expect(second.count).toBe(5);
+    expect(shownOf(atk, second)).toBe("86");
+    // Bajar: primero el paso de esta cantidad (84 con 5 apariciones) y recién después la cantidad anterior (82).
+    const down = stepSub(second, atk, -1);
+    expect([down.count, shownOf(atk, down)]).toEqual([5, "84"]);
+    const downAgain = stepSub(down, atk, -1);
+    expect([downAgain.count, downAgain.steps, shownOf(atk, downAgain)]).toEqual([4, 7, "82"]);
+  });
+
+  it("ATQ: 101, 103 y 105 se recorren en la misma cantidad (5 apariciones)", () => {
+    const shown: string[] = [];
+    let sub = at(5, 7);
+    for (let i = 0; i < 3; i += 1) {
+      sub = stepSub(sub, atk, 1);
+      expect(sub.count).toBe(5);
+      shown.push(shownOf(atk, sub)!);
+    }
+    expect(shown).toEqual(["101", "103", "105"]);
+    // Recién acá, sin más pasos en la cantidad, pasa a 6 apariciones y sigue subiendo.
+    const next = stepSub(sub, atk, 1);
+    expect(next.count).toBe(6);
+    expect(shownOf(atk, next)).toBe("107");
+  });
+
+  it("con cualquier afijo, cantidad, paso y margen: + nunca baja la cantidad ni el valor, - nunca los sube, y cada toque cambia lo que se ve", () => {
+    const wrong: string[] = [];
+    for (const affix of CATALOG.subs) {
+      for (let count = 1; count <= 6; count += 1) {
+        for (let steps = 0; steps <= affix.stepsPerUpgrade * count; steps += 1) {
+          for (let room = 0; room <= 5; room += 1) {
+            const sub = { affixId: affix.affixId, count, steps };
+            for (const delta of [1, -1] as const) {
+              const next = stepSub(sub, affix, delta, room);
+              if (next === sub) continue;
+              const where = `${delta} ${affix.property} g${affix.group} ${count}/${steps} margen ${room} -> ${next.count}/${next.steps}`;
+              if ((next.count - count) * delta < 0) wrong.push(`cantidad al revés: ${where}`);
+              if ((affix.base * next.count + affix.step * next.steps - (affix.base * count + affix.step * steps)) * delta <= 0) wrong.push(`valor al revés: ${where}`);
+              if (shownOf(affix, next) === shownOf(affix, sub)) wrong.push(`mismo número a la vista: ${where}`);
+              if (next.count - 1 > Math.max(room, count - 1)) wrong.push(`tope: ${where}`);
+            }
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("recorrer todo con +: cada toque cambia lo que se ve, la cantidad no baja y llega al mayor valor que admite el margen (Velocidad: 10,4 con 3 mejoras)", () => {
+    const wrong: string[] = [];
+    for (const affix of CATALOG.subs) {
+      for (let room = 0; room <= 5; room += 1) {
+        let sub = { affixId: affix.affixId, count: 1, steps: 0 };
+        for (let i = 0; i < 300; i += 1) {
+          const next = stepSub(sub, affix, 1, room);
+          if (next === sub) break;
+          if (next.count < sub.count) wrong.push(`+ bajó la cantidad ${affix.property} g${affix.group} margen ${room}`);
+          if (shownOf(affix, next) === shownOf(affix, sub)) wrong.push(`+ repite ${affix.property} g${affix.group} margen ${room}`);
+          sub = next;
+        }
+        const top = { count: room + 1, steps: affix.stepsPerUpgrade * (room + 1) };
+        if (shownOf(affix, sub) !== shownOf(affix, top)) wrong.push(`no llega al máximo ${affix.property} g${affix.group} margen ${room}: ${shownOf(affix, sub)} de ${shownOf(affix, top)}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+    const speed = CATALOG.subs.find((s) => s.group === 5 && s.property === "SpeedDelta")!;
+    let sub = { affixId: speed.affixId, count: 1, steps: 0 };
+    for (let i = 0; i < 300; i += 1) sub = stepSub(sub, speed, 1, 3);
+    expect(shownOf(speed, sub)).toBe("10,4");
+    expect(sub.count).toBe(4);
+  });
+
+  it("recorrer todo con -: llega al menor valor (1 aparición, sin pasos) sin subir nunca la cantidad", () => {
+    for (const affix of CATALOG.subs) {
+      let sub = { affixId: affix.affixId, count: 6, steps: affix.stepsPerUpgrade * 6 };
+      for (let i = 0; i < 300; i += 1) {
+        const next = stepSub(sub, affix, -1, 0);
+        if (next === sub) break;
+        expect(next.count).toBeLessThanOrEqual(sub.count);
+        sub = next;
+      }
+      expect(sub).toEqual({ affixId: affix.affixId, count: 1, steps: 0 });
+    }
+  });
+
+  it("la posición (aria-valuenow) sube con cada + y baja con cada -, del 0 al máximo, sin saltos atrás", () => {
+    for (const affix of CATALOG.subs) {
+      let sub = { affixId: affix.affixId, count: 1, steps: 0 };
+      expect(subPosition(affix, sub).index).toBe(0);
+      let last = 0;
+      for (let i = 0; i < 300; i += 1) {
+        const next = stepSub(sub, affix, 1, 5);
+        if (next === sub) break;
+        const { index } = subPosition(affix, next);
+        expect(index).toBeGreaterThan(last);
+        last = index;
+        sub = next;
+      }
+      expect(subPosition(affix, sub).index).toBe(subPosition(affix, sub).max);
+    }
   });
 });
 

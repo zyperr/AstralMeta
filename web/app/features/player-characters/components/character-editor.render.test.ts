@@ -21,6 +21,7 @@ import { CharacterPicker } from "./CharacterPicker";
 import { ConeEditor, EidolonEditor, LevelPanel, TraceEditor, TrimNote } from "./EditorPanels";
 import { LevelField } from "./LevelField";
 import { SaveBar, SheetNotices } from "./SaveBar";
+import { CopySetConfirm, CopySetPanel, type SetSource } from "./RelicSetCopy";
 
 const html = (element: ReactElement) => renderToStaticMarkup(element);
 const inProvider = (element: ReactElement) => html(createElement(UnsavedChangesProvider, null, element));
@@ -92,7 +93,8 @@ describe("editor: personaje nuevo (R27, R37, R40)", () => {
     expect(out).toContain("Agregar personaje");
     expect(out).toContain("Nv 80");
     expect(out).toContain("Asc. 6");
-    expect(out.match(/aria-haspopup="dialog"/g)).toHaveLength(10);
+    // Las diez ranuras y el botón de "Copiar el set de otro personaje" (S5).
+    expect(out.match(/aria-haspopup="dialog"/g)).toHaveLength(11);
     expect(out).toContain('aria-label="Nivel: nivel 80, ascensión 6"');
     expect(out).toContain('aria-label="Eidolones: sin Eidolones"');
     expect(out).toContain('aria-label="Trazas: 2 trazas activas"');
@@ -204,6 +206,14 @@ describe("editor: personaje ya guardado (R31, punto 1)", () => {
     expect(out).toContain("Sin cambios");
   });
 
+  it("el aviso de Enka dice que la próxima sincronización lo vuelve a reemplazar si sigue en la vitrina (Diseño T13)", () => {
+    const out = editor({ stored: stored({ origen: "enka" }) });
+    expect(out).toContain("Al guardarlo pasa a ser <b");
+    expect(out).toContain("la próxima sincronización lo vuelve a reemplazar con lo de Enka si sigue en tu vitrina");
+    expect(out).not.toContain("no lo pisa");
+    expect(out).not.toContain("te pregunta");
+  });
+
   it("no dice que empieza al máximo ni que no tiene build recomendada (JD-A-002)", () => {
     const out = editor({ stored: stored({ origen: "manual" }), catalog: catalog({ recommendedCones: [] }) });
     expect(out).toContain("Editar personaje");
@@ -290,6 +300,22 @@ describe("barra de guardado", () => {
     expect(out).toContain("No hay cambios nuevos para guardar.");
     expect(out).toMatch(/<a[^>]*href="\/mis-personajes#personaje-1102"[^>]*>Ver en Mis personajes/);
     expect(out).toContain("Quedó como personaje a mano");
+  });
+
+  it("sin cambios sobre algo ya guardado el botón queda apagado y dice 'Sin cambios', como tras guardar (Diseño T13)", () => {
+    const out = bar({ status: "clean" });
+    expect(out).toMatch(/aria-disabled="true"[^>]*>(?:<svg.*?<\/svg>)?Sin cambios/);
+    expect(out).toContain("No hay cambios nuevos para guardar.");
+    expect(out).not.toContain("Guardar personaje");
+  });
+
+  it("apagado solo si de verdad no hay nada que guardar: un reintento, problemas o un personaje nuevo siguen activos", () => {
+    const active = (out: string, text: string) => expect(out).toMatch(new RegExp(`<button(?![^>]*aria-disabled="true")[^>]*>(?:<svg.*?</svg>)?${text}`));
+    active(bar({ status: "clean", retry: true }), "Reintentar guardado");
+    active(bar({ status: "clean", issues: [{ campo: "nivel", mensaje: "x", slot: "level" as const }] }), "Guardar personaje");
+    active(bar({ status: "new" }), "Guardar personaje");
+    active(bar({ status: "dirty" }), "Guardar personaje");
+    expect(bar({ status: "clean", saving: true })).toMatch(/aria-disabled="true"[^>]*>(?:<span[^>]*><\/span>)?Guardando…/);
   });
 
   it("los problemas se pliegan a una línea con el conteo y 'Ver' (L18), y plegados siguen avisando", () => {
@@ -527,5 +553,95 @@ describe("selector de personajes (R36, R27)", () => {
   it("sin coincidencias: estado vacío diseñado", () => {
     const out = picker({ path: "hunt", rarity: 4 });
     expect(out).toContain("Ningún personaje cumple esos filtros.");
+  });
+});
+
+describe("- y + no abren el menú del navegador ni seleccionan texto (L53, Diseño T13)", () => {
+  const out = html(createElement(LevelField, { label: "Nivel", value: 40, min: 1, max: 80, onCommit: vi.fn() }));
+  const buttons = out.match(/<button[^>]*>/g)!;
+
+  it("el campo de nivel usa el mismo botón que los substats: sin menú, sin selección y de 48 px", () => {
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button).toContain("select-none");
+      expect(button).toContain("[-webkit-touch-callout:none]");
+      expect(button).toContain("touch-manipulation");
+      expect(button).toContain("size-12");
+    }
+  });
+
+  it("el ícono no recibe el toque: el evento siempre cae en el botón", () => {
+    expect(out).toMatch(/<button[^>]*aria-label="Bajar nivel"[^>]*><span[^>]*pointer-events-none[^>]*><svg/);
+    expect(out).toMatch(/<button[^>]*aria-label="Subir nivel"[^>]*><span[^>]*pointer-events-none[^>]*><svg/);
+  });
+
+  it("conserva sus nombres accesibles y el aria-disabled en los extremos", () => {
+    const atMax = html(createElement(LevelField, { label: "Nivel", value: 80, min: 1, max: 80, onCommit: vi.fn() }));
+    expect(/<button[^>]*aria-label="Subir nivel"[^>]*>/.exec(atMax)![0]).toContain('aria-disabled="true"');
+    expect(/<button[^>]*aria-label="Bajar nivel"[^>]*>/.exec(atMax)![0]).not.toContain('aria-disabled="true"');
+  });
+});
+
+describe("copiar el set completo (S5, Diseño T13)", () => {
+  const src = (over: Partial<SetSource> = {}): SetSource => {
+    const character = stored({
+      characterId: 1101,
+      varianteId: 1101,
+      nombre: "Bronya",
+      reliquias: [
+        relicApi({ ranura: "HEAD", id: 61081, nombre: "Lentes del genio", set: { id: 108, nombre: "Genio de las estrellas relucientes", icono: "icon/relic/108.png", esPlanar: false } }),
+        relicApi({ ranura: "BODY", id: 61083, nombre: "Traje del genio", set: { id: 108, nombre: "Genio de las estrellas relucientes", icono: "icon/relic/108.png", esPlanar: false } }),
+      ],
+    });
+    return { characterId: character.id, name: character.name ?? "", icon: character.icon, relics: character.relics, ...over };
+  };
+  const mine = initialDraft({ characterId: 1102, nodes: TRACES, variantId: 1102, enhanced: false, coneId: null });
+
+  it("el editor ofrece el botón de 48 px con su diálogo; el personaje actual no está entre los que se copian", () => {
+    const other = stored({ characterId: 1101, varianteId: 1101, nombre: "Bronya", reliquias: [relicApi({ id: 61083 })] });
+    const out = editor({ savedCharacters: [other, stored({ reliquias: [relicApi({ id: 61083 })] })] });
+    expect(out).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>(?:<svg.*?<\/svg>)?Copiar el set de otro personaje/);
+    expect(out).toContain("Bronya");
+    // El actual (Seele, 1102) no se ofrece como origen: aparece solo como título de la página.
+    expect(out.match(/<h2[^>]*>Copiar el set/g)).toHaveLength(1);
+    expect(out.replace(/<h1[\s\S]*?<\/h1>/, "").match(/Seele/g) ?? []).toHaveLength(0);
+  });
+
+  it("sin otros personajes con reliquias el botón queda aria-disabled y lo explica", () => {
+    for (const savedCharacters of [[], [stored({ characterId: 1101, varianteId: 1101, reliquias: [] })], [stored({ reliquias: [relicApi()] })]]) {
+      const out = editor({ savedCharacters });
+      const button = /<button[^>]*>(?:<svg.*?<\/svg>)?Copiar el set de otro personaje/.exec(out)![0];
+      expect(button).toContain('aria-disabled="true"');
+      expect(out).toContain("Ninguno de tus otros personajes guardados tiene reliquias");
+    }
+  });
+
+  it("la lista: un botón de 48 px o más por personaje con su cantidad de piezas y sus sets", () => {
+    const out = html(createElement(CopySetPanel, { sources: [src()], draft: mine, catalog: RELICS, onApply: vi.fn(), onClose: vi.fn() }));
+    expect(out).toContain("Bronya");
+    expect(out).toContain("2 piezas");
+    expect(out).toContain("Genio de las estrellas relucientes");
+    expect(out).toMatch(/<button[^>]*min-h-14[^>]*>/);
+  });
+
+  it("la confirmación dice qué piezas ya puestas se reemplazan, cuáles ranuras se conservan y que no se guarda nada todavía", () => {
+    const draft = { ...mine, relics: [{ slot: "HEAD" as const, id: 61081, level: 9, main: 1, subs: [] }, { slot: "HAND" as const, id: 61082, level: 15, main: 1, subs: [] }] };
+    const out = html(
+      createElement(CopySetConfirm, {
+        name: "Bronya",
+        plan: { copied: ["HEAD", "BODY"], replaced: ["HEAD"], added: ["BODY"], unusable: [], kept: ["HAND", "FOOT", "NECK", "OBJECT"] },
+        draft,
+        catalog: RELICS,
+        onConfirm: vi.fn(),
+        onBack: vi.fn(),
+      }),
+    );
+    expect(out).toContain("Se van a reemplazar estas piezas");
+    expect(out).toContain("Cabeza: Lentes del genio");
+    expect(out).toContain("Se agregan: Torso");
+    expect(out).toContain("Quedan como están: Manos, Pies, Esfera planar y Cuerda de enlace");
+    expect(out).toContain("No se guarda nada hasta que toques Guardar");
+    expect(out).toContain("Reemplazar y copiar");
+    expect(out).toContain("Elegir otro personaje");
   });
 });
