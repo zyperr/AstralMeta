@@ -10,7 +10,7 @@ import type {
 } from "../interfaces/player-character.interface";
 import { toCharacterCatalog } from "../utils/catalog.adapter";
 import { toGameAccountState } from "../utils/game-account.adapter";
-import { toPlayerCharacters } from "../utils/player-character.adapter";
+import { hasUnreadableCharacter, toPlayerCharacters } from "../utils/player-character.adapter";
 
 /** Respuesta de la API ya leída: estado (null sin respuesta), cuerpo y espera. */
 export interface ApiResult {
@@ -64,6 +64,13 @@ export async function loadPlayerCharacters(token: string): Promise<Load<PlayerCh
   return classify(await requestPlayerCharacters(token), toPlayerCharacters);
 }
 
+/** Para el editor: si el personaje está guardado pero no se puede leer, falla en vez de abrirlo como nuevo. */
+export async function loadCharactersForEditor(token: string, characterId: number): Promise<Load<PlayerCharacter[]>> {
+  return classify(await requestPlayerCharacters(token), (body) =>
+    hasUnreadableCharacter(body, characterId) ? null : toPlayerCharacters(body),
+  );
+}
+
 /**
  * Árbol de trazas y textos de Eidolones del personaje, del catálogo público. null si el catálogo no lo
  * tiene o no se pudo leer: el detalle sigue mostrando lo guardado sin inventar lo que falta.
@@ -83,3 +90,7 @@ export const getCharacterCatalog = cache(
     }
   },
 );
+
+/** PUT /player-characters/:id: agrega o edita a mano; reemplaza el personaje entero. */
+export const requestSaveCharacter = (token: string, characterId: number, body: unknown) =>
+  call(`player-characters/${characterId}`, { method: "PUT", token, body });

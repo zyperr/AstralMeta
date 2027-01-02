@@ -1,5 +1,5 @@
 import { PANEL_BUTTON } from "../../../../features/admin/components/panel-ui";
-import { PanelLink } from "../../../../features/admin/components/UnsavedChanges";
+import { GuardedLink } from "../../../../core/components/UnsavedChanges";
 import { ADMIN_ROUTES } from "../../../../features/admin/utils/admin-routes";
 
 // No usa NotFoundCard: ocupa toda la pantalla y su enlace no llega a 44 px.
@@ -10,9 +10,9 @@ export default function CharacterNotFound() {
         Personaje no encontrado
       </h1>
       <p className="mt-3 mb-6 text-mute">Puede que el enlace sea incorrecto.</p>
-      <PanelLink href={ADMIN_ROUTES.home} className={PANEL_BUTTON}>
+      <GuardedLink href={ADMIN_ROUTES.home} className={PANEL_BUTTON}>
         Volver a Contenido
-      </PanelLink>
+      </GuardedLink>
     </main>
   );
 }

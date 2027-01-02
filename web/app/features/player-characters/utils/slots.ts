@@ -52,3 +52,26 @@ export function slotSummary(character: PlayerCharacter, slot: SlotId): string {
   const name = relic.name ?? `sin datos todavía (pieza ${relic.id})`;
   return `${name}, +${relic.level}`;
 }
+
+/** En el editor, el nivel es una ranura más (el botón "Nv 80" junto al nombre). */
+export type EditorSlotId = SlotId | "level";
+
+/** Orden de las flechas ‹ › del editor: nivel, cono, las seis piezas, trazas y Eidolones. */
+export const EDITOR_SLOT_ORDER: readonly EditorSlotId[] = ["level", "cone", "HEAD", "HAND", "BODY", "FOOT", "NECK", "OBJECT", "traces", "eidolons"];
+
+export const EDITOR_SLOT_TITLE: Record<EditorSlotId, string> = { ...SLOT_TITLE, level: "Nivel" };
+
+export function neighborEditorSlot(slot: EditorSlotId, delta: 1 | -1): EditorSlotId {
+  const index = EDITOR_SLOT_ORDER.indexOf(slot);
+  return EDITOR_SLOT_ORDER[(index + delta + EDITOR_SLOT_ORDER.length) % EDITOR_SLOT_ORDER.length];
+}
+
+/** Lo que dice la ranura en el editor, para su nombre accesible. */
+export function editorSlotSummary(character: PlayerCharacter, slot: EditorSlotId): string {
+  if (slot === "level") return `nivel ${character.level}, ascensión ${character.promotion}`;
+  if (slot === "traces") {
+    const count = character.traces.length;
+    return count === 0 ? "sin trazas activas" : `${count} ${count === 1 ? "traza activa" : "trazas activas"}`;
+  }
+  return slotSummary(character, slot);
+}

@@ -8,13 +8,11 @@ import { conCupo, enviarEnSegundoPlano } from '../registro/envios.js';
 import { LimiteSimpleService } from '../registro/limite-simple.service.js';
 import { LimiteExcedidoException } from '../registro/limite-excedido.exception.js';
 import { reglaVinculoUid } from '../registro/limites.js';
-import { CatalogoJuego } from './catalogo-juego.js';
+import { CatalogoJuego, type CatalogoDatos } from './catalogo-juego.js';
 import {
   CARACTERES_CODIGO,
-  claveConflictos,
   claveVinculo,
   CodigoNoVisibleException,
-  conflictoVencido,
   cuentaCambio,
   cuentaNoVinculada,
   cuentaYaVinculada,
@@ -23,23 +21,15 @@ import {
   PREFIJO_CODIGO,
   sinCodigo,
   VIGENCIA_CODIGO_SEGUNDOS,
-  VIGENCIA_CONFLICTOS_SEGUNDOS,
 } from './game-account.constants.js';
 import type { EnkaCharacter } from '../enka/enka.types.js';
-import {
-  desdeEnka,
-  desdeGuardado,
-  idsDe,
-  vistaPersonaje,
-  type PersonajeParaVista,
-  type PersonajeVista,
-} from './personaje-vista.js';
+import { desdeEnka, idsDe, vistaPersonaje } from './personaje-vista.js';
 import {
   CuentaDuplicadaError,
   PlayerCharactersRepo,
   type CuentaJuego,
 } from './player-characters.repo.js';
-import { aplicarPersonajes, type ConflictoCrudo } from './showcase-aplicar.js';
+import { aplicarPersonajes } from './showcase-aplicar.js';
 import { ShowcaseService } from './showcase.service.js';
 
 export interface CuentaVista {
@@ -57,16 +47,18 @@ export interface PendienteVista {
   venceEn: string;
 }
 
-export interface ConflictoVista {
+/** Un personaje cargado a mano que Enka reemplazó con otra build (R33). */
+export interface ReemplazadoVista {
   characterId: number;
-  manual: PersonajeVista;
-  enka: PersonajeVista;
+  nombre: string | null;
+  /** La vía, igual que `PersonajeVista.via`: la web la usa para nombrar al Trazacaminos. */
+  via: string | null;
 }
 
 export interface ResultadoSync {
   mostrados: boolean;
   guardados: number;
-  conflictos: ConflictoVista[];
+  reemplazados: ReemplazadoVista[];
   sincronizadoEn: string | null;
   proximaEn: string | null;
 }
@@ -75,12 +67,6 @@ interface Pendiente {
   uid: string;
   codigo: string;
   venceEn: number;
-}
-
-interface ConflictosGuardados {
-  uid: string;
-  venceEn: number;
-  personajes: Record<string, EnkaCharacter>;
 }
 
 const iso = (fecha: Date | null) => (fecha ? fecha.toISOString() : null);
@@ -184,7 +170,7 @@ export class GameAccountService {
     cuenta: CuentaVista;
     mostrados: boolean;
     guardados: number;
-    conflictos: ConflictoVista[];
+    reemplazados: ReemplazadoVista[];
   }> {
     const pendiente = await this.leerPendiente(userId);
     if (!pendiente) throw sinCodigo();
@@ -218,10 +204,14 @@ export class GameAccountService {
           // Serializa a quienes verifican el mismo UID: gana el último y los demás se traspasan.
           await tx.bloquearUid(pendiente.uid);
           if (await tx.bloquearCuentaDe(userId)) throw cuentaYaVinculada();
+          await tx.bloquearPersonajes(userId);
 
           const anterior = await tx.cuentaPorUid(pendiente.uid);
           if (anterior) {
             await tx.borrarCuenta(anterior.id);
+            // Después de la fila de su cuenta, nunca antes: así espera a que su desvincular o
+            // sincronizar (que toman la cuenta y luego los personajes) terminen sin interbloqueo.
+            await tx.bloquearPersonajes(anterior.user_id);
             await tx.borrarPersonajesEnka(anterior.user_id);
           }
           const cuenta = await tx.crearCuenta({
@@ -235,7 +225,7 @@ export class GameAccountService {
           });
           const aplicado = mostrados
             ? await aplicarPersonajes(tx, userId, showcase.personajes, ahora)
-            : { guardados: 0, conflictos: [] };
+            : { guardados: 0, reemplazados: [] };
           return { cuenta, aplicado, anterior };
         }),
       );
@@ -246,11 +236,6 @@ export class GameAccountService {
 
     // Lo que viene después no cambia el resultado: el UID ya está vinculado.
     await this.limpiarPendiente(userId);
-    await this.guardarConflictos(
-      userId,
-      pendiente.uid,
-      resultado.aplicado.conflictos,
-    );
     if (resultado.anterior) {
       enviarEnSegundoPlano(
         this.email,
@@ -267,7 +252,9 @@ export class GameAccountService {
       cuenta: cuentaVista(resultado.cuenta),
       mostrados,
       guardados: resultado.aplicado.guardados,
-      conflictos: await this.vistaConflictos(resultado.aplicado.conflictos),
+      reemplazados: await this.vistaReemplazados(
+        resultado.aplicado.reemplazados,
+      ),
     };
   }
 
@@ -282,7 +269,7 @@ export class GameAccountService {
       return {
         mostrados: false,
         guardados: 0,
-        conflictos: [],
+        reemplazados: [],
         sincronizadoEn: iso(cuenta.synced_at),
         proximaEn: iso(cuenta.next_sync_at),
       };
@@ -295,6 +282,7 @@ export class GameAccountService {
         const actual = await tx.bloquearCuentaDe(userId);
         if (!actual) throw cuentaNoVinculada();
         if (actual.uid !== showcase.uid) throw cuentaCambio();
+        await tx.bloquearPersonajes(userId);
 
         const resultado = await aplicarPersonajes(
           tx,
@@ -312,58 +300,13 @@ export class GameAccountService {
       }),
     );
 
-    await this.guardarConflictos(userId, showcase.uid, aplicado.conflictos);
     return {
       mostrados: true,
       guardados: aplicado.guardados,
-      conflictos: await this.vistaConflictos(aplicado.conflictos),
+      reemplazados: await this.vistaReemplazados(aplicado.reemplazados),
       sincronizadoEn: ahora.toISOString(),
       proximaEn: expiraEn.toISOString(),
     };
-  }
-
-  /** R33, R34: reemplaza el personaje manual por la versión de Enka guardada. Sin consultar a Enka. */
-  async resolverConflicto(
-    userId: string,
-    characterId: number,
-  ): Promise<PersonajeVista> {
-    const guardados = await this.leerConflictos(userId);
-    const enka = guardados?.personajes[String(characterId)];
-    if (!guardados || !enka) throw conflictoVencido();
-
-    const ahora = new Date();
-    await this.db(() =>
-      this.repo.transaccion(async (tx) => {
-        const cuenta = await tx.bloquearCuentaDe(userId);
-        if (!cuenta || cuenta.uid !== guardados.uid) throw conflictoVencido();
-        const actual = await tx.personaje(userId, characterId);
-        if (actual?.source !== 'manual') throw conflictoVencido();
-        await tx.reemplazarPorEnka(userId, enka, ahora);
-      }),
-    );
-
-    // Quita solo este conflicto; los demás siguen hasta que venza su tiempo.
-    try {
-      delete guardados.personajes[String(characterId)];
-      if (Object.keys(guardados.personajes).length === 0) {
-        await this.estado.tomar(claveConflictos(userId));
-      } else {
-        const resto = Math.ceil((guardados.venceEn - Date.now()) / 1000);
-        if (resto > 0) {
-          await this.estado.guardar(claveConflictos(userId), guardados, resto);
-        }
-      }
-    } catch {
-      this.logger.warn('No se pudo actualizar la lista de conflictos');
-    }
-
-    const guardado = await this.db(() =>
-      this.repo.personaje(userId, characterId),
-    );
-    const [vista] = await this.vistas(
-      guardado ? [desdeGuardado(guardado)] : [],
-    );
-    return vista;
   }
 
   /** R24: borra el vínculo y los personajes de Enka; los manuales se conservan. */
@@ -372,14 +315,14 @@ export class GameAccountService {
       this.repo.transaccion(async (tx) => {
         const cuenta = await tx.bloquearCuentaDe(userId);
         if (cuenta) await tx.borrarCuenta(cuenta.id);
+        await tx.bloquearPersonajes(userId);
         await tx.borrarPersonajesEnka(userId);
       }),
     );
     try {
       await this.estado.tomar(claveVinculo(userId));
-      await this.estado.tomar(claveConflictos(userId));
     } catch {
-      // El vínculo ya no existe; un código o conflicto suelto vence solo y no sirve sin cuenta.
+      // El vínculo ya no existe; un código suelto vence solo y no sirve sin cuenta.
       this.logger.warn('No se pudo limpiar el estado pendiente en Redis');
     }
   }
@@ -407,81 +350,31 @@ export class GameAccountService {
     }
   }
 
-  private async leerConflictos(
-    userId: string,
-  ): Promise<ConflictosGuardados | null> {
-    const valor = (await this.estado.leer(
-      claveConflictos(userId),
-    )) as Partial<ConflictosGuardados> | null;
-    if (
-      typeof valor?.uid !== 'string' ||
-      typeof valor.venceEn !== 'number' ||
-      valor.venceEn <= Date.now() ||
-      !valor.personajes ||
-      typeof valor.personajes !== 'object'
-    ) {
-      return null;
-    }
-    return valor as ConflictosGuardados;
-  }
-
-  /** Reemplaza los conflictos del usuario; sin conflictos, borra los anteriores. */
-  private async guardarConflictos(
-    userId: string,
-    uid: string,
-    conflictos: ConflictoCrudo[],
-  ): Promise<void> {
+  /**
+   * Nombre en español y vía de cada personaje que Enka reemplazó, como el resto de las respuestas (`nombre`, `via`).
+   * Corre con todo ya guardado: si el catálogo falla va `null`, porque un error acá ocultaría el
+   * reemplazo y el próximo intento ya no lo encontraría (L55).
+   */
+  private async vistaReemplazados(
+    reemplazados: EnkaCharacter[],
+  ): Promise<ReemplazadoVista[]> {
+    if (reemplazados.length === 0) return [];
+    let catalogo: CatalogoDatos | null = null;
     try {
-      if (conflictos.length === 0) {
-        await this.estado.tomar(claveConflictos(userId));
-        return;
-      }
-      const datos: ConflictosGuardados = {
-        uid,
-        venceEn: Date.now() + VIGENCIA_CONFLICTOS_SEGUNDOS * 1000,
-        personajes: Object.fromEntries(
-          conflictos.map((c) => [String(c.enka.character_id), c.enka]),
-        ),
-      };
-      await this.estado.guardar(
-        claveConflictos(userId),
-        datos,
-        VIGENCIA_CONFLICTOS_SEGUNDOS,
-      );
+      catalogo = await this.catalogo.cargar(idsDe(reemplazados.map(desdeEnka)));
     } catch {
-      // Los personajes ya están guardados: sincronizar de nuevo vuelve a mostrar los conflictos.
-      this.logger.warn('No se pudieron guardar los conflictos en Redis');
+      this.logger.warn(
+        'No se pudieron leer los nombres de los personajes reemplazados',
+      );
     }
-  }
-
-  private async vistas(
-    personajes: PersonajeParaVista[],
-  ): Promise<PersonajeVista[]> {
-    const catalogo = await this.db(() =>
-      this.catalogo.cargar(idsDe(personajes)),
-    );
-    return personajes.map((p) => vistaPersonaje(p, catalogo));
-  }
-
-  private async vistaConflictos(
-    conflictos: ConflictoCrudo[],
-  ): Promise<ConflictoVista[]> {
-    if (conflictos.length === 0) return [];
-    const catalogo = await this.db(() =>
-      this.catalogo.cargar(
-        idsDe(
-          conflictos.flatMap((c) => [
-            desdeGuardado(c.manual),
-            desdeEnka(c.enka),
-          ]),
-        ),
-      ),
-    );
-    return conflictos.map((c) => ({
-      characterId: c.enka.character_id,
-      manual: vistaPersonaje(desdeGuardado(c.manual), catalogo),
-      enka: vistaPersonaje(desdeEnka(c.enka), catalogo),
-    }));
+    return reemplazados.map((c) => {
+      const vista = catalogo ? vistaPersonaje(desdeEnka(c), catalogo) : null;
+      return {
+        characterId: c.character_id,
+        nombre: vista?.nombre ?? null,
+        via: vista?.via ?? null,
+      };
+    });
   }
 
   private db<T>(operacion: () => Promise<T>): Promise<T> {

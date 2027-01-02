@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publishContentAction } from "../actions/publish.actions";
-import type { ConfirmCopy } from "../components/ConfirmDialog";
+import type { ConfirmCopy } from "../../../core/components/ConfirmDialog";
 import type { ClearDraftButtonProps } from "../components/ClearDraftButton";
 import type { PublishBarProps } from "../components/PublishBar";
-import { useLeaveGuard, useUnsavedChanges } from "../components/UnsavedChanges";
+import { useLeaveGuard, useUnsavedChanges } from "../../../core/components/UnsavedChanges";
 import type { PublishRequest, PublishResult } from "../interfaces/publish.interface";
 import { MAX_SENT_VERSIONS } from "../utils/publish-request";
 import {

@@ -1,0 +1,1946 @@
+{
+  "descripcion": "Casos compartidos de las reglas de \"Diseño T9\": backend/src/playerCharacters/validar-build.ts y web/app/features/player-characters/utils/build-rules.ts. Un cambio de regla se hace en los dos lados y en este archivo.",
+  "catalogo": {
+    "personajes": {
+      "1001": {
+        "name": "Caso uno",
+        "path": "Warrior",
+        "altIcon": null
+      },
+      "1002": {
+        "name": "Caso dos",
+        "path": "Mage",
+        "altIcon": null
+      },
+      "8001": {
+        "name": "{NICKNAME}",
+        "path": "Knight",
+        "altIcon": "alt.png"
+      }
+    },
+    "conos": {
+      "20001": "Warrior",
+      "20002": "Mage",
+      "20003": "Knight"
+    },
+    "arboles": {
+      "1001": [
+        {
+          "id": 1001001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        },
+        {
+          "id": 1001002,
+          "max_level": 10,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 1
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        },
+        {
+          "id": 1001007,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            }
+          ]
+        },
+        {
+          "id": 1001101,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 2
+            }
+          ]
+        },
+        {
+          "id": 1001102,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 4
+            }
+          ]
+        },
+        {
+          "id": 1001201,
+          "max_level": 1,
+          "pre_points": [
+            1001101
+          ],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 2
+            }
+          ]
+        },
+        {
+          "id": 1001202,
+          "max_level": 1,
+          "pre_points": [
+            1001201
+          ],
+          "levels": [
+            {
+              "level": 75,
+              "promotion": 0
+            }
+          ]
+        },
+        {
+          "id": 1001203,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 1,
+              "promotion": 0
+            }
+          ]
+        },
+        {
+          "id": 11001001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        },
+        {
+          "id": 11001101,
+          "max_level": 1,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 2
+            }
+          ]
+        },
+        {
+          "id": 11001201,
+          "max_level": 1,
+          "pre_points": [
+            11001101
+          ],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 3
+            }
+          ]
+        }
+      ],
+      "1002": [
+        {
+          "id": 1002001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        }
+      ],
+      "8001": [
+        {
+          "id": 8001001,
+          "max_level": 6,
+          "pre_points": [],
+          "levels": [
+            {
+              "level": 0,
+              "promotion": 0
+            },
+            {
+              "level": 0,
+              "promotion": 2
+            },
+            {
+              "level": 0,
+              "promotion": 3
+            },
+            {
+              "level": 0,
+              "promotion": 4
+            },
+            {
+              "level": 0,
+              "promotion": 5
+            },
+            {
+              "level": 0,
+              "promotion": 6
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "casos": [
+    {
+      "nombre": "todo al máximo a nivel 80",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 10
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001102,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001202,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001203,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 10
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001102,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001202,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001203,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 21 sin trazas: se agregan las iniciales",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 21,
+        "ascension": 1
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 20 con ascensión 0 es válido (nivel compartido)",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 0
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 20 con ascensión 1 es válido (nivel compartido)",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 1
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 20 con ascensión 2",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 2
+      },
+      "esperado": {
+        "campos": [
+          "ascension"
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 81",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 81,
+        "ascension": 6
+      },
+      "esperado": {
+        "campos": [
+          "nivel"
+        ]
+      }
+    },
+    {
+      "nombre": "nivel 0",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 0,
+        "ascension": 6
+      },
+      "esperado": {
+        "campos": [
+          "nivel"
+        ]
+      }
+    },
+    {
+      "nombre": "ascensión 7",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 7
+      },
+      "esperado": {
+        "campos": [
+          "ascension"
+        ]
+      }
+    },
+    {
+      "nombre": "Eidolón 6 es el máximo",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "eidolon": 6
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Eidolón 7",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "eidolon": 7
+      },
+      "esperado": {
+        "campos": [
+          "eidolon"
+        ]
+      }
+    },
+    {
+      "nombre": "versión mejorada con sus nodos",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "mejoradoId": 1,
+        "trazas": [
+          {
+            "pointId": 11001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 11001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 11001201,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 11001001,
+            "nivel": 6
+          },
+          {
+            "pointId": 11001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 11001201,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "mejoradoId 2",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "mejoradoId": 2
+      },
+      "esperado": {
+        "campos": [
+          "mejoradoId"
+        ]
+      }
+    },
+    {
+      "nombre": "mejoradoId 1 en un personaje sin versión mejorada",
+      "personaje": 1002,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "mejoradoId": 1
+      },
+      "esperado": {
+        "campos": [
+          "mejoradoId"
+        ]
+      }
+    },
+    {
+      "nombre": "traza de la versión mejorada sin pedirla",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 11001001,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.11001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza que no es del personaje",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 999,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.999"
+        ]
+      }
+    },
+    {
+      "nombre": "traza repetida",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001001,
+            "nivel": 2
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza en nivel 0",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 0
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza sobre su nivel máximo",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 7
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza que pide una ascensión que no se alcanzó",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 40,
+        "ascension": 2,
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 6
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001001"
+        ]
+      }
+    },
+    {
+      "nombre": "traza que pide un nivel de personaje que no se alcanzó",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 70,
+        "ascension": 5,
+        "trazas": [
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001202,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001202"
+        ]
+      }
+    },
+    {
+      "nombre": "traza sin su previa",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [
+          "trazas.1001201"
+        ]
+      }
+    },
+    {
+      "nombre": "traza con su previa",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "trazas": [
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          }
+        ]
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001101,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001201,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "cono de su vía",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 5
+        }
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "cono de otra vía",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20002,
+          "nivel": 80,
+          "ascension": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.id"
+        ]
+      }
+    },
+    {
+      "nombre": "cono que no está en el catálogo",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 29999,
+          "nivel": 80,
+          "ascension": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.id"
+        ]
+      }
+    },
+    {
+      "nombre": "superposición 6",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.superposicion"
+        ]
+      }
+    },
+    {
+      "nombre": "superposición 0",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 0
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.superposicion"
+        ]
+      }
+    },
+    {
+      "nombre": "cono nivel 20 con ascensión 2",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 20,
+          "ascension": 2
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.ascension"
+        ]
+      }
+    },
+    {
+      "nombre": "cono nivel 20 con ascensión 1",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 20,
+          "ascension": 1
+        }
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 1001001,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001002,
+            "nivel": 1
+          },
+          {
+            "pointId": 1001007,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "cono nivel 81",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "conoDeLuz": {
+          "id": 20001,
+          "nivel": 81,
+          "ascension": 6
+        }
+      },
+      "esperado": {
+        "campos": [
+          "conoDeLuz.nivel"
+        ]
+      }
+    },
+    {
+      "nombre": "Trazacaminos con la variante par",
+      "personaje": 8001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "varianteId": 8002
+      },
+      "esperado": {
+        "campos": [],
+        "trazas": [
+          {
+            "pointId": 8001001,
+            "nivel": 1
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Trazacaminos con una variante que no es suya",
+      "personaje": 8001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "varianteId": 8003
+      },
+      "esperado": {
+        "campos": [
+          "varianteId"
+        ]
+      }
+    },
+    {
+      "nombre": "variante par en un personaje que no es el Trazacaminos",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 80,
+        "ascension": 6,
+        "varianteId": 1002
+      },
+      "esperado": {
+        "campos": [
+          "varianteId"
+        ]
+      }
+    },
+    {
+      "nombre": "varios problemas juntos",
+      "personaje": 1001,
+      "cuerpo": {
+        "nivel": 20,
+        "ascension": 2,
+        "eidolon": 9,
+        "conoDeLuz": {
+          "id": 20002,
+          "nivel": 80,
+          "ascension": 6,
+          "superposicion": 9
+        }
+      },
+      "esperado": {
+        "campos": [
+          "ascension",
+          "conoDeLuz.id",
+          "conoDeLuz.superposicion",
+          "eidolon"
+        ]
+      }
+    }
+  ],
+  "reliquias": {
+    "descripcion": "Reglas de las reliquias (T10b). Cada caso manda el personaje 1001 en nivel 80 y ascensión 6 con estas reliquias: los únicos problemas son los de las piezas. El catálogo tiene la forma de GET /relics, /relics/sets y /relics/affixes. Los corren backend/src/playerCharacters/relic-rules.compartido.spec.ts y web/app/features/player-characters/utils/relic-rules.test.ts.",
+    "catalogo": {
+      "relics": [
+        {
+          "id": 61083,
+          "setId": 108,
+          "name": "Traje del genio",
+          "rarity": 5,
+          "type": "BODY",
+          "maxLevel": 15,
+          "mainAffixId": 53,
+          "subAffixId": 5,
+          "icon": "icon/relic/108_0.png"
+        },
+        {
+          "id": 61081,
+          "setId": 108,
+          "name": "Lentes del genio",
+          "rarity": 5,
+          "type": "HEAD",
+          "maxLevel": 15,
+          "mainAffixId": 51,
+          "subAffixId": 5,
+          "icon": "icon/relic/108_0.png"
+        },
+        {
+          "id": 51083,
+          "setId": 108,
+          "name": "Traje del genio",
+          "rarity": 4,
+          "type": "BODY",
+          "maxLevel": 12,
+          "mainAffixId": 43,
+          "subAffixId": 4,
+          "icon": "icon/relic/108_0.png"
+        },
+        {
+          "id": 31083,
+          "setId": 108,
+          "name": "Traje del genio",
+          "rarity": 2,
+          "type": "BODY",
+          "maxLevel": 6,
+          "mainAffixId": 23,
+          "subAffixId": 2,
+          "icon": "icon/relic/108_0.png"
+        },
+        {
+          "id": 55001,
+          "setId": 101,
+          "name": "Túnica de la nube",
+          "rarity": 4,
+          "type": "BODY",
+          "maxLevel": 12,
+          "mainAffixId": 436,
+          "subAffixId": 4,
+          "icon": "icon/relic/101_0.png"
+        }
+      ],
+      "sets": {
+        "data": [
+          {
+            "id": 101,
+            "name": "Transeúnte de la nube pasajera",
+            "icon": "icon/relic/101.png",
+            "is_planar": false
+          },
+          {
+            "id": 108,
+            "name": "Genio de las estrellas relucientes",
+            "icon": "icon/relic/108.png",
+            "is_planar": false
+          }
+        ],
+        "meta": {
+          "total": 2,
+          "page": 1,
+          "last_page": 1
+        }
+      },
+      "affixes": {
+        "principales": [
+          {
+            "grupo": 51,
+            "afijo": 1,
+            "propiedad": "HPDelta",
+            "nombre": "PV",
+            "esPorcentaje": false,
+            "base": 112.896,
+            "paso": 39.5136
+          },
+          {
+            "grupo": 53,
+            "afijo": 1,
+            "propiedad": "HPAddedRatio",
+            "nombre": "PV",
+            "esPorcentaje": true,
+            "base": 0.06912,
+            "paso": 0.024192
+          },
+          {
+            "grupo": 53,
+            "afijo": 4,
+            "propiedad": "CriticalChanceBase",
+            "nombre": "Prob. CRIT",
+            "esPorcentaje": true,
+            "base": 0.05184,
+            "paso": 0.018144
+          },
+          {
+            "grupo": 53,
+            "afijo": 5,
+            "propiedad": "CriticalDamageBase",
+            "nombre": "Daño CRIT",
+            "esPorcentaje": true,
+            "base": 0.10368,
+            "paso": 0.036288
+          },
+          {
+            "grupo": 43,
+            "afijo": 1,
+            "propiedad": "HPAddedRatio",
+            "nombre": "PV",
+            "esPorcentaje": true,
+            "base": 0.055296,
+            "paso": 0.019354
+          },
+          {
+            "grupo": 43,
+            "afijo": 4,
+            "propiedad": "CriticalChanceBase",
+            "nombre": "Prob. CRIT",
+            "esPorcentaje": true,
+            "base": 0.041472,
+            "paso": 0.014515
+          },
+          {
+            "grupo": 23,
+            "afijo": 1,
+            "propiedad": "HPAddedRatio",
+            "nombre": "PV",
+            "esPorcentaje": true,
+            "base": 0.027648,
+            "paso": 0.009677
+          },
+          {
+            "grupo": 436,
+            "afijo": 1,
+            "propiedad": "HealRatioBase",
+            "nombre": "Bonif. curación realizada",
+            "esPorcentaje": true,
+            "base": 0.044237,
+            "paso": 0.015483
+          }
+        ],
+        "substats": [
+          {
+            "grupo": 5,
+            "afijo": 1,
+            "propiedad": "HPDelta",
+            "nombre": "PV",
+            "esPorcentaje": false,
+            "base": 33.87,
+            "paso": 4.23376,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 5,
+            "afijo": 7,
+            "propiedad": "SpeedDelta",
+            "nombre": "VEL",
+            "esPorcentaje": false,
+            "base": 2,
+            "paso": 0.3,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 5,
+            "afijo": 8,
+            "propiedad": "CriticalChance",
+            "nombre": "Prob. CRIT",
+            "esPorcentaje": true,
+            "base": 0.02592,
+            "paso": 0.00324,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 5,
+            "afijo": 9,
+            "propiedad": "CriticalDamage",
+            "nombre": "Daño CRIT",
+            "esPorcentaje": true,
+            "base": 0.05184,
+            "paso": 0.00648,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 4,
+            "afijo": 1,
+            "propiedad": "HPDelta",
+            "nombre": "PV",
+            "esPorcentaje": false,
+            "base": 27.096,
+            "paso": 3.387008,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 4,
+            "afijo": 7,
+            "propiedad": "SpeedDelta",
+            "nombre": "VEL",
+            "esPorcentaje": false,
+            "base": 1.6,
+            "paso": 0.24,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 4,
+            "afijo": 8,
+            "propiedad": "CriticalChance",
+            "nombre": "Prob. CRIT",
+            "esPorcentaje": true,
+            "base": 0.020736,
+            "paso": 0.002592,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 4,
+            "afijo": 9,
+            "propiedad": "CriticalDamage",
+            "nombre": "Daño CRIT",
+            "esPorcentaje": true,
+            "base": 0.041472,
+            "paso": 0.005184,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 2,
+            "afijo": 1,
+            "propiedad": "HPDelta",
+            "nombre": "PV",
+            "esPorcentaje": false,
+            "base": 13.548,
+            "paso": 1.693504,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 2,
+            "afijo": 7,
+            "propiedad": "SpeedDelta",
+            "nombre": "VEL",
+            "esPorcentaje": false,
+            "base": 0.8,
+            "paso": 0.12,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 2,
+            "afijo": 8,
+            "propiedad": "CriticalChance",
+            "nombre": "Prob. CRIT",
+            "esPorcentaje": true,
+            "base": 0.010368,
+            "paso": 0.001296,
+            "pasosPorMejora": 2
+          },
+          {
+            "grupo": 2,
+            "afijo": 9,
+            "propiedad": "CriticalDamage",
+            "nombre": "Daño CRIT",
+            "esPorcentaje": true,
+            "base": 0.020736,
+            "paso": 0.002592,
+            "pasosPorMejora": 2
+          }
+        ]
+      }
+    },
+    "casos": [
+      {
+        "nombre": "pieza de 5 estrellas completa a +15",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 3,
+                "mejoras": 2
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 2,
+                "mejoras": 1
+              },
+              {
+                "afijoId": 7,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 1,
+                "cantidad": 2,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      },
+      {
+        "nombre": "cinco mejoras a +15 es el tope",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 3,
+                "mejoras": 2
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 2,
+                "mejoras": 1
+              },
+              {
+                "afijoId": 7,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 1,
+                "cantidad": 2,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      },
+      {
+        "nombre": "seis mejoras a +15",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 4,
+                "mejoras": 2
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 2,
+                "mejoras": 1
+              },
+              {
+                "afijoId": 7,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 1,
+                "cantidad": 2,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats"
+          ]
+        }
+      },
+      {
+        "nombre": "a +0 no hay mejoras",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 0,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 2,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats"
+          ]
+        }
+      },
+      {
+        "nombre": "4 estrellas a +12: tres mejoras",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 51083,
+            "nivel": 12,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 7,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 1,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      },
+      {
+        "nombre": "4 estrellas a +12: cuatro mejoras",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 51083,
+            "nivel": 12,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 3,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 7,
+                "cantidad": 2,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 1,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats"
+          ]
+        }
+      },
+      {
+        "nombre": "sin substats es una carga incompleta y vale",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      },
+      {
+        "nombre": "cinco substats",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 7,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 1,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 99,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats",
+            "reliquias.BODY.substats.99"
+          ]
+        }
+      },
+      {
+        "nombre": "2 estrellas a +0 con dos substats",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 31083,
+            "nivel": 0,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 9,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats"
+          ]
+        }
+      },
+      {
+        "nombre": "pieza que no está en el catálogo",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 99999,
+            "nivel": 15,
+            "principal": 5
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.id"
+          ]
+        }
+      },
+      {
+        "nombre": "pieza de otra ranura",
+        "reliquias": [
+          {
+            "ranura": "HEAD",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.HEAD.id"
+          ]
+        }
+      },
+      {
+        "nombre": "nivel sobre el tope de su rareza",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 51083,
+            "nivel": 15,
+            "principal": 4
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.nivel"
+          ]
+        }
+      },
+      {
+        "nombre": "nivel negativo",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": -1,
+            "principal": 5
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.nivel"
+          ]
+        }
+      },
+      {
+        "nombre": "principal que no es de esa pieza",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 99
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.principal"
+          ]
+        }
+      },
+      {
+        "nombre": "torso de 4 estrellas con grupo propio: su único principal",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 55001,
+            "nivel": 12,
+            "principal": 1
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      },
+      {
+        "nombre": "torso de 4 estrellas con grupo propio: otro principal",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 55001,
+            "nivel": 12,
+            "principal": 4
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.principal"
+          ]
+        }
+      },
+      {
+        "nombre": "substat repetido",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 0
+              },
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats.8"
+          ]
+        }
+      },
+      {
+        "nombre": "substat igual al principal (sin el sufijo Base)",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 4,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats.8"
+          ]
+        }
+      },
+      {
+        "nombre": "substat de otro grupo",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 99,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats.99"
+          ]
+        }
+      },
+      {
+        "nombre": "pasos de más para la cantidad",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 3
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats.8"
+          ]
+        }
+      },
+      {
+        "nombre": "pasos justos para la cantidad",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 2,
+                "mejoras": 4
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      },
+      {
+        "nombre": "cantidad 0",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 0,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY.substats.8"
+          ]
+        }
+      },
+      {
+        "nombre": "ranura repetida",
+        "reliquias": [
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5
+          },
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5
+          }
+        ],
+        "esperado": {
+          "campos": [
+            "reliquias.BODY"
+          ]
+        }
+      },
+      {
+        "nombre": "cabeza y torso válidos juntos",
+        "reliquias": [
+          {
+            "ranura": "HEAD",
+            "id": 61081,
+            "nivel": 15,
+            "principal": 1,
+            "substats": [
+              {
+                "afijoId": 8,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          },
+          {
+            "ranura": "BODY",
+            "id": 61083,
+            "nivel": 15,
+            "principal": 5,
+            "substats": [
+              {
+                "afijoId": 1,
+                "cantidad": 1,
+                "mejoras": 0
+              }
+            ]
+          }
+        ],
+        "esperado": {
+          "campos": []
+        }
+      }
+    ]
+  }
+}

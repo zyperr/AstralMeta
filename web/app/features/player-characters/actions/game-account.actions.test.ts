@@ -129,11 +129,11 @@ describe("linkUidAction", () => {
 
 describe("verifyLinkAction", () => {
   it("verifica sin cuerpo (usa el UID pendiente, no uno del cliente)", async () => {
-    reply(200, { cuenta: accountApi(), mostrados: true, guardados: 3, conflictos: [] });
+    reply(200, { cuenta: accountApi(), mostrados: true, guardados: 3, reemplazados: [] });
     const result = await verifyLinkAction();
 
     expect(sent()).toEqual({ request: "POST http://api.test/game-account/verify", cookie: `access_token=${TOKEN}`, body: undefined });
-    expect(result).toMatchObject({ ok: true, data: { shown: true, saved: 3, conflicts: [] } });
+    expect(result).toMatchObject({ ok: true, data: { shown: true, saved: 3, replaced: [] } });
   });
 
   it("código no visible: conserva el código y da la espera", async () => {
@@ -148,7 +148,7 @@ describe("verifyLinkAction", () => {
 });
 
 describe("syncCharactersAction", () => {
-  const body = { mostrados: true, guardados: 5, conflictos: [], sincronizadoEn: "2026-12-30T14:05:00.000Z", proximaEn: "2026-12-30T14:06:00.000Z" };
+  const body = { mostrados: true, guardados: 5, reemplazados: [], sincronizadoEn: "2026-12-30T14:05:00.000Z", proximaEn: "2026-12-30T14:06:00.000Z" };
 
   it("sincroniza con la sesión", async () => {
     reply(200, body);
@@ -157,7 +157,7 @@ describe("syncCharactersAction", () => {
     expect(sent().cookie).toBe(`access_token=${TOKEN}`);
     expect(result).toEqual({
       ok: true,
-      data: { shown: true, saved: 5, conflicts: [], syncedAt: "2026-12-30T14:05:00.000Z", nextSyncAt: "2026-12-30T14:06:00.000Z" },
+      data: { shown: true, saved: 5, replaced: [], syncedAt: "2026-12-30T14:05:00.000Z", nextSyncAt: "2026-12-30T14:06:00.000Z" },
     });
   });
 
@@ -213,7 +213,7 @@ describe("las acciones no refrescan desde el servidor", () => {
   // (L34 de la US-24): el cliente refresca solo si sigue en la página.
   it.each([
     ["link", async () => { reply(201, pendingApi()); await linkUidAction(UID); }],
-    ["verify", async () => { reply(200, { cuenta: accountApi(), mostrados: true, guardados: 1, conflictos: [] }); await verifyLinkAction(); }],
+    ["verify", async () => { reply(200, { cuenta: accountApi(), mostrados: true, guardados: 1, reemplazados: [] }); await verifyLinkAction(); }],
     ["unlink", async () => { reply(204); await unlinkAction(); }],
     ["remove", async () => { reply(204); await removeCharacterAction(1102); }],
   ])("%s", async (_name, run) => {

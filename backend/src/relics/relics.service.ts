@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, ILike, Repository } from 'typeorm';
 import { Relic } from '../entities/relics.entity.js';
+import { resolveGender } from '../common/game-text.js';
 import { containsPattern } from '../common/like.js';
 import { RelicSet } from './relic-set.entity.js';
 import { RelicMainAffix } from './relic-main-affix.entity.js';
@@ -192,7 +193,7 @@ export class RelicService {
         parsedRelics.push({
           id: parseInt(item.id) || 0,
           setId: parseInt(item.set_id) || 0, // Fallback a 0 si no pertenece a ningún set
-          name: item.name,
+          name: resolveGender(item.name ?? ''),
           rarity: Number(item.rarity) || 0,
           type: item.type,
           maxLevel: Number(item.max_level) || 0,
@@ -282,6 +283,35 @@ export class RelicService {
     }
 
     return relic;
+  }
+
+  /**
+   * Afijos posibles de las reliquias, con lo que hace falta para calcular los valores:
+   * principal = `base + paso × nivel`; substat = `base × cantidad + paso × mejoras`, y cada
+   * mejora suma de 0 a `pasosPorMejora` pasos. El editor de personajes recorre estos valores.
+   */
+  async getAffixes() {
+    const order = { group_id: 'ASC', affix_id: 'ASC' } as const;
+    const [principales, substats] = await Promise.all([
+      this.mainAffixRepository.find({ order }),
+      this.subAffixRepository.find({ order }),
+    ]);
+    const comun = (a: RelicMainAffix | RelicSubAffix) => ({
+      grupo: a.group_id,
+      afijo: a.affix_id,
+      propiedad: a.property,
+      nombre: a.name,
+      esPorcentaje: a.is_percent,
+      base: a.base,
+      paso: a.step,
+    });
+    return {
+      principales: principales.map(comun),
+      substats: substats.map((a) => ({
+        ...comun(a),
+        pasosPorMejora: a.step_num,
+      })),
+    };
   }
 
   async getRelicById(id: number) {

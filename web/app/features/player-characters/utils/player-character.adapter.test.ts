@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { assetUrl, toPlayerCharacters } from "./player-character.adapter";
+import { assetUrl, hasUnreadableCharacter, toPlayerCharacters } from "./player-character.adapter";
 import { characterApi, relicApi } from "./__fixtures__/player-characters";
 
 const BASE = "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/";
@@ -153,5 +153,21 @@ describe("toPlayerCharacters (GET /player-characters)", () => {
 
   it.each([["texto"], [null], [undefined], [[]], [{}], [{ personajes: "x" }]])("rechaza el cuerpo %j", (body) => {
     expect(toPlayerCharacters(body)).toBeNull();
+  });
+});
+
+describe("hasUnreadableCharacter: el editor no abre como nuevo a uno guardado que no se puede leer", () => {
+  const broken = characterApi({ nivel: 0 });
+
+  it("lo detecta por su id", () => {
+    expect(hasUnreadableCharacter({ personajes: [broken] }, 1102)).toBe(true);
+  });
+  it("si tampoco se puede leer su id, podría ser cualquiera", () => {
+    expect(hasUnreadableCharacter({ personajes: [{}] }, 1102)).toBe(true);
+  });
+  it("otro personaje ilegible no frena a este, ni uno legible o ausente", () => {
+    expect(hasUnreadableCharacter({ personajes: [broken] }, 1001)).toBe(false);
+    expect(hasUnreadableCharacter({ personajes: [characterApi()] }, 1102)).toBe(false);
+    expect(hasUnreadableCharacter({ personajes: [] }, 1102)).toBe(false);
   });
 });

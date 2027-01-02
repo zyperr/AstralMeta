@@ -28,19 +28,26 @@ export interface GameAccountStateApi {
   pendiente: PendingLinkApi | null;
 }
 
+/** Personaje cargado a mano que Enka reemplazó con otra build; `nombre` y `via` son null si el catálogo no lo tiene. */
+export interface ReplacedApi {
+  characterId: number;
+  nombre: string | null;
+  via: string | null;
+}
+
 /** POST /game-account/verify. */
 export interface VerifyApi {
   cuenta: GameAccountApi;
   mostrados: boolean;
   guardados: number;
-  conflictos: unknown[];
+  reemplazados: ReplacedApi[];
 }
 
 /** POST /game-account/sync. */
 export interface SyncApi {
   mostrados: boolean;
   guardados: number;
-  conflictos: unknown[];
+  reemplazados: ReplacedApi[];
   sincronizadoEn: string | null;
   proximaEn: string | null;
 }
@@ -108,7 +115,14 @@ export interface PersonajeVistaApi {
 /** Resultado de una Server Action: los datos nuevos, o el mensaje listo para mostrar. */
 export type ActionOutcome<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string; codigo?: string; retryAfter?: number };
+  | {
+      ok: false;
+      error: string;
+      codigo?: string;
+      retryAfter?: number;
+      /** Un `build_invalida` del servidor: cada problema con el campo que hay que corregir. */
+      errors?: { campo: string; mensaje: string }[];
+    };
 
 /* ---------- Modelo de pantalla ---------- */
 
@@ -134,12 +148,17 @@ export interface GameAccountState {
   pending: PendingLink | null;
 }
 
+export interface ReplacedCharacter {
+  characterId: number;
+  name: string | null;
+}
+
 export interface SyncOutcome {
   /** false: el showcase está vacío u oculto y no se cambió nada. */
   shown: boolean;
   saved: number;
-  /** Ids de los personajes que quedaron como estaban (versión manual). */
-  conflicts: number[];
+  /** Personajes cargados a mano que Enka reemplazó con otra build. */
+  replaced: ReplacedCharacter[];
   syncedAt: string | null;
   nextSyncAt: string | null;
 }
@@ -148,7 +167,7 @@ export interface VerifyOutcome {
   account: GameAccount;
   shown: boolean;
   saved: number;
-  conflicts: number[];
+  replaced: ReplacedCharacter[];
 }
 
 export type DataSource = "enka" | "manual";
@@ -231,6 +250,8 @@ export interface CatalogTrace {
   icon: string | null;
   /** Ascensión mínima para desbloquearlo. */
   requiredPromotion: number;
+  /** Requisito de cada nivel (`levels[n - 1]`), para el editor. */
+  levels?: { level: number; promotion: number }[];
   properties: { type: string; value: number }[];
 }
 

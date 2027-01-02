@@ -121,12 +121,13 @@ describe("pestaña Juego de /cuenta (S1)", () => {
 });
 
 describe("/mis-personajes (S1)", () => {
-  it("sin UID ni personajes: explica cómo traerlos, con la órbita, y no ofrece agregar", () => {
+  it("sin UID ni personajes: explica cómo traerlos, con la órbita, y deja agregar uno a mano sin vincular", () => {
     const out = html(createElement(CharactersView, { account: null, characters: [] }));
     expect(out).toContain("Todavía no tenés personajes");
     expect(out).toMatch(/<a[^>]*href="\/cuenta\?pestana=juego"[^>]*>(?:<svg.*?<\/svg>)?Vincular mi UID/);
     expect(out).toContain("orbit-spin");
-    expect(out).not.toContain("Agregar personaje");
+    expect(out).toMatch(/<a[^>]*href="\/mis-personajes\/agregar"[^>]*>(?:<svg.*?<\/svg>)?Agregar personaje/);
+    expect(out.match(/Agregar personaje/g)).toHaveLength(1);
     expect(out).not.toContain("Sincronizar");
   });
 
@@ -138,6 +139,7 @@ describe("/mis-personajes (S1)", () => {
     expect(out).toContain("Sin personajes por ahora");
     expect(out).toContain(`UID ${UID}`);
     expect(out).toContain("orbit-spin");
+    expect(out).toMatch(/<a[^>]*href="\/mis-personajes\/agregar"[^>]*>(?:<svg.*?<\/svg>)?Agregar personaje/);
   });
 
   it("la lista: conteo, enlaces al detalle, origen, menú de quitar, aviso de vitrina y sin datos", () => {
@@ -163,7 +165,8 @@ describe("/mis-personajes (S1)", () => {
     expect(out).toContain("Sin datos todavía");
     expect(out).toContain("Personaje 1498");
     expect(out).toContain("Datos del juego: Enka.Network");
-    expect(out).not.toContain("Agregar personaje");
+    expect(out).toMatch(/<a[^>]*href="\/mis-personajes\/agregar"[^>]*>(?:<svg.*?<\/svg>)?Agregar personaje/);
+    expect(out.match(/Agregar personaje/g)).toHaveLength(1);
     expect(out).not.toContain("Elegir cuál queda");
     expect(out).toContain("Sincronizar");
   });
@@ -209,8 +212,9 @@ describe("detalle de un personaje (S1 y S2)", () => {
     expect(out).toContain('aria-label="Eidolones: Eidolón 1 de 6"');
     expect(out).toContain("Retrato de Seele");
     expect(out).toContain('href="/mis-personajes"');
-    // Solo lectura: nada de editar ni de guardar (eso es la segunda parte).
-    expect(out).not.toMatch(/Guardar|Editar|Agregar/);
+    // Solo lectura: lleva al editor, que vive en su propia ruta; nada de guardar ni de agregar acá.
+    expect(out).toMatch(/<a[^>]*href="\/mis-personajes\/1102\/editar"[^>]*>(?:<svg.*?<\/svg>)?Editar<\/a>/);
+    expect(out).not.toMatch(/Guardar|Agregar/);
   });
 
   it("la hoja del móvil es un <dialog> modal y el panel de escritorio queda aparte, cerrados al principio", () => {

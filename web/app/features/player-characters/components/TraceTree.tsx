@@ -7,6 +7,7 @@ import { FOCUS_RING } from "../../../core/utils/ui";
 import type { TraceNodeView, TraceTree as Tree } from "../utils/trace-tree";
 import { formatStatValue, statLabel } from "../utils/stat-format";
 import { CatalogImage } from "./CatalogImage";
+import { LevelField } from "./LevelField";
 import { LockIcon } from "./GameIcons";
 
 /** Habilidades del árbol, por su anchor (Point01..Point05). */
@@ -42,23 +43,36 @@ const STATE_TEXT = {
   locked: "Bloqueada",
 } as const;
 
-function stateSentence(node: TraceNodeView): string {
+function stateSentence(node: TraceNodeView, editing: boolean): string {
   if (node.kind === "skill") {
     return node.level === null ? "Sin nivel guardado." : `Nivel ${node.level}.`;
   }
-  if (node.state === "active") return "Activa.";
+  if (node.state === "active") return editing ? "Activa. Tocala para apagarla, con las que dependen de ella." : "Activa.";
   if (node.state === "locked") {
-    return node.trace.requiredPromotion > 0
-      ? `Bloqueada: se desbloquea con la ascensión ${node.trace.requiredPromotion}.`
-      : "Bloqueada.";
+    const need = node.trace.levels?.[0];
+    const parts = [
+      node.trace.requiredPromotion > 0 && `la ascensión ${node.trace.requiredPromotion}`,
+      need && need.level > 0 && `el nivel ${need.level}`,
+    ].filter(Boolean);
+    return parts.length > 0 ? `Bloqueada: se desbloquea con ${parts.join(" y ")}.` : "Bloqueada.";
   }
-  return "Apagada: no está activa en lo que guardamos.";
+  return editing ? "Apagada. Tocala para activarla." : "Apagada: no está activa en lo que guardamos.";
+}
+
+/** Cómo se edita el árbol: tocar una traza la enciende o la apaga; las habilidades tienen nivel. */
+export interface TraceEdit {
+  onToggle: (node: TraceNodeView) => void;
+  /** Hasta qué nivel llega la habilidad con el nivel y la ascensión de ahora. */
+  skillMax: (node: TraceNodeView) => number;
+  onSkillLevel: (node: TraceNodeView, level: number) => void;
 }
 
 interface TraceTreeProps {
   tree: Tree;
   gender: Gender;
   characterName: string;
+  /** Sin esto el árbol es de solo lectura. */
+  edit?: TraceEdit;
 }
 
 /**
@@ -66,7 +80,7 @@ interface TraceTreeProps {
  * efecto. El estado se distingue por el borde (lleno, punteado o con candado) y por el texto, no por el
  * color. La edición (T10) se suma sobre este mismo árbol.
  */
-export function TraceTree({ tree, gender, characterName }: TraceTreeProps) {
+export function TraceTree({ tree, gender, characterName, edit }: TraceTreeProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const cols = Math.max(tree.cols, MIN_COLS);
   const selected = tree.nodes.find((node) => node.id === selectedId) ?? null;
@@ -78,7 +92,7 @@ export function TraceTree({ tree, gender, characterName }: TraceTreeProps) {
         <span className="font-mono text-soft">
           {tree.counts.active} de {tree.counts.total}
         </span>{" "}
-        trazas activas. Tocá una para ver qué es.
+        trazas activas. {edit ? "Tocá una para encenderla o apagarla." : "Tocá una para ver qué es."}
       </p>
 
       <div className="relative w-full" style={{ height: tree.rows * ROW_HEIGHT }}>
@@ -114,7 +128,14 @@ export function TraceTree({ tree, gender, characterName }: TraceTreeProps) {
             className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5"
             style={{ left: `${((node.col + 0.5) / cols) * 100}%`, top: `${((node.row + 0.5) / tree.rows) * 100}%` }}
           >
-            <NodeButton node={node} selected={selectedId === node.id} onSelect={() => setSelectedId(node.id)} />
+            <NodeButton
+              node={node}
+              selected={selectedId === node.id}
+              onSelect={() => {
+                setSelectedId(node.id);
+                if (edit && node.kind !== "skill") edit.onToggle(node);
+              }}
+            />
             {node.kind === "skill" && (
               <span className="font-mono text-xs text-mute">{SKILL_NAME[node.trace.anchor]?.short}</span>
             )}
@@ -137,6 +158,8 @@ export function TraceTree({ tree, gender, characterName }: TraceTreeProps) {
         </li>
       </ul>
 
+      {/* Alto mínimo: elegir un nodo no corre lo que está debajo (L11). */}
+      <div className={edit ? "min-h-36" : undefined}>
       {selected && (
         <div className="border border-line bg-hull p-3 text-sm leading-normal" aria-label="Detalle del nodo elegido" role="group">
           <p className="font-semibold text-ivory">{nodeName(selected)}</p>
@@ -152,9 +175,21 @@ export function TraceTree({ tree, gender, characterName }: TraceTreeProps) {
               className="mt-2 text-soft"
             />
           )}
-          <p className="mt-2 text-mute">{stateSentence(selected)}</p>
+          <p className="mt-2 text-mute">{stateSentence(selected, Boolean(edit))}</p>
+          {edit && selected.kind === "skill" && selected.level !== null && (
+            <div className="mt-3">
+              <LevelField
+                label={`Nivel de ${nodeName(selected)}`}
+                value={selected.level}
+                min={1}
+                max={Math.max(1, edit.skillMax(selected))}
+                onCommit={(level) => edit.onSkillLevel(selected, level)}
+              />
+            </div>
+          )}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ import {
   emptyMessage,
 } from "../utils/content-status.labels";
 import { CharacterFace } from "./CharacterFace";
-import { PanelLink } from "./UnsavedChanges";
+import { GuardedLink } from "../../../core/components/UnsavedChanges";
 
 const FILTER_OPTIONS: readonly { value: PendingFilter; label: string }[] = [
   { value: "todos", label: "Todos" },
@@ -41,7 +41,7 @@ function Mark({ letter, done }: { letter: string; done: boolean }) {
 
 function CharacterLink({ character, section }: { character: PanelCharacter; section: "build" | "resumen" }) {
   return (
-    <PanelLink
+    <GuardedLink
       href={ADMIN_ROUTES.character(character.id, section)}
       prefetch={false}
       aria-label={characterAccessibleName(character)}
@@ -56,7 +56,7 @@ function CharacterLink({ character, section }: { character: PanelCharacter; sect
         <Mark letter="B" done={character.hasBuild} />
         <Mark letter="R" done={character.hasSummary} />
       </span>
-    </PanelLink>
+    </GuardedLink>
   );
 }
 

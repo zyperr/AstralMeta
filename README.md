@@ -66,12 +66,14 @@ pnpm sync           # con el backend levantado, carga los datos del juego en la 
 
 ### Crear un administrador
 
-No hay registro público ni credenciales por defecto. Agrega `JWT_SECRET` al `.env` de la raíz (genéralo con `openssl rand -hex 32`), reinicia el backend y crea la cuenta:
+Los jugadores se registran solos en `/registro`, pero esas cuentas son de rol `user`: un administrador solo se crea con este comando. No hay credenciales por defecto. Agrega `JWT_SECRET` al `.env` de la raíz (genéralo con `openssl rand -hex 32`), reinicia el backend y crea la cuenta:
 
 ```bash
-pnpm admin:usuario crear --email tu@email.com --rol admin   # pide la contraseña sin mostrarla
-pnpm admin:usuario --help                                   # cambiar clave o rol, activar, desactivar
+pnpm admin:usuario crear --email tu@email.com --rol admin --usuario tu_nombre   # pide la contraseña sin mostrarla
+pnpm admin:usuario --help                                                       # cambiar clave, rol o nombre de usuario, activar, desactivar
 ```
+
+`--usuario` (de 3 a 20 caracteres: `a-z`, `0-9`, `_` y `-`) es opcional con `--rol admin` y obligatorio con `--rol user`. Para ponerle nombre a un administrador que ya existe: `pnpm admin:usuario usuario --email tu@email.com --usuario tu_nombre`.
 
 Después entra en `http://localhost:4000/admin/login`.
 
@@ -102,6 +104,7 @@ pnpm test           # backend y web
 pnpm test:backend   # solo el backend
 pnpm test:web       # solo la web
 pnpm test:redis     # script Lua del límite de login, contra un Redis real
+pnpm test:pg        # bloqueos y consultas de personajes, contra un PostgreSQL real
 ```
 
 `pnpm test:redis` exige `REDIS_TEST_URL` con un Redis descartable (nunca el de desarrollo). Por ejemplo:
@@ -110,6 +113,15 @@ pnpm test:redis     # script Lua del límite de login, contra un Redis real
 docker run --rm -d --name redis_pruebas -p 127.0.0.1:6399:6379 redis:7-alpine
 REDIS_TEST_URL=redis://127.0.0.1:6399 pnpm test:redis
 docker stop redis_pruebas
+```
+
+`pnpm test:pg` prueba los bloqueos y las consultas de los personajes del jugador contra un PostgreSQL real. Exige
+`PG_TEST_URL` con una base descartable cuyo nombre incluya `test` (nunca la de desarrollo); sin la variable, esos tests se saltean:
+
+```bash
+docker run -d --rm --name astralmeta_pg_test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=astral_meta_test -p 127.0.0.1:55432:5432 postgres:15-alpine
+PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/astral_meta_test pnpm test:pg
+docker stop astralmeta_pg_test
 ```
 
 > Instalá dependencias siempre desde la raíz (`pnpm install`): hay un único `pnpm-lock.yaml` para todo el monorepo.

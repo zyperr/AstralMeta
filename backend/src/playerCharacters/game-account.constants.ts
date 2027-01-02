@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   HttpStatus,
@@ -10,13 +11,10 @@ import { LimiteExcedidoException } from '../registro/limite-excedido.exception.j
 /** Claves de Redis (US-16). El código no es secreto: va a estar en una firma pública. */
 export const claveVinculo = (userId: string) => `enka:vinculo:${userId}`;
 export const claveShowcase = (uid: string) => `enka:showcase:${uid}`;
-export const claveConflictos = (userId: string) => `enka:conflictos:${userId}`;
 export const CLAVE_PAUSA = 'enka:pausa';
 
 /** El código pendiente dura 24 horas (R4). */
 export const VIGENCIA_CODIGO_SEGUNDOS = 24 * 60 * 60;
-/** La respuesta de Enka que sirve para resolver conflictos dura 30 minutos (R34). */
-export const VIGENCIA_CONFLICTOS_SEGUNDOS = 30 * 60;
 
 export const CARACTERES_CODIGO = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const PREFIJO_CODIGO = 'AM-';
@@ -40,9 +38,10 @@ export const MENSAJES = {
   cuentaNoVinculada: 'No tenés un UID vinculado.',
   cuentaCambio:
     'Tu UID vinculado cambió mientras sincronizábamos. No se guardó nada: probá de nuevo.',
-  conflictoVencido:
-    'Esa comparación venció o ya no corresponde. Sincronizá de nuevo para verla.',
   personajeNoEncontrado: 'No tenés ese personaje guardado.',
+  personajeDesconocido: 'Ese personaje todavía no está en el catálogo.',
+  personajeCambiado:
+    'Este personaje cambió desde que lo abriste. No se guardó nada: recargá para ver la versión nueva.',
 } as const;
 
 export const cuentaYaVinculada = () =>
@@ -62,11 +61,6 @@ export const cuentaCambio = () =>
   });
 export const sinCodigo = () =>
   new ConflictException({ message: MENSAJES.sinCodigo, codigo: 'sin_codigo' });
-export const conflictoVencido = () =>
-  new ConflictException({
-    message: MENSAJES.conflictoVencido,
-    codigo: 'conflicto_vencido',
-  });
 export const uidNoEncontrado = () =>
   new NotFoundException({
     message: MENSAJES.uidNoEncontrado,
@@ -74,6 +68,31 @@ export const uidNoEncontrado = () =>
   });
 export const personajeNoEncontrado = () =>
   new NotFoundException(MENSAJES.personajeNoEncontrado);
+
+/** 404: el personaje no está en el catálogo, así que no se puede validar la carga manual. */
+export const personajeDesconocido = () =>
+  new NotFoundException({
+    message: MENSAJES.personajeDesconocido,
+    codigo: 'personaje_desconocido',
+  });
+
+/**
+ * 409: el personaje guardado ya no es la versión que abrió el editor (otra pestaña o una
+ * sincronización). No se escribe nada para no pisar ese cambio.
+ */
+export const personajeCambiado = () =>
+  new ConflictException({
+    message: MENSAJES.personajeCambiado,
+    codigo: 'personaje_cambiado',
+  });
+
+/** 400: la carga manual rompe reglas del juego. Lleva todos los problemas juntos (R30). */
+export const buildInvalida = (errores: { campo: string; mensaje: string }[]) =>
+  new BadRequestException({
+    message: errores.map((e) => e.mensaje),
+    codigo: 'build_invalida',
+    errores,
+  });
 
 /** 409: el código todavía no aparece en la firma. `Retry-After` dice cuándo reintentar. */
 export class CodigoNoVisibleException extends ConflictException {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { PANEL_BUTTON, PANEL_PRIMARY_BUTTON } from "./panel-ui";
+import { PANEL_BUTTON, PANEL_PRIMARY_BUTTON } from "../utils/ui";
 
 export interface ConfirmCopy {
   title: string;

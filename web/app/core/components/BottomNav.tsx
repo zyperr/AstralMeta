@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ROUTES } from "../utils/routes";
 import { FOCUS_RING } from "../utils/ui";
+import { GuardedLink } from "./UnsavedChanges";
 
 interface BottomNavProps {
   /** Botón del buscador global inyectado desde el layout para no acoplar core a search. */
@@ -100,7 +100,7 @@ export function BottomNav({ searchAction }: BottomNavProps) {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href} className="flex">
-              <Link
+              <GuardedLink
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex min-h-14 w-full flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors ${
@@ -111,7 +111,7 @@ export function BottomNav({ searchAction }: BottomNavProps) {
               >
                 {icon}
                 <span className="max-w-full truncate">{label}</span>
-              </Link>
+              </GuardedLink>
             </li>
           );
         })}

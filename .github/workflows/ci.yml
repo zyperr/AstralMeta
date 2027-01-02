@@ -56,8 +56,22 @@ jobs:
     permissions:
       contents: read
 
-    # Redis descartable para probar el script Lua del límite de login.
+    # Redis descartable para probar el script Lua del límite de login, y PostgreSQL
+    # descartable para los bloqueos y las consultas de los personajes del jugador.
     services:
+      postgres:
+        image: postgres:15-alpine # misma versión que docker-compose.yml
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: astral_meta_ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d astral_meta_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
       redis:
         image: redis:7-alpine # misma versión que docker-compose.yml
         ports:
@@ -89,3 +103,8 @@ jobs:
       - run: pnpm test:redis
         env:
           REDIS_TEST_URL: redis://127.0.0.1:6379
+
+      # Sin PG_TEST_URL estos tests se saltean, así que `pnpm test` no los cubre.
+      - run: pnpm test:pg
+        env:
+          PG_TEST_URL: postgres://ci:ci@127.0.0.1:5432/astral_meta_ci_test

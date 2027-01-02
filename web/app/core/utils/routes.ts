@@ -19,6 +19,9 @@ export const ROUTES = {
   cuentaJuego: "/cuenta?pestana=juego",
   misPersonajes: "/mis-personajes",
   misPersonaje: (id: number | string) => `/mis-personajes/${id}`,
+  /** Elegir un personaje para agregarlo (o editar el que ya se tiene). */
+  misPersonajesAgregar: "/mis-personajes/agregar",
+  misPersonajeEditar: (id: number | string) => `/mis-personajes/${id}/editar`,
   admin: "/admin",
 } as const;
 
@@ -28,6 +31,16 @@ const AUTH_FLOW_PATHS = [ROUTES.ingresar, ROUTES.registro, ROUTES.recuperar] as 
 export function isAuthFlowPath(pathname: string | null): boolean {
   if (!pathname) return false;
   return AUTH_FLOW_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/**
+ * Pantallas con su propia barra de acción fija abajo en móvil (el selector de "Agregar" y el editor, que
+ * guarda): dos barras apiladas taparían el contenido, así que esconden la navegación inferior.
+ */
+const OWN_ACTION_BAR = /^\/mis-personajes\/(?:agregar|\d+\/editar)\/?$/;
+
+export function hasOwnActionBar(pathname: string | null): boolean {
+  return pathname !== null && OWN_ACTION_BAR.test(pathname);
 }
 
 export interface SiteSection {

@@ -62,6 +62,17 @@ describe('parseRelicSets', () => {
     expect(set?.desc_four).toContain('Al entrar en combate');
   });
 
+  it('resuelve las marcas de género del nombre', () => {
+    const { sets } = parseRelicSets({
+      '127': {
+        ...raw['102'],
+        id: '127',
+        name: 'Salvado{F#ra}{M#r} que reforja el mundo',
+      },
+    });
+    expect(sets[0].name).toBe('Salvador que reforja el mundo');
+  });
+
   it('ordena por id', () => {
     expect(parseRelicSets(raw).sets.map((s) => s.id)).toEqual([101, 102, 306]);
   });

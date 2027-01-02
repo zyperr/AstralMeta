@@ -1,20 +1,28 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { GuardedLink, useLeaveGuard } from "../../../core/components/UnsavedChanges";
 import { ROUTES } from "../../../core/utils/routes";
+import type { LeaveCopy } from "../../../core/utils/leave-guard";
 import { FOCUS_RING } from "../../../core/utils/ui";
 import { logoutAction } from "../actions/auth.actions";
 import type { SessionUser } from "../interfaces/auth.interface";
 import { accountMenuItems, toSessionUser } from "../utils/account.adapter";
-import { ChevronIcon, WarnIcon } from "./AuthIcons";
+import { ChevronIcon, ShieldIcon, WarnIcon } from "./AuthIcons";
 import { useSessionChangedOnDone } from "../hooks/useSessionChangedOnDone";
 import { SESSION_CHANGED_EVENT } from "../utils/session-events";
 
 type SessionState = { status: "loading" } | { status: "ready"; user: SessionUser | null };
 
 const CHIP = `inline-flex min-h-11 items-center rounded-xs border border-line-strong px-3.5 text-sm font-semibold text-ivory transition-colors hover:border-brass sm:min-h-10 ${FOCUS_RING}`;
+
+/** Sin descripción: el aviso dice lo que se pierde según la pantalla ("sin publicar" en el panel, "sin guardar" en el editor). */
+export const LOGOUT_COPY: LeaveCopy = {
+  title: "¿Cerrar sesión?",
+  confirmLabel: "Cerrar sesión",
+  cancelLabel: "Cancelar",
+};
 
 async function readSession(): Promise<SessionUser | null> {
   const res = await fetch("/api/auth/session", { cache: "no-store" });
@@ -53,33 +61,36 @@ export function AccountMenu() {
   }
   if (!session.user) {
     return (
-      <Link href="/ingresar" aria-current={pathname === "/ingresar" ? "page" : undefined} className={`${CHIP} aria-[current=page]:border-brass aria-[current=page]:text-brass`}>
+      <GuardedLink href="/ingresar" aria-current={pathname === "/ingresar" ? "page" : undefined} className={`${CHIP} aria-[current=page]:border-brass aria-[current=page]:text-brass`}>
         Ingresar
-      </Link>
+      </GuardedLink>
     );
   }
   return (
     <>
       {/* En escritorio el enlace va a la vista; en móvil vive en el menú de la cuenta. */}
-      <Link
+      <GuardedLink
         href={ROUTES.misPersonajes}
         aria-current={pathname === ROUTES.misPersonajes || pathname.startsWith(`${ROUTES.misPersonajes}/`) ? "page" : undefined}
         className={`relative hidden min-h-10 items-center px-2 text-sm font-medium whitespace-nowrap text-mute hover:text-ivory aria-[current=page]:text-ivory aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-brass md:inline-flex ${FOCUS_RING}`}
       >
         Mis personajes
-      </Link>
+      </GuardedLink>
       <UserMenu user={session.user} pathname={pathname} />
     </>
   );
 }
 
-function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {
+/** Botón y menú de la cuenta; el administrador se distingue con fondo latón suave, escudo y la etiqueta "Admin". */
+export function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(logoutAction, { error: null });
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const name = user.username ?? user.email;
+  const isAdmin = user.role === "admin";
+  const { confirmLeave, hasUnsaved } = useLeaveGuard();
   // Cerrar sesión desde una página que no cambia de ruta (p. ej. `/`) deja el encabezado viejo (B-007).
   useSessionChangedOnDone(pending);
 
@@ -92,11 +103,14 @@ function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {
 
   useEffect(() => {
     if (!open) return;
+    // La confirmación de salida se abre encima del menú: si se cerrara, se perderían el foco al
+    // cancelar y el error si no se pudo cerrar la sesión.
+    const inDialog = (event: Event) => event.target instanceof Element && event.target.closest("dialog") !== null;
     const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!inDialog(event) && !rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || inDialog(event)) return;
       setOpen(false);
       buttonRef.current?.focus();
     };
@@ -118,10 +132,22 @@ function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {
         aria-expanded={open}
         aria-controls={`${id}-menu`}
         onClick={() => setOpen((value) => !value)}
-        className={`${CHIP} max-w-[11rem] gap-2 pr-2.5`}
+        className={`${CHIP} gap-2 pr-2.5 ${
+          isAdmin ? "max-w-[12rem] border-brass/70 bg-brass/15 hover:bg-brass/25" : "max-w-[11rem]"
+        }`}
       >
-        <span aria-hidden="true" className="size-[7px] shrink-0 rotate-45 bg-brass" />
-        <span className="truncate">{name}</span>
+        {isAdmin ? (
+          <>
+            <ShieldIcon className="size-4 text-brass" />
+            <span className="shrink-0 text-xs font-semibold text-brass">Admin</span>
+            <span className="sr-only">,</span>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-brass/50 max-sm:hidden" />
+          </>
+        ) : (
+          <span aria-hidden="true" className="size-[7px] shrink-0 rotate-45 bg-brass" />
+        )}
+        {/* En móvil el administrador muestra solo escudo y "Admin"; el nombre sigue en el nombre accesible y el correo en el menú. */}
+        <span className={`min-w-0 truncate ${isAdmin ? "max-sm:sr-only" : ""}`}>{name}</span>
         {user.borradoProgramadoPara && <WarnIcon className="size-3.5 text-error" />}
         <span className="sr-only">
           : menú de la cuenta{user.borradoProgramadoPara ? " (borrado programado)" : ""}
@@ -144,17 +170,25 @@ function UserMenu({ user, pathname }: { user: SessionUser; pathname: string }) {
             {accountMenuItems(user).map((item) =>
               item.kind === "link" ? (
                 <li key={item.href}>
-                  <Link
+                  <GuardedLink
                     href={item.href}
                     aria-current={pathname === item.href ? "page" : undefined}
                     className={`${itemClass} aria-[current=page]:text-brass`}
                   >
                     {item.label}
-                  </Link>
+                  </GuardedLink>
                 </li>
               ) : (
                 <li key="logout" className="mt-1 border-t border-line pt-1">
-                  <form action={formAction}>
+                  <form
+                    action={formAction}
+                    onSubmit={(event) => {
+                      if (pending || !hasUnsaved()) return;
+                      // Si el cierre falla la sesión sigue y el borrador debe seguir en pantalla.
+                      event.preventDefault();
+                      confirmLeave(() => startTransition(formAction), { copy: LOGOUT_COPY, keepDraft: true });
+                    }}
+                  >
                     <button type="submit" disabled={pending} className={itemClass}>
                       {pending ? "Cerrando sesión…" : item.label}
                     </button>

@@ -126,7 +126,7 @@ describe("formatInstant", () => {
 });
 
 describe("outcomeMessage: qué se le dice a la persona tras verificar o sincronizar", () => {
-  const base = { shown: true, saved: 3, conflicts: [] as number[] };
+  const base = { shown: true, saved: 3, replaced: [] as { characterId: number; name: string | null }[] };
 
   it("verificar: cuántos personajes llegaron", () => {
     expect(outcomeMessage("verify", base)).toEqual({ tone: "ok", text: "Verificado. Traímos 3 personajes en el mismo paso." });
@@ -139,7 +139,7 @@ describe("outcomeMessage: qué se le dice a la persona tras verificar o sincroni
   });
 
   it("vitrina vacía u oculta (R16): explica cómo mostrarlos y que no se borró nada", () => {
-    const hidden = { shown: false, saved: 0, conflicts: [] as number[] };
+    const hidden = { shown: false, saved: 0, replaced: [] as { characterId: number; name: string | null }[] };
     expect(outcomeMessage("sync", hidden)).toEqual({
       tone: "info",
       text: "No vimos personajes en tu vitrina. En el juego abrí Perfil → Vitrina de personajes y elegí cuáles mostrar; después volvé y sincronizá. No borramos nada de lo que ya tenías guardado.",
@@ -147,17 +147,41 @@ describe("outcomeMessage: qué se le dice a la persona tras verificar o sincroni
     expect(outcomeMessage("verify", hidden).text).toContain("Verificado. No vimos personajes en tu vitrina.");
   });
 
-  it("conflictos: esos personajes quedaron como estaban", () => {
-    expect(outcomeMessage("sync", { ...base, conflicts: [1303] }).text).toBe(
-      "Sincronizamos 3 personajes. 1 personaje que cargaste a mano quedó como estaba.",
-    );
-    expect(outcomeMessage("sync", { ...base, saved: 1, conflicts: [1303, 1304] }).text).toBe(
-      "Sincronizamos 1 personaje. 2 personajes que cargaste a mano quedaron como estaban.",
+  it("reemplazados: nombra los personajes a mano que Enka pisó", () => {
+    expect(outcomeMessage("sync", { ...base, replaced: [{ characterId: 1303, name: "Aventurina" }] })).toEqual({
+      tone: "ok",
+      text: "Sincronizamos 3 personajes. Enka reemplazó lo que habías cargado a mano en: Aventurina.",
+    });
+    expect(
+      outcomeMessage("sync", {
+        ...base,
+        saved: 2,
+        replaced: [
+          { characterId: 1303, name: "Aventurina" },
+          { characterId: 1304, name: "Dr. Ratio" },
+        ],
+      }).text,
+    ).toBe("Sincronizamos 2 personajes. Enka reemplazó lo que habías cargado a mano en: Aventurina, Dr. Ratio.");
+  });
+
+  it("verificar también avisa qué reemplazó", () => {
+    expect(outcomeMessage("verify", { ...base, replaced: [{ characterId: 1303, name: "Aventurina" }] }).text).toBe(
+      "Verificado. Traímos 3 personajes en el mismo paso. Enka reemplazó lo que habías cargado a mano en: Aventurina.",
     );
   });
 
+  it("un personaje sin nombre en el catálogo se nombra por su id", () => {
+    expect(outcomeMessage("sync", { ...base, replaced: [{ characterId: 9999, name: null }] }).text).toBe(
+      "Sincronizamos 3 personajes. Enka reemplazó lo que habías cargado a mano en: personaje 9999.",
+    );
+  });
+
+  it("sin reemplazados no dice nada de lo cargado a mano", () => {
+    expect(outcomeMessage("sync", base).text).not.toContain("a mano");
+  });
+
   it("sin nada nuevo que guardar", () => {
-    expect(outcomeMessage("sync", { shown: true, saved: 0, conflicts: [] }).text).toBe("Sincronizamos: no había personajes para guardar.");
+    expect(outcomeMessage("sync", { shown: true, saved: 0, replaced: [] }).text).toBe("Sincronizamos: no había personajes para guardar.");
   });
 });
 

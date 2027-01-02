@@ -33,7 +33,7 @@ export function CharacterCard({ character, gone, onRemove }: CharacterCardProps)
   ].join(" · ");
 
   return (
-    <li className="relative min-w-0 has-[[aria-expanded=true]]:z-20">
+    <li id={`personaje-${character.id}`} className="relative min-w-0 scroll-mt-24 has-[[aria-expanded=true]]:z-20">
       <ChamferFrame interactive className="h-full">
         <Link
           href={ROUTES.misPersonaje(character.id)}

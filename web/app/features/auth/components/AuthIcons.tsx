@@ -9,6 +9,23 @@ interface IconProps {
 
 const STROKE = "fill-none stroke-current";
 
+/** Escudo de la cuenta de administrador. */
+export function ShieldIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      data-icon="shield"
+      className={`shrink-0 ${STROKE} stroke-[2] ${className}`}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6L12 3z" />
+      <path d="M8.8 12.2l2.2 2.2 4.2-4.4" />
+    </svg>
+  );
+}
+
 export function GoogleIcon({ className = "size-[22px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 fill-current ${className}`}>

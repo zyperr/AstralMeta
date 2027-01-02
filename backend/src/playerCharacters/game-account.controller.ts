@@ -5,14 +5,13 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
   Req,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { RequestAutenticada } from '../auth/auth.types.js';
-import { CharacterIdParamDto, LinkUidDto } from './dto/game-account.dto.js';
+import { LinkUidDto } from './dto/game-account.dto.js';
 import { conEspera } from './game-account.constants.js';
 import { GameAccountService } from './game-account.service.js';
 
@@ -57,20 +56,6 @@ export class GameAccountController {
     @Res({ passthrough: true }) response: Response,
   ) {
     return conEspera(response, () => this.cuenta.sincronizar(request.user!.id));
-  }
-
-  @Post('conflicts/:characterId')
-  @HttpCode(HttpStatus.OK)
-  async resolverConflicto(
-    @Req() request: RequestAutenticada,
-    @Param() { characterId }: CharacterIdParamDto,
-  ) {
-    return {
-      personaje: await this.cuenta.resolverConflicto(
-        request.user!.id,
-        characterId,
-      ),
-    };
   }
 
   @Delete()

@@ -1,7 +1,10 @@
+import { PATH_FROM_API } from "../../../core/utils/game.meta";
+import { characterName } from "./player-character.adapter";
 import type {
   GameAccount,
   GameAccountState,
   PendingLink,
+  ReplacedCharacter,
   SyncOutcome,
   VerifyOutcome,
 } from "../interfaces/player-character.interface";
@@ -45,16 +48,21 @@ function toPending(value: unknown): PendingLink | null {
   return { uid, code: codigo, expiresAt: venceEn };
 }
 
-/** Ids de los personajes de `conflictos`; null si la lista o alguno de sus elementos no tiene la forma. */
-function toConflictIds(value: unknown): number[] | null {
+/** Los personajes de `reemplazados` con el nombre de pantalla (el Trazacaminos lleva su vía); null si la lista o alguno de sus elementos no tiene la forma. */
+function toReplaced(value: unknown): ReplacedCharacter[] | null {
   if (!Array.isArray(value)) return null;
-  const ids: number[] = [];
+  const replaced: ReplacedCharacter[] = [];
   for (const item of value) {
-    const id = isRecord(item) ? item.characterId : undefined;
-    if (typeof id !== "number" || !Number.isInteger(id) || id <= 0) return null;
-    ids.push(id);
+    if (!isRecord(item)) return null;
+    const { characterId, nombre, via } = item;
+    if (typeof characterId !== "number" || !Number.isInteger(characterId) || characterId <= 0) return null;
+    if (nombre !== null && typeof nombre !== "string") return null;
+    if (via !== undefined && via !== null && typeof via !== "string") return null;
+    // Una vía que no se reconoce no rompe el aviso: el nombre queda sin ella.
+    const path = typeof via === "string" && Object.hasOwn(PATH_FROM_API, via) ? PATH_FROM_API[via] : null;
+    replaced.push({ characterId, name: characterName(nombre, path) });
   }
-  return ids;
+  return replaced;
 }
 
 /** GET /game-account → `{ cuenta, pendiente }`. */
@@ -73,17 +81,17 @@ export const toLinkResult = (body: unknown): PendingLink | null => toPending(bod
 export function toVerifyResult(body: unknown): VerifyOutcome | null {
   if (!isRecord(body)) return null;
   const account = toAccount(body.cuenta);
-  const conflicts = toConflictIds(body.conflictos);
-  if (!account || !conflicts || typeof body.mostrados !== "boolean" || !isCount(body.guardados)) return null;
-  return { account, shown: body.mostrados, saved: body.guardados, conflicts };
+  const replaced = toReplaced(body.reemplazados);
+  if (!account || !replaced || typeof body.mostrados !== "boolean" || !isCount(body.guardados)) return null;
+  return { account, shown: body.mostrados, saved: body.guardados, replaced };
 }
 
 /** POST /game-account/sync. */
 export function toSyncResult(body: unknown): SyncOutcome | null {
   if (!isRecord(body)) return null;
-  const conflicts = toConflictIds(body.conflictos);
+  const replaced = toReplaced(body.reemplazados);
   if (
-    !conflicts ||
+    !replaced ||
     typeof body.mostrados !== "boolean" ||
     !isCount(body.guardados) ||
     !isIsoOrNull(body.sincronizadoEn) ||
@@ -94,7 +102,7 @@ export function toSyncResult(body: unknown): SyncOutcome | null {
   return {
     shown: body.mostrados,
     saved: body.guardados,
-    conflicts,
+    replaced,
     syncedAt: body.sincronizadoEn,
     nextSyncAt: body.proximaEn,
   };
