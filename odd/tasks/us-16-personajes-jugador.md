@@ -9,6 +9,8 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 - S2: Trazacaminos: "ambos trailbraizer son iguales lo unico que cambia es su imagen y la tenemos, podemos detectar si es el masculino o femenino y simplemente mostrar su imagen."
 - S3: Carga manual: "ami me gustaria que se puedieran agregar, editar, eliminar nuevos personajes mostrados".
 - S4: Editor: "crear una manera dinamica de agregar los personajes y que no sea tedioso, escribiendo en formularios, que sea sencillo pero que ofrezca un menu similar al juego para que el usuario se sienta comodo al momento de personalizar o agregar un personaje nuevo".
+- S5: Copiar el set: "podrias hacer un boton que copie el set completo de reliquias de un personaje. porque algunos o en su gran mayoria tienen un set muy parecido."
+- S6: Enka manda: "lo mejor aca seria que enka sea la fuente de verdad ya que enka sabe verdaderamente como estan armados los personajes y su nivel." Opción elegida: "Enka siempre pisa": reemplaza sin preguntar y avisa cuáles cambió; los que no están en la vitrina no se tocan.
 
 ## Tasks
 
@@ -26,8 +28,9 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | T10-0 | Web: un solo encabezado para el sitio y el panel, y aviso de cambios sin guardar en `core/` | L31 | gentle-ai-worker | hecha | L31, L33 |
 | T10a | Web: agregar y editar (personaje, nivel, Eidolones, trazas y cono), guardar | S1, S3, S4 | gentle-ai-worker | hecha | "Diseño T10"; L29-L30, L33-L34, L41; commits 68480f6, a4cf793 |
 | T12 | Correcciones de los jueces sobre T10a: JD-B-001, JD-A-001, JD-A-002/003/004, JD-B-004 | S1, S3 | gentle-ai-worker + gentle-ai-verify | hecha | L38-L46; commits 92e69dc, 2105b3a |
-| T10b | Web: reliquias, copiar una pieza y build recomendada | S1, S3, S4 | gentle-ai-worker + gentle-ai-verify | hecha, falta la prueba manual | "Diseño T10"; L37, L41, L48-L52; sin commit |
-| T10c | API y web: resolver conflictos con Enka | S1 | — | pendiente | — |
+| T10b | Web: reliquias, copiar una pieza y build recomendada | S1, S3, S4 | gentle-ai-worker + gentle-ai-verify | hecha | "Diseño T10"; L37, L41, L48-L53; commits a3159e2, 7276aad |
+| T13 | Web: correcciones de la prueba manual de T10b (guardar sin cambios, - y + de substats, menú al mantener apretado) y copiar el set completo | S1, S4, S5 | gentle-ai-worker | hecha, falta la prueba manual | "Diseño T13"; L53-L54, L57; sin commit |
+| T10c | API y web: al sincronizar, Enka reemplaza lo cargado a mano; se quitan los conflictos | S1, S6 | gentle-ai-worker + gentle-ai-verify | hecha, falta la prueba manual | "Diseño T10c"; L53-L56; sin commit |
 | T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
 
 Risk: items 1 (escritura y borrado de datos del jugador), 2 (rutas con sesión, prueba de propiedad del UID).
@@ -107,14 +110,18 @@ Fechas en ISO. Todas: 401 sin sesión, 503 si falla la base o Redis. Los errores
 - `GET /game-account` → `{ cuenta: Cuenta | null, pendiente: { uid, codigo, venceEn } | null }`;
   `Cuenta = { uid, apodo, nivel, verificadaEn, sincronizadaEn|null, proximaEn|null }`.
 - `POST /game-account/link {uid}` → `{ uid, codigo, venceEn }`. 400 UID inválido; 409 `cuenta_ya_vinculada`; 429 + `Retry-After`.
-- `POST /game-account/verify` → `{ cuenta, mostrados, guardados, conflictos }`. 409 `sin_codigo`, `codigo_no_visible`
+- `POST /game-account/verify` → `{ cuenta, mostrados, guardados, reemplazados }`. 409 `sin_codigo`, `codigo_no_visible`
   (+ `Retry-After`), `cuenta_ya_vinculada`; 404 `uid_no_encontrado`; 503 `enka_no_disponible` (`Retry-After` si se sabe); 429.
-- `POST /game-account/sync` → `{ mostrados, guardados, conflictos, sincronizadoEn|null, proximaEn|null }`. 409
+- `POST /game-account/sync` → `{ mostrados, guardados, reemplazados, sincronizadoEn|null, proximaEn|null }`. 409
   `cuenta_no_vinculada`, `cuenta_cambio`; 404, 503 y 429 como `verify`.
-- `POST /game-account/conflicts/:characterId` → `{ personaje: PersonajeVista }`; 409 `conflicto_vencido`.
 - `DELETE /game-account` → 204, también sin vínculo. `GET /player-characters` → `{ personajes: PersonajeVista[] }`.
   `DELETE /player-characters/:characterId` → 204 o 404.
-- `Conflicto = { characterId, manual: PersonajeVista, enka: PersonajeVista }`.
+- **Enka siempre pisa (T10c).** Al sincronizar y al verificar, todo personaje que llega de Enka se reemplaza entero (personaje y
+  reliquias) y queda `origen: 'enka'`, también si estaba cargado a mano. `guardados` cuenta todos los que llegaron.
+  `reemplazados = [{ characterId, nombre }]` lista solo los manuales cuya build era distinta (`nombre` en español del catálogo, o
+  `null` si no está); si era igual solo cambia el origen y no se lista. Un personaje que no está en la vitrina no se toca, y si Enka
+  falla o no se puede leer, tampoco. No existen `POST /game-account/conflicts/:characterId` ni `conflicto_vencido`, y Redis ya no
+  guarda la respuesta de Enka para comparar.
 - **Carga manual (T9).** `PUT /player-characters/:characterId` → 200 `{ personaje: PersonajeVista }`, tanto al agregar como al
   editar; reemplaza el personaje entero (mismo pedido, mismo resultado), queda con `origen: 'manual'`, conserva `creadoEn` y
   cambia `actualizadoEn`. No exige UID vinculado. 401 sin sesión. Cuerpo (solo `nivel` es obligatorio):
@@ -133,13 +140,12 @@ Fechas en ISO. Todas: 401 sin sesión, 503 si falla la base o Redis. Los errores
   los problemas juntos. `campo` usa la ranura y el id, no la posición: `nivel`, `ascension`, `eidolon`, `varianteId`, `mejoradoId`,
   `trazas.1102202`, `conoDeLuz.id`, `conoDeLuz.ascension`, `reliquias.BODY.principal`, `reliquias.HEAD.substats.8`,
   `reliquias.HEAD.substats` (tope de substats o de mejoras). Un rechazo no cambia nada. 503 si falla la base o el catálogo.
-- **Regla de conflicto cambiada.** `POST /game-account/conflicts/:characterId` devuelve 409 `conflicto_vencido` también si el
-  personaje manual se editó después de la comparación (cada conflicto guarda el `updated_at` de la versión manual comparada), y
-  una entrada guardada en Redis con el formato anterior cuenta como vencida. Toda transacción que escribe o borra
-  los personajes de un usuario toma su bloqueo de PostgreSQL (`pg_advisory_xact_lock`): el `PUT`, `DELETE /player-characters/:id`,
-  sincronizar, verificar (el suyo y el del dueño anterior en un traspaso), conflictos y desvincular. Va después del bloqueo del UID
-  y de la fila de la cuenta (en el traspaso, después de borrar la cuenta del dueño anterior), nunca antes: así no hay
-  interbloqueo con quien desvincula o sincroniza. Un `ascension: null` (personaje o cono) cuenta como ausente.
+- **Bloqueos.** Toda transacción que escribe o borra los personajes de un usuario toma su bloqueo de PostgreSQL
+  (`pg_advisory_xact_lock`): el `PUT`, `DELETE /player-characters/:id`, sincronizar, verificar (el suyo y el del dueño anterior en un
+  traspaso) y desvincular. Va después del bloqueo del UID y de la fila de la cuenta (en el traspaso, después de borrar la cuenta del
+  dueño anterior), nunca antes: así no hay interbloqueo con quien desvincula o sincroniza. Un `PUT` con `versionEsperada` de antes de
+  una sincronización sigue dando 409 `personaje_cambiado`, porque sincronizar reescribe `updated_at`. Un `ascension: null`
+  (personaje o cono) cuenta como ausente.
 - `PersonajeVista = { characterId, varianteId, origen, creadoEn, actualizadoEn, sinDatos, nombre, rareza, via, elemento,
   imagen: { icono, vista, retrato }|null, nivel, ascension, eidolon, mejoradoId, trazas: [{ pointId, nivel }],
   conoDeLuz: { id, sinDatos, nombre, rareza, via, imagen|null, nivel, ascension, superposicion }|null,
@@ -312,15 +318,27 @@ Se entrega en tres partes que se prueban y commitean por separado.
 - Salir con cambios pide confirmar (R35), con `UnsavedChanges` del panel de admin movido a `core/`. Límite conocido: donde el
   navegador no lo permite, el botón "atrás" sale sin preguntar; enlaces, recargar y cerrar la pestaña sí preguntan.
 
-### Conflictos (T10c)
+### Diseño T10c (reemplaza a los conflictos, L54)
 
-- Hoy solo llegan en la respuesta de sincronizar: al recargar se pierden aunque Redis los guarde 30 minutos. Se agregan
-  `GET /game-account/conflicts` → `{ conflictos: Conflicto[], venceEn | null }` y `DELETE /game-account/conflicts/:characterId` → 204, para
-  "Conservar la mía". El GET omite los que ya no corresponden (personaje quitado, vuelto a Enka o editado después de comparar).
-- Quitar un conflicto pasa a ser atómico en Redis: hoy se lee, se cambia y se escribe, y dos decisiones seguidas podrían pisarse.
-- `/mis-personajes/conflictos`: uno por personaje, dos columnas "Tuya" y "Enka" con lo distinto marcado y lo igual resumido, el plazo
-  (L15) y los dos botones. "Usar la de Enka" reemplaza todo. `conflicto_vencido` ofrece sincronizar de nuevo.
-- La lista muestra "Tenés N personajes para comparar" mientras haya. Al sincronizar otra vez se vuelve a preguntar si difieren (R33).
+- Al sincronizar (y en cualquier otro camino que hoy guarde lo de Enka, como `verify`), un personaje manual que llega de Enka se
+  reemplaza entero (personaje y reliquias) y pasa a `enka`, dentro de la misma transacción y con `bloquearPersonajes`.
+- Un personaje manual que no está en la vitrina no se toca. Si Enka falla o su personaje no se puede leer, tampoco se toca nada de él.
+- La respuesta cambia `conflictos` por `reemplazados: { characterId, nombre }[]`: los manuales cuya build era distinta. Si era igual,
+  solo cambia el origen y no se avisa.
+- Se quitan la ruta `POST /game-account/conflicts/:characterId`, el guardado en Redis de los conflictos, sus errores y su código en la web.
+- Web: el aviso de la sincronización nombra los reemplazados ("Enka reemplazó lo que habías cargado a mano en: …"), sin mover controles (L11).
+
+### Diseño T13
+
+- Guardar: sin cambios sobre algo ya guardado (`clean`) el botón queda apagado igual que tras guardar, con el texto "Sin cambios".
+  Un personaje nuevo sin guardar (`new`) se puede guardar siempre.
+- - y + de un substat: recorren los pasos de la cantidad de mejoras actual; recién en el último (o el primero) pasan a la cantidad
+  siguiente (o anterior), al primer valor que se **muestre** distinto en esa dirección. Nunca + baja las mejoras ni - las sube, ni un
+  toque deja el mismo número a la vista. Siguen el tope de la pieza (L50) y Re Pág / Av Pág.
+- Mantener apretado: ningún - o + del editor abre el menú del navegador ni selecciona texto; los de nivel (`LevelField`) también repiten.
+- Copiar el set completo: elegir un personaje guardado con reliquias copia todas sus piezas al borrador. Las ranuras que el otro
+  no tiene quedan como estaban. Si se pisan piezas ya puestas, se dice antes cuáles. Nada se guarda hasta "Guardar".
+- Aviso al editar uno de Enka: pasa a ser manual y la próxima sincronización lo vuelve a reemplazar si sigue en la vitrina.
 
 ### Accesibilidad y pruebas
 
@@ -385,3 +403,8 @@ Risk: T10a y T10b, ninguno alto (el servidor valida todo; mover `UnsavedChanges`
 - L50 (2027-01-01): respuestas del usuario a L49: (1) cono: "Con el mejor que haya: S, A o B", y el aviso dice qué prioridad tomó; (2) sin stat principal recomendado: "Dejarla vacía y avisar"; (3) substats: "Recorren todos, pero frenan en el tope": - y + recorren todos los valores, las mejoras cambian solas y + se deshabilita cuando el valor siguiente pasaría el máximo de mejoras de la pieza. El orquestador suma a T10b lo de la maqueta que faltaba: mantener apretado - o + para repetir, y Re Pág / Av Pág para saltar una mejora entera, con el mismo tope.
 - L51 (2027-01-01): T10b verificada por gentle-ai-verify en Chromium real (1280 y 390 px táctil, datos reales del catálogo): S1, S3 y S4 cumplidas; un toque = un paso; editar solo el nivel deja las reliquias idénticas en el PUT; `validarBuild` acepta lo que se manda. Defectos corregidos por el orquestador con tests (RED: 1632 casos): (1) Re Pág / Av Pág podían mover el valor al revés; (2) encontrado al corregir: con el tope justo, + frenaba antes del mayor valor posible (Velocidad: 9,8 en vez de 10,4) y - podía sumar una mejora, porque los valores de una cantidad y la siguiente se intercalan; ahora se filtran por margen antes de moverse; (3) el foco se perdía tras "Quitar pieza" y "Restaurar recomendada". Sin probar: toque largo en un teléfono real y la barra de guardado junto a la navegación inferior en la ruta real.
 - L52 (2027-01-01): segunda pasada de gentle-ai-verify sobre los arreglos de L51, en Chromium a 1280 y 390 px: sin defectos. El foco queda en la ranura vacía o en el set y no se roba al escribir ni al mantener apretado; Velocidad llega a 10,4 y frena con su motivo; Re Pág sube y Av Pág baja. La ruta real oculta la navegación inferior (`hasOwnActionBar`, con test), así que no se pisa con la barra de guardado. Después de L51: lint, tsc y web 2038 en verde; backend 1838. El foco y el teclado no tienen test automático. Falta la prueba manual, con toque largo en un teléfono real.
+- L53 (2027-01-01): prueba manual de T10b por el usuario. Bien: build recomendada (Bronya), sin build (Bailu), copiar una pieza, editar solo el nivel. Textual: "Cuando recargo la pagina , lo elementos se mantienen pero el boton de guardar personaje no deberia de estar resaltado porque no existe ningun cambio."; "Al subirlo con los botones de - y +, lo estoy probando con la substat de atq y cuando estoy en la mejora nivel 3 de atq con 80 puntos si aumentoa 84 pasa a nivel 4 pero si avanzo un paso mas esta vuelve al nivel 3 de mejora sin cambiar el 84 puntos de atq, se comporta de la misma manera cuando querermos pasar del nivel 4 a 5 con 101-103-105  pt de ataque"; "Estoy desde el inspeccionar y al mantener apretado el boton de + y - este abre el menu del navegador"; "podrias hacer un boton que copie el set completo de reliquias de un personaje"; "Sincronice dsp de haber editado uno de enka y lo dejo como yo lo habia editado. lo mejor aca seria que enka sea la fuente de verdad".
+- L54 (2027-01-01): causas leídas en el código: `SaveButton` solo se apaga con `saved`, no con `clean`; `stepSub` ordena por valor y mezcla cantidades de mejoras; `LevelField` no frena `contextmenu` (los substats sí: falta reproducir si ahí también pasa). El usuario eligió "Enka siempre pisa": cambia R31, R33 y R34, reemplaza la pantalla de conflictos y la regla de - y + de L50 ("recorren todos los valores").
+- L55 (2027-01-01): T10c verificada por gentle-ai-verify: sin graves; PostgreSQL real 38/38, backend 1829. El test de PUT contra sincronización exigía la regla vieja (ganaba siempre lo manual): ahora gana entero el último que escribe, sin mezcla. Hallazgos a corregir: (1) si falla el catálogo al buscar los nombres después de guardar, responde 503 y el reemplazo no se avisa nunca; (2) textos que contradicen "Enka siempre pisa": `CharacterEditor.tsx` (lo corrige T13), `CharactersView.tsx:47`, `GameTab.tsx:264`. Aceptado: si Enka omitiera las reliquias o el cono de un personaje, no se distingue de "vacío" y pisaría la build (no comprobado contra Enka); un Trazacaminos igual salvo el género se reemplaza sin aviso.
+- L56 (2027-01-01): corregido L55 (1) con test (RED 503, GREEN 200 con `nombre: null`) y el texto de `CharactersView.tsx`; el de `GameTab.tsx` era correcto. Backend 1830 en verde. Queda el texto de `CharacterEditor.tsx`, en T13.
+- L57 (2027-01-01): T13 implementada: guardar apagado con "Sin cambios", - y + por cantidad de mejoras, `StepButton` compartido por nivel y substats, copiar el set con aviso previo y "Deshacer la copia". El menú al mantener apretado se reprodujo y corrigió en Chromium solo en los botones de nivel; en los substats no se pudo reproducir (ya estaba frenado), así que el freno en toda la página mientras se aprieta cubre hipótesis, no una causa vista. El orquestador saca el aviso de la copia al guardar. Lint, tsc, web 2073 y backend 1830 en verde. Sin probar en navegador: copiar el set y deshacer; sin probar en un teléfono real: el toque largo.

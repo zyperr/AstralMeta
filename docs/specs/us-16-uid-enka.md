@@ -86,10 +86,10 @@
 | R28 | El editor incluye: nivel, ascensión, Eidolones, trazas, cono (nivel, ascensión, superposición) y las 6 reliquias. Solo el personaje y su nivel son obligatorios: el resto se puede dejar para después. |
 | R29 | Cada reliquia lleva set, rareza, nivel, stat principal y hasta 4 substats con el valor que muestra el juego. |
 | R30 | Solo se aceptan combinaciones posibles en el juego: pieza de ese set en esa ranura, stat principal válido para la ranura, substats sin repetir y distintos del principal, valores dentro del rango de la rareza, cono de la misma vía y niveles acordes a la ascensión. El error indica qué campo corregir. |
-| R31 | Se puede editar cualquier personaje guardado. Uno que vino de Enka pasa a ser manual al editarlo. |
+| R31 | Se puede editar cualquier personaje guardado. Uno que vino de Enka pasa a ser manual al editarlo, hasta la próxima sincronización que lo traiga (R33). |
 | R32 | Cada personaje indica si sus datos vienen de Enka o se cargaron a mano, y desde cuándo. |
-| R33 | Si al sincronizar llega un personaje manual, no se toca: los demás se guardan y se pregunta por cada uno, mostrando las dos versiones. Al elegir "Usar la de Enka" se reemplaza y vuelve a ser de Enka. |
-| R34 | Para resolver R33 no se consulta a Enka otra vez: su respuesta se guarda 30 minutos. Si venció, hay que sincronizar de nuevo. |
+| R33 | Enka es la fuente de verdad: si al sincronizar llega un personaje manual, se reemplaza entero y vuelve a ser de Enka, y se avisa cuáles cambiaron. Los que no están en la vitrina no se tocan. (Cambiado el 2027-01-01; antes se preguntaba por cada uno.) |
+| R34 | Sin efecto desde el 2027-01-01: al no haber conflictos, no se guarda la respuesta de Enka para resolverlos. |
 | R35 | Los cambios se guardan con un botón. Si el guardado falla no se pierde nada, y salir con cambios sin guardar pide confirmar. |
 | R36 | Agregar empieza eligiendo el personaje por su retrato, con los filtros de siempre (vía, elemento, rareza). |
 | R37 | El editor se abre a nivel 80 con la build recomendada de AstralMeta: cono, sets y stats principales. Los substats quedan vacíos, porque dependen de cada jugador. Si no hay build recomendada, arranca vacío y lo indica. Nada se guarda hasta tocar "Guardar". |
@@ -125,8 +125,7 @@
 | `GET /game-account` | UID y estado de la sincronización |
 | `POST /game-account/link` | valida el UID y devuelve el código (R2-R4) |
 | `POST /game-account/verify` | lee la firma y vincula (R5-R9) |
-| `POST /game-account/sync` | sincroniza y devuelve los conflictos (R10-R19, R33) |
-| `POST /game-account/conflicts/:characterId` | reemplaza por la versión de Enka (R33, R34) |
+| `POST /game-account/sync` | sincroniza; Enka reemplaza lo cargado a mano y la respuesta lista cuáles (`reemplazados`) (R10-R19, R33) |
 | `DELETE /game-account` | R24 |
 | `GET /player-characters` | personajes guardados |
 | `PUT /player-characters/:characterId` | agrega o edita a mano (R27-R31). Campo opcional `versionEsperada`: el `actualizadoEn` que leyó el editor, o `null` si no estaba guardado; si ya no coincide (otra pestaña o una sincronización), 409 `{ message, codigo: 'personaje_cambiado' }` sin escribir nada. Sin el campo no se compara |
@@ -161,13 +160,13 @@
 | T2 | Catálogo `relic_sub_affixes` en la sincronización de reliquias | R10, R30 |
 | T3 | Migración, entidades y cliente de Enka con validación | R10, R14-R17 |
 | T4 | Vincular, verificar y desvincular | R1-R9, R24, R25 |
-| T5 | Sincronizar, conflictos y quitar personajes | R10-R19, R23, R33, R34 |
+| T5 | Sincronizar y quitar personajes (los conflictos de R33 y R34 se reemplazaron por T10c) | R10-R19, R23, R33 |
 | T6 | Diseño de "Mis personajes", la pestaña "Juego" y editor de personajes en el canvas, para elegir | R20, R21, R27-R42 |
 | T7 | Web: vincular, sincronizar y ver personajes | R20-R26 |
 | T8 | **Primer PR:** revisión de seguridad independiente y prueba manual | T1-T7 |
 | T9 | API de carga manual con sus reglas de validación | R27-R32 |
-| T10 | Web: editor visual y resolver conflictos | R27-R42 |
+| T10 | Web: editor visual; T10c: Enka reemplaza lo cargado a mano y se avisa cuáles | R27-R42 |
 | T11 | **Segundo PR:** revisión y prueba manual | T9, T10 |
 
 Se entrega en dos partes: el primer PR ya sirve solo (UID y sincronización) y el segundo suma la carga manual. Las
-tablas y los conflictos se diseñan completos desde el primero, para no rehacer nada.
+tablas se diseñan completas desde el primero, para no rehacer nada.
