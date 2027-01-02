@@ -128,7 +128,7 @@
 | `POST /game-account/sync` | sincroniza; Enka reemplaza lo cargado a mano y la respuesta lista cuáles (`reemplazados`) (R10-R19, R33) |
 | `DELETE /game-account` | R24 |
 | `GET /player-characters` | personajes guardados |
-| `PUT /player-characters/:characterId` | agrega o edita a mano (R27-R31). Campo opcional `versionEsperada`: el `actualizadoEn` que leyó el editor, o `null` si no estaba guardado; si ya no coincide (otra pestaña o una sincronización), 409 `{ message, codigo: 'personaje_cambiado' }` sin escribir nada. Sin el campo no se compara |
+| `PUT /player-characters/:characterId` | agrega o edita a mano (R27-R31). Campo opcional `versionEsperada`: el `actualizadoEn` que leyó el editor, o `null` si no estaba guardado; si ya no coincide (otra pestaña o una sincronización), 409 `{ message, codigo: 'personaje_cambiado' }` sin escribir nada; excepción: si lo guardado es `manual`, de la misma variante y exactamente igual a lo pedido (un reintento de un guardado que sí se hizo pero cuya respuesta se perdió), responde 200 con lo guardado, sin escribir ni cambiar `actualizadoEn`. Sin el campo no se compara |
 | `DELETE /player-characters/:characterId` | R23 |
 
 ### Decisiones

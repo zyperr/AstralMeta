@@ -29,9 +29,10 @@ leela entera antes de cualquier tarea. El usuario hace todos los commits.
 | T10a | Web: agregar y editar (personaje, nivel, Eidolones, trazas y cono), guardar | S1, S3, S4 | gentle-ai-worker | hecha | "Diseño T10"; L29-L30, L33-L34, L41; commits 68480f6, a4cf793 |
 | T12 | Correcciones de los jueces sobre T10a: JD-B-001, JD-A-001, JD-A-002/003/004, JD-B-004 | S1, S3 | gentle-ai-worker + gentle-ai-verify | hecha | L38-L46; commits 92e69dc, 2105b3a |
 | T10b | Web: reliquias, copiar una pieza y build recomendada | S1, S3, S4 | gentle-ai-worker + gentle-ai-verify | hecha | "Diseño T10"; L37, L41, L48-L53; commits a3159e2, 7276aad |
-| T13 | Web: correcciones de la prueba manual de T10b (guardar sin cambios, - y + de substats, menú al mantener apretado) y copiar el set completo | S1, S4, S5 | gentle-ai-worker | hecha, falta reprobar copiar el set | "Diseño T13"; L53-L54, L57-L59; commit f9cd426; arreglo de L58 sin commit |
+| T13 | Web: correcciones de la prueba manual de T10b (guardar sin cambios, - y + de substats, menú al mantener apretado) y copiar el set completo | S1, S4, S5 | gentle-ai-worker | hecha | "Diseño T13"; L53-L54, L57-L60; commits f9cd426, 6f91638 |
 | T10c | API y web: al sincronizar, Enka reemplaza lo cargado a mano; se quitan los conflictos | S1, S6 | gentle-ai-worker + gentle-ai-verify | hecha | "Diseño T10c"; L53-L56, L58; commits fbc0edf, 6b48983 |
-| T11 | Segundo PR: revisión y prueba manual | S1 | — | pendiente | — |
+| T14 | Correcciones de los jueces de T11 | S1, S4, S5, S6 | gentle-ai-worker + gentle-ai-verify | hecha, falta la prueba manual | "Diseño T14"; L61-L63; sin commit |
+| T11 | Segundo PR: revisión y prueba manual | S1 | — | en curso | — |
 
 Risk: items 1 (escritura y borrado de datos del jugador), 2 (rutas con sesión, prueba de propiedad del UID).
 
@@ -340,6 +341,18 @@ Se entrega en tres partes que se prueban y commitean por separado.
   no tiene quedan como estaban. Si se pisan piezas ya puestas, se dice antes cuáles. Nada se guarda hasta "Guardar".
 - Aviso al editar uno de Enka: pasa a ser manual y la próxima sincronización lo vuelve a reemplazar si sigue en la vitrina.
 
+### Diseño T14 (correcciones de L61 y L62)
+
+- - y + (`StepButton`): con el dedo, apoyar no cambia nada. Un toque aplica un paso al soltar; mantener apretado aplica el primero al
+  cumplirse la espera y repite; si el navegador cancela el gesto (deslizar la pantalla) antes de la espera, no se aplica nada. Con mouse
+  sigue aplicando al apretar. Teclado y clic virtual (lector de pantalla), con o sin `pointerdown` antes: exactamente un paso.
+- `reemplazados` suma `via` y la web nombra con `characterName`, como el resto: "Trazacaminos (Armonía)", nunca `{NICKNAME}`.
+- PUT repetido: si `versionEsperada` no coincide pero lo guardado es manual e igual a lo pedido (`sonIguales` y la misma variante),
+  responde 200 con lo guardado, sin escribir ni cambiar `updated_at`. En cualquier otro caso sigue el 409 `personaje_cambiado`.
+- Copiar el set: al aparecer la confirmación el foco va a su encabezado, y al volver, a la fila del personaje elegido.
+- El aviso de la copia y "Deshacer" se quitan al guardar solo si el borrador no cambió desde que se mandó.
+- La nota "Copiaste la pieza de…" se muestra solo mientras la ranura tenga esa copia.
+
 ### Accesibilidad y pruebas
 
 - Botones de 48 px, todo con teclado, foco de vuelta a la ranura, contraste AA y ningún aviso mueve los controles (R42, L9, L11).
@@ -410,3 +423,7 @@ Risk: T10a y T10b, ninguno alto (el servidor valida todo; mover `UnsavedChanges`
 - L57 (2027-01-01): T13 implementada: guardar apagado con "Sin cambios", - y + por cantidad de mejoras, `StepButton` compartido por nivel y substats, copiar el set con aviso previo y "Deshacer la copia". El menú al mantener apretado se reprodujo y corrigió en Chromium solo en los botones de nivel; en los substats no se pudo reproducir (ya estaba frenado), así que el freno en toda la página mientras se aprieta cubre hipótesis, no una causa vista. El orquestador saca el aviso de la copia al guardar. Lint, tsc, web 2073 y backend 1830 en verde. Sin probar en navegador: copiar el set y deshacer; sin probar en un teléfono real: el toque largo.
 - L58 (2027-01-01): prueba manual del usuario sobre f9cd426, fbc0edf y 6b48983: bien guardar, mejoras, mantener apretado (nivel y substats) y Enka. Falla copiar el set: "Cuando hago click sobre el boton de copiar el set de otro personaje, este abre y cierra un modal y no logro interactuar con la interfaz." Causa leída: `CopySetDialog` se monta ya abierto (por su `key`), StrictMode repite el efecto de `ModalDialog` (abre, cierra, abre) y el evento `close` del cierre intermedio llega tarde y llama a `onClose`. Arreglo en `ModalDialog`: se ignora si el diálogo está abierto.
 - L59 (2027-01-01): arreglo de L58 verificado por gentle-ai-verify en Chromium con el editor real en StrictMode: con el código anterior el diálogo se cierra solo (sin StrictMode no), con el nuevo queda abierto. Copiar, volver, deshacer, cerrar (Escape, afuera, botón) y foco bien; los otros diálogos, igual que antes; sin desbordes a 390 y 1280 px con 40 personajes. Sin test automático: hace falta un navegador.
+- L60 (2027-01-01): prueba manual de L58 por el usuario: "todo correcto. podemos pasar a la t11". Arreglo commiteado (6f91638). T11 en curso sobre 313b9f5..6f91638. Chequeos del CI en local, todos en verde: backend 1830, web 2073, Redis 37, PostgreSQL 38 (migraciones sin correr: la rama no las cambia).
+- L61 (2027-01-01): juez A (tercera ronda, 313b9f5..6f91638): APROBADO, sin graves. JD-A3-001 WARNING: el aviso de la sincronización muestra `{NICKNAME}` si Enka reemplaza al Trazacaminos (`game-account.adapter.ts:58`, `toReplaced` no traduce el nombre). JD-A3-002 WARNING: empezar a deslizar la pantalla sobre un - o + cambia el valor, porque el paso se aplica al apoyar el dedo; en nivel puede recortar trazas (`StepButton.tsx:60`, `hold-repeat.ts:42`). JD-A3-003 WARNING: el foco se pierde al pasar de la lista a la confirmación de copiar el set y al volver (`RelicSetCopy.tsx:111,125`). JD-A3-004 SUGGESTION: copiar un set mientras se guarda pierde el aviso y "Deshacer" (`CharacterEditor.tsx:281`). JD-A3-005 SUGGESTION: si se pierde la respuesta de un guardado que sí se hizo, el reintento dice que cambió en otra pestaña y que no se guardó (`save.errors.ts:135`). JD-A3-006 SUGGESTION: la nota "Copiaste la pieza de A" queda vieja tras copiar o deshacer un set (`RelicEditor.tsx:419`).
+- L62 (2027-01-01): juez B (tercera ronda, mismo rango): CAMBIOS PEDIDOS. JD-B3-001 CRITICAL = JD-A3-002, reproducido en Chromium con una página de prueba (un deslizamiento sobre el botón aplica un paso; no en el editor real). JD-B3-002 WARNING = JD-A3-001. JD-B3-003 WARNING = JD-A3-005, agrega que rompe la regla de Diseño T9 de que repetir el pedido da el mismo resultado. JD-B3-004 SUGGESTION = JD-A3-003. Sospecha sin probar: con TalkBack o VoiceOver, - y + podrían dar dos pasos o ninguno. Se corrigen todos en T14.
+- L63 (2027-01-01): T14 implementada y verificada por gentle-ai-verify con el editor real en Chromium (100 escenarios a 390 y 1280 px): con el código anterior deslizar sobre - o + cambiaba el valor, ahora no; toques, mantener, mouse, teclado y clic virtual dan los pasos justos. PUT repetido, variantes y carreras bien en PostgreSQL real. Aceptado: apoyar más de 400 ms y después deslizar cuenta como mantener apretado. Sin probar: teléfono real, TalkBack y VoiceOver. El verificador ejecutó por error un `select 1` contra el contenedor `astral_meta`; falló por el usuario y no leyó ni escribió nada. El orquestador agregó `via` a `ReplacedApi` y un test PG de dos PUT iguales a la vez.
